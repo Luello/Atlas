@@ -171,6 +171,16 @@ def test_raisons_en_clair_sans_code_de_regle(chaine):
             assert not any(re.search(r"\(RG\d+\)", r) for r in b["raisons"]), (f.name, b["id"], b["raisons"])
 
 
+def valeur(chaine, code, indicateur):
+    return chaine.execute("SELECT periode, valeur, numerateur, denominateur FROM valeurs "
+                          "WHERE type = 'commune' AND code = ? AND indicateur = ?", [code, indicateur]).fetchone()
+
+
+def test_total_bpe_sans_les_totaux_par_domaine(chaine):
+    total = chaine.execute("""SELECT OBS_VALUE FROM brut_S085 WHERE GEO = '21425' AND FACILITY_DOM = '_T'""").fetchone()[0]
+    assert valeur(chaine, "21425", "Q01")[2] == float(total)
+
+
 def test_h3_controle_aussi_la_serie_2017(chaine):
     rapport = controler(chaine)["H3"]
     serie = [t for t in rapport["totaux"] if t["territoire"].endswith("(2017)")]

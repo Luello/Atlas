@@ -15,7 +15,7 @@ import duckdb
 import yaml
 
 from .acquisition import charger_contrats, contrat
-from .chargement import _colonne, colonnes, existe, table_brute
+from .chargement import _colonne, colonnes, condition, existe, table_brute
 from .comparaison import references
 from .config import CONFIG
 from .entrepot import inserer, q
@@ -91,7 +91,7 @@ def serie_melodi(con, sid: str, cle: str, periode: str | None = None) -> dict[st
     table = table_brute(sid)
     cols = colonnes(con, table)
     conds = [f"{q(_colonne(cols, 'GEO_OBJECT'))} = 'COM'"] if _colonne(cols, "GEO_OBJECT") else []
-    conds += [f"{q(_colonne(cols, d))} = '{m}'" for d, m in filtres.items()]
+    conds += [condition(_colonne(cols, d), m) for d, m in filtres.items()]
     tp = _colonne(cols, "TIME_PERIOD")
     if tp and periode is None:
         periode = con.execute(f"SELECT max({q(tp)}) FROM {table} WHERE {' AND '.join(conds)}").fetchone()[0]

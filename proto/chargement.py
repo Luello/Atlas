@@ -149,6 +149,13 @@ def _colonne(cols: list[str], nom: str) -> str | None:
     return None
 
 
+def condition(colonne: str, modalite) -> str:
+    """Filtre sur une modalité, ou sur une liste de modalités dont les valeurs s'additionnent."""
+    if isinstance(modalite, list):
+        return f"{q(colonne)} IN ({', '.join(repr(str(m)) for m in modalite)})"
+    return f"{q(colonne)} = '{modalite}'"
+
+
 def verifier_mesure_melodi(con, table: str, filtres: dict) -> tuple[str, str]:
     cols = colonnes(con, table)
     geo_obj = _colonne(cols, "GEO_OBJECT")
@@ -160,11 +167,12 @@ def verifier_mesure_melodi(con, table: str, filtres: dict) -> tuple[str, str]:
         if col is None:
             dims = [c for c in cols if c.upper() not in COLONNES_TECHNIQUES]
             return "absent", f"dimension {dim} absente ; dimensions présentes : {dims}"
-        presentes = [r[0] for r in con.execute(
-            f"SELECT DISTINCT {q(col)} FROM {table} ORDER BY 1 LIMIT 60").fetchall()]
-        if str(mod) not in presentes:
-            return "absent", f"modalité {dim}={mod} absente ; modalités présentes : {presentes}"
-        conditions.append(f"{q(col)} = '{mod}'")
+        presentes = sorted(r[0] for r in con.execute(
+            f"SELECT DISTINCT {q(col)} FROM {table} WHERE {q(col)} IS NOT NULL").fetchall())
+        for m in mod if isinstance(mod, list) else [mod]:
+            if str(m) not in presentes:
+                return "absent", f"modalité {dim}={m} absente ; modalités présentes : {presentes[:60]}"
+        conditions.append(condition(col, mod))
     where = " AND ".join(conditions) or "TRUE"
     tp = _colonne(cols, "TIME_PERIOD")
     cle = f"GEO{', ' + q(tp) if tp else ''}"

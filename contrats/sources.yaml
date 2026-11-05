@@ -124,23 +124,25 @@ sources:
       taux_pauvrete: {filtres: {FILOSOFI_MEASURE: PR_MD60}, a_verifier: true}
 
   - id: S085
-    nom: Base permanente des équipements 2024
+    nom: Base permanente des équipements 2025
     producteur: INSEE
     licence: Licence Ouverte 2.0
     acquisition:
       mode: melodi
       jeu: DS_BPE
-    geographie: géographie au 1er janvier de l'année du millésime
-    verifie_le: 2026-11-04
+    geographie: COG au 1er janvier 2026 (tous les codes de commune du fichier y figurent)
+    verifie_le: 2026-11-05
     mesures:
-      equipements: {filtres: {FACILITY_TYPE: _T}, a_verifier: true}
+      # Le total général porte _T sur les trois niveaux ; FACILITY_TYPE = _T seul donne aussi les totaux par domaine.
+      equipements: {filtres: {FACILITY_DOM: _T, FACILITY_SDOM: _T, FACILITY_TYPE: _T}}
     equipements_cles:
-      # Cinq équipements du quotidien ; codes de la nomenclature BPE à confirmer sur le millésime.
-      ecole_elementaire: {FACILITY_TYPE: C108, a_verifier: true}
-      medecin_generaliste: {FACILITY_TYPE: D265, a_verifier: true}
-      pharmacie: {FACILITY_TYPE: D307, a_verifier: true}
-      boulangerie: {FACILITY_TYPE: B207, a_verifier: true}
-      bureau_poste: {FACILITY_TYPE: A206, a_verifier: true}
+      # Cinq équipements du quotidien, libellés confirmés dans les métadonnées du millésime 2025.
+      # Non utilisés par les 17 indicateurs du prototype.
+      ecole_elementaire: {FACILITY_TYPE: C109}  # C108 est « École primaire »
+      medecin_generaliste: {FACILITY_TYPE: D265}
+      pharmacie: {FACILITY_TYPE: D307}
+      boulangerie: {FACILITY_TYPE: B207}
+      bureau_poste: {FACILITY_TYPE: A206}
 
   - id: S066
     nom: Logements vacants du parc privé (LOVAC open data), 2020 à 2026

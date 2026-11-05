@@ -92,9 +92,16 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "FILOSOFI_MEASURE", "OBS_VALUE", "OBS_STATUS"], lignes)
 
     # S085 BPE : les communes sans équipement sont absentes (absence = zéro).
-    lignes = [[code, "COM", "2024", "_T", max(0, round(pop / r.uniform(25, 80)))]
-              for code, pop, _ in communes if pop >= 60]
-    _melodi(brutes / "S085", "DS_BPE", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "FACILITY_TYPE", "OBS_VALUE"], lignes)
+    # Le total général porte _T sur trois niveaux ; il y a aussi un total par domaine et plus de 60 types.
+    lignes = []
+    for code, pop, _ in communes:
+        if pop >= 60:
+            total = max(0, round(pop / r.uniform(25, 80)))
+            lignes.append([code, "COM", "2025", "_T", "_T", "_T", total])
+            lignes.append([code, "COM", "2025", "A", "_T", "_T", total])
+    lignes += [[communes[0][0], "COM", "2025", "A", "A1", f"A{i:03d}", 1] for i in range(100, 180)]
+    _melodi(brutes / "S085", "DS_BPE", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "FACILITY_DOM", "FACILITY_SDOM",
+                                        "FACILITY_TYPE", "OBS_VALUE"], lignes)
 
     # S066 LOVAC : les communes de moins de 11 logements vacants sont absentes (absence = secret).
     (brutes / "S066").mkdir(parents=True, exist_ok=True)
