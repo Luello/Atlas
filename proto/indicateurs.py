@@ -258,7 +258,7 @@ def calc_colonne_valeur(con, d) -> dict[str, Brut]:
     sid = d["calcul"]["source"]
     info = verif(con, sid, "lecture")["resolu"]
     code, val = info["code"], info["valeur_derniere"]
-    m = re.search(r"(20\d{2})", val)
+    m = re.search(r"(20\d{2})", val) or re.search(r"(20\d{2})", info.get("feuille", ""))
     lignes = con.execute(f"SELECT {q(code)}, {q(val)} FROM {table_brute(sid)}").fetchall()
     brut = {str(c).zfill(5): Brut(valeur=nombre(v), periode=m.group(1) if m else None)
             for c, v in lignes if c and re.fullmatch(r"\d[\dAB]\d{3}", str(c).zfill(5))}

@@ -128,15 +128,20 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             valeurs = [round(pop * r.uniform(0, 4)) for _ in flux]
             w.writerow([code, "x", *valeurs, sum(valeurs), sum(valeurs[:10]), sum(valeurs[10:])])
 
-    # S096 APL : classeur avec deux lignes de titre avant l'en-tête.
+    # S096 APL : une feuille de paramètres, puis une feuille par millésime, aux mêmes colonnes ; ligne d'unités après
+    # l'en-tête. Le millésime ancien vaut 99 et les colonnes restreintes 88 : ils ne doivent jamais être lus.
     (brutes / "S096").mkdir(parents=True, exist_ok=True)
     wb = Workbook()
-    ws = wb.active
-    ws.append(["Accessibilité potentielle localisée (APL) aux médecins généralistes"])
-    ws.append(["Source : SNDS, Insee ; traitements DREES"])
-    ws.append(["Code commune INSEE", "Commune", "APL aux médecins généralistes 2022", "APL aux médecins généralistes 2023"])
-    for code, _pop, _ in communes:
-        ws.append([code, "x", round(r.uniform(0.5, 6), 1), round(r.uniform(0.5, 6), 1)])
+    wb.active.title = "Paramètres"
+    for titre in ("APL 2023", "APL 2024"):
+        ws = wb.create_sheet(titre)
+        ws.append([f"Indicateur d'accessibilité potentielle localisée ({titre})"])
+        ws.append(["Sources : SNDS, Insee ; traitements DREES"])
+        ws.append(["Code commune INSEE", "Commune", "APL aux médecins généralistes",
+                   "APL aux médecins généralistes de 65 ans ou moins "])
+        ws.append([None, None, "En nombre de consultations", "En nombre de consultations"])
+        for code, _pop, _ in communes:
+            ws.append([code, "x", round(r.uniform(0.5, 6), 1) if titre == "APL 2024" else 99, 88])
     wb.save(brutes / "S096" / "apl_generalistes.xlsx")
 
     # S015 grille de densité : niveaux tirés selon la population.

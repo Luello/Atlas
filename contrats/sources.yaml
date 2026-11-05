@@ -198,11 +198,15 @@ sources:
     acquisition:
       mode: datagouv
       jeu: 62263314072c63d4d53e0c50
-      ressource: {titre: "(?i)g[ée]n[ée]ralist", format: xlsx}
-    verifie_le: 2026-11-04
+      # Le jeu garde aussi l'ancien fichier (« Indicateur d'accessibilité potentielle… »), de 2025 ; celui-ci est de 2026.
+      ressource: {titre: "(?i)^Indicateur d'APL aux m[ée]decins g[ée]n[ée]ralistes", format: vnd.openxmlformats-officedocument.spreadsheetml.sheet}
+    verifie_le: 2026-11-05
     lecture:
-      colonne_code: {motifs: ["(?i)code.*commune", "(?i)^codgeo"], a_verifier: true}
-      colonne_valeur: {motifs: ["(?i)APL"], a_verifier: true}
+      # Une feuille par millésime, aux mêmes colonnes : la dernière, et l'APL tous âges de médecins
+      # (les colonnes suivantes le restreignent aux médecins de 65, 62 et 60 ans ou moins).
+      feuille: APL 2024
+      colonne_code: {motifs: ["^Code commune INSEE$"]}
+      colonne_valeur: {motifs: ["^APL aux médecins généralistes$"]}
 
   - id: S151
     nom: Comptes des communes (agrégats OFGL)

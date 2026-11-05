@@ -74,6 +74,15 @@ def test_verrou_avec_chemin_identique_sur_tous_les_systemes():
     assert acquisition.Fichier("S065", chemin, "u", "h", 1).entree_verrou()["fichier"] == "S065/a.zip"
 
 
+def test_extension_du_fichier_tiree_du_titre_quand_le_format_est_un_type_complet(tmp_path, monkeypatch):
+    ressources = [{"title": "Indicateur d'APL.xlsx", "format": "vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                   "url": "u", "id": "1"}]
+    monkeypatch.setattr(acquisition, "ressources_datagouv", lambda *_: ressources)
+    monkeypatch.setattr(acquisition, "telecharger", lambda *_: ("h", 1))
+    c = {"id": "S096", "acquisition": {"jeu": "j", "ressource": {"format": ressources[0]["format"]}}}
+    assert acquisition.acquerir_datagouv(c, None)[0].chemin.name == "Indicateur_d_APL.xlsx"
+
+
 def test_contrats_lisibles_et_complets():
     contrats = charger_contrats()
     ids = [s["id"] for s in contrats["sources"]]

@@ -196,6 +196,11 @@ def test_consommation_d_espaces_sans_les_cumuls(chaine):
     assert valeur(chaine, "21425", "F01")[0] == "2011-2025"
 
 
+def test_apl_derniere_feuille_tous_ages_de_medecins(chaine):
+    periode, v, *_ = valeur(chaine, "21425", "S01")
+    assert periode == "2024" and v < 7
+
+
 def test_lovac_en_cp1252_avec_son_millesime(chaine):
     assert chaine.execute("SELECT count(*) FROM brut_S066 WHERE LIBGEO_26 = 'Côte-d''Or'").fetchone()[0] > 0
     assert chaine.execute("SELECT DISTINCT periode FROM valeurs WHERE type = 'commune' AND indicateur = 'L02' "

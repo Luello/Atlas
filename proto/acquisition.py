@@ -263,8 +263,9 @@ def acquerir_datagouv(c: dict, session: requests.Session) -> list[Fichier]:
     fichiers = []
     for r in choisir_ressources(ressources_datagouv(session, a["jeu"]), a["ressource"]):
         nom = re.sub(r"[^\w.-]+", "_", r.get("title") or r["id"])
-        ext = "." + str(r.get("format", "bin")).lower()
-        dest = CONFIG.brutes / c["id"] / (nom if nom.lower().endswith(ext) else nom + ext)
+        # Le format déclaré peut être un type complet (vnd.openxmlformats-…) : le titre fait foi s'il a une extension.
+        ext = Path(nom).suffix if re.fullmatch(r"\.\w{2,5}", Path(nom).suffix) else "." + str(r.get("format", "bin")).lower()
+        dest = CONFIG.brutes / c["id"] / (nom if nom.lower().endswith(ext.lower()) else nom + ext)
         empreinte, taille = telecharger(session, r["url"], dest)
         fichiers.append(Fichier(c["id"], dest, r["url"], empreinte, taille, r.get("title") or ""))
     return fichiers

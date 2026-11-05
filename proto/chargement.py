@@ -73,10 +73,13 @@ def transcoder(chemin: Path, encodage: str) -> Path:
 def lire_tableur(chemin: Path, motifs: dict[str, list[str]],
                  feuille: str | None = None) -> tuple[dict[str, int], list[tuple]]:
     """Trouve, dans un classeur, la feuille et la ligne d'en-tête qui contiennent toutes les colonnes
-    attendues (par motif), et renvoie les colonnes résolues et les lignes de données."""
+    attendues (par motif), et renvoie les colonnes résolues et les lignes de données. Si le contrat nomme
+    une feuille, seule celle-ci est lue : un classeur peut porter plusieurs millésimes de mêmes colonnes."""
     wb = load_workbook(chemin, read_only=True, data_only=True)
     essais = []
     for ws in wb.worksheets:
+        if feuille and ws.title != feuille:
+            continue
         lignes = list(ws.iter_rows(values_only=True))
         for i, ligne in enumerate(lignes[:40]):
             entete = [str(x).strip() if x is not None else "" for x in ligne]
@@ -95,8 +98,9 @@ def lire_tableur(chemin: Path, motifs: dict[str, list[str]],
                      + " | ".join(essais[:5]))
 
 
-def charger_tableur(con: duckdb.DuckDBPyConnection, table: str, chemin: Path, motifs: dict[str, list[str]]) -> dict:
-    resolu, lignes = lire_tableur(chemin, motifs)
+def charger_tableur(con: duckdb.DuckDBPyConnection, table: str, chemin: Path, motifs: dict[str, list[str]],
+                    feuille: str | None = None) -> dict:
+    resolu, lignes = lire_tableur(chemin, motifs, feuille)
     entete = resolu.pop("_entete")
     feuille = resolu.pop("_feuille")
     tmp = chemin.with_suffix(".csv")
@@ -138,7 +142,7 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
             elif sid == "S096":
                 lec = c["lecture"]
                 motifs = {"code": lec["colonne_code"]["motifs"], "valeur_derniere": lec["colonne_valeur"]["motifs"]}
-                info = charger_tableur(con, table_brute(sid), next(dossier.glob("*.xlsx")), motifs)
+                info = charger_tableur(con, table_brute(sid), next(dossier.glob("*.xlsx")), motifs, lec.get("feuille"))
                 rapport[sid] = info
                 ecrire_texte(dossier / "resolution.json", json.dumps(info, ensure_ascii=False))
             else:
@@ -248,7 +252,8 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
                               "detail": f"colonnes : {trouvees}" if trouvees else f"aucune parmi {cols[:40]}"})
         if sid in ("S015", "S096"):
             info = json.loads(lire_texte(CONFIG.brutes / sid / "resolution.json"))
-            resultats.append({"source": sid, "cle": "lecture", "statut": "ok", "resolu": info["colonnes"],
+            resultats.append({"source": sid, "cle": "lecture", "statut": "ok",
+                              "resolu": info["colonnes"] | {"feuille": info["feuille"]},
                               "detail": f"feuille {info['feuille']} : {info['colonnes']}"})
         if sid == "S151":
             champs = json.loads(lire_texte(CONFIG.brutes / sid / "champs.json"))
