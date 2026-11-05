@@ -48,12 +48,11 @@ sources:
       url: https://www.insee.fr/fr/statistiques/fichier/8571524/fichier_diffusion_2026.xlsx
       format: xlsx
     geographie: COG au 1er janvier 2026
-    verifie_le: 2026-11-04
+    verifie_le: 2026-11-05
     lecture:
-      # Les noms de colonnes ne sont pas publiés sur la page : la lecture cherche la ligne d'en-tête
-      # contenant une colonne de code commune et une colonne de niveau à 7 postes.
-      colonne_code: {motifs: ["^CODGEO$", "^COM$", "^Code"], a_verifier: true}
-      colonne_niveau7: {motifs: ["DENS.*7", "^DENS$", "7 niveaux", "Typo degré"], a_verifier: true}
+      # La lecture cherche la ligne d'en-tête ; colonnes confirmées sur le fichier réel (feuille « Maille communale »).
+      colonne_code: {motifs: ["^CODGEO$"]}
+      colonne_niveau7: {motifs: ["^DENS7$"]}
 
   - id: S024
     nom: Populations municipales (séries, 1968 à 2023)
