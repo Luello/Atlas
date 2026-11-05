@@ -10,3 +10,139 @@ S001:
     url: https://registry.npmjs.org/@etalab/decoupage-administratif/-/decoupage-administratif-6.0.0.tgz
   nom: Référentiel géographique (code officiel géographique 2026, EPCI, populations
     de référence 2023)
+S015:
+  acquis_le: '2026-11-05T20:48:04Z'
+  fichiers:
+  - fichier: S015/fichier_diffusion_2026.xlsx
+    sha256: 8ebf3011743db45ab94c4ffb74d1bcb06929f0076ecd5b8247011bca861ca978
+    taille: 2409302
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/8571524/fichier_diffusion_2026.xlsx
+  nom: Grille communale de densité à 7 niveaux, au 1er janvier 2026
+S023:
+  acquis_le: '2026-11-05T21:12:52Z'
+  fichiers:
+  - fichier: S023/DS_RP_TD_POPULATION_AGESEX_PRINC_CSV_FR.zip
+    sha256: 48e2c39b3fc44b33cd5a72101dd5b2562969c63b4f22e1bda99b150964480fa7
+    taille: 73058169
+    titre: Population détaillée par sexe et âge – Données détaillées (POP1)
+    url: https://api.insee.fr/melodi/file/DS_RP_TD_POPULATION_AGESEX_PRINC/DS_RP_TD_POPULATION_AGESEX_PRINC_2023_CSV_FR
+  nom: Recensement de la population 2023, population par sexe et âge détaillé (POP1)
+S024:
+  acquis_le: '2026-11-05T21:11:24Z'
+  fichiers:
+  - fichier: S024/DS_POPULATIONS_HISTORIQUES_CSV_FR.zip
+    sha256: 47c5c7e3241a37dcd5f5c6d405109c1d319be10579a072430a8d9354aeaba49c
+    taille: 5311838
+    titre: Populations municipales de 1968 à 2023
+    url: https://api.insee.fr/melodi/file/DS_POPULATIONS_HISTORIQUES/DS_POPULATIONS_HISTORIQUES_CSV_FR
+  nom: Populations municipales (séries, 1968 à 2023)
+S033:
+  acquis_le: '2026-11-05T20:49:03Z'
+  fichiers:
+  - fichier: S033/DS_FILOSOFI_CC_CSV_FR.zip
+    sha256: cc2cb14103f522175284120aa2342b8dd27a377fe3318abea77339d258f3b95d
+    taille: 5352911
+    titre: Niveau de vie, taux de pauvreté, décomposition du revenu disponible en
+      2023
+    url: https://api.insee.fr/melodi/file/DS_FILOSOFI_CC/DS_FILOSOFI_CC_2023_CSV_FR
+  nom: Revenus localisés sociaux et fiscaux (Filosofi), niveau communal
+S065:
+  acquis_le: '2026-11-05T21:06:02Z'
+  fichiers:
+  - fichier: S065/DS_RP_LOGEMENT_PRINC_CSV_FR.zip
+    sha256: c93ccc1db5706511ae303fdc9543b5e7012a07925e09f618c5d4e8fbeb081530
+    taille: 97954253
+    titre: Logements - Principaux indicateurs (dossier complet)
+    url: https://api.insee.fr/melodi/file/DS_RP_LOGEMENT_PRINC/DS_RP_LOGEMENT_PRINC_2023_CSV_FR
+  nom: Recensement de la population 2023, logement (principaux indicateurs)
+S066:
+  acquis_le: '2026-11-05T20:49:15Z'
+  fichiers:
+  - fichier: S066/Lovac_opendata_Communes.csv
+    sha256: b856568d4b69784d32f9fafaf7e1376047e45eed245fb114dd737d2d43826245
+    taille: 7628201
+    titre: Lovac_opendata_Communes.csv
+    url: https://static.data.gouv.fr/resources/logements-vacants-du-parc-prive-par-commune-departement-region-france/20260625-163627/lovac-opendata-communes26.csv
+  nom: Logements vacants du parc privé (LOVAC open data), 2020 à 2026
+S077:
+  acquis_le: '2026-11-05T21:13:00Z'
+  fichiers:
+  - fichier: S077/conso_com.csv
+    sha256: a239e2f1d6b6f73845b33af6c931a6d99ecea900b43f8a7f58c645c0434e72c7
+    taille: 32598117
+    titre: conso_com.csv
+    url: https://static.data.gouv.fr/resources/consommation-despaces-naturels-agricoles-et-forestiers-du-1er-janvier-2011-au-1er-janvier-2025/20260724-142909/conso-com.csv
+  nom: Consommation d'espaces naturels, agricoles et forestiers, 2011 à 2025
+S085:
+  acquis_le: '2026-11-05T20:49:13Z'
+  fichiers:
+  - fichier: S085/DS_BPE_CSV_FR.zip
+    sha256: ec1f2ba0f857d56e3ab03f0e8039c90362ad6c0ce88c1838c04044733ae8b1d6
+    taille: 14401658
+    titre: Dénombrement des équipements (commerce, sport, services, santé…)
+    url: https://api.insee.fr/melodi/file/DS_BPE/DS_BPE_2025_CSV_FR
+  nom: Base permanente des équipements 2025
+S096:
+  acquis_le: '2026-11-05T21:13:03Z'
+  fichiers:
+  - fichier: S096/Indicateur_d_APL_aux_médecins_généralistes.xlsx
+    sha256: 21c73deff57dc7a83a3cd6fcfd5b5ceb8c7a40e98590a50b5b1194f2dd4d75a2
+    taille: 7340452
+    titre: Indicateur d'APL aux médecins généralistes.xlsx
+    url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_medecins_generalistes_xlsx
+  nom: Accessibilité potentielle localisée (APL) aux médecins généralistes
+S151:
+  acquis_le: '2026-11-05T20:52:24Z'
+  fichiers:
+  - fichier: S151/ofgl-base-communes.csv
+    sha256: fb7c0a9fc118d07742683823399c1d60dbf56f82df5d33998783dc63c8ee6368
+    taille: 594953408
+    titre: ofgl-base-communes
+    url: https://data.ofgl.fr/api/explore/v2.1/catalog/datasets/ofgl-base-communes/exports/csv?delimiter=%3B&where=agregat%20IN%20%28%22D%C3%A9penses%20de%20fonctionnement%22%2C%20%22Recettes%20de%20fonctionnement%22%2C%20%22Epargne%20brute%22%2C%20%22Encours%20de%20dette%22%29
+  nom: Comptes des communes (agrégats OFGL)
+S209:
+  acquis_le: '2026-11-05T20:52:29Z'
+  fichiers:
+  - fichier: S209/DGCL-liste-projets-dotations-investissement-local-2025.csv
+    sha256: 79b4ca5c2a6038817c1687350b21cceb039253f2228bd2ed7c223cdbe1978769
+    taille: 3254664
+    titre: DGCL-liste-projets-dotations-investissement-local-2025.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20260724-142021/dgcl-liste-projets-dotations-investissement-local-2025.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2024.csv
+    sha256: ebd8c37f33e388332cf26c04736860f5d617302878196edc33c7fb045f8ed3ff
+    taille: 3602294
+    titre: dgcl-liste-projets-dotations-investissement-local-2024.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20250721-173636/dgcl-liste-projets-dotations-investissement-local-2024.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2023.csv
+    sha256: b23d784b25e5d5140a5e1db06c42409bfbdc165a118476e8d969b7ecf955bcc0
+    taille: 3656980
+    titre: dgcl-liste-projets-dotations-investissement-local-2023.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-090908/dgcl-liste-projets-dotations-investissement-local-2023.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2022.csv
+    sha256: 4cb504172bb6370e4835bca7404d18eb84a01c9bc79a888612ab581a1a09cd31
+    taille: 4282106
+    titre: dgcl-liste-projets-dotations-investissement-local-2022.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-091205/dgcl-liste-projets-dotations-investissement-local-2022.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2021.csv
+    sha256: 0762936637ff06925a32065e44e97aff4ebc3bd7e37cedd4699e28a092bc29a1
+    taille: 5572564
+    titre: dgcl-liste-projets-dotations-investissement-local-2021.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-091143/dgcl-liste-projets-dotations-investissement-local-2021.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2020.csv
+    sha256: ef1948daa43f2d72040e80642942ad9f041e4d48b9f85832d66aaaf2b84536a2
+    taille: 4216480
+    titre: dgcl-liste-projets-dotations-investissement-local-2020.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-091129/dgcl-liste-projets-dotations-investissement-local-2020.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2019.csv
+    sha256: 245bd4ef9586a382960d0c765dd3c3dfb0c2500f56842f5017da2cb3f505c1aa
+    taille: 3868356
+    titre: dgcl-liste-projets-dotations-investissement-local-2019.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-090948/dgcl-liste-projets-dotations-investissement-local-2019.csv
+  - fichier: S209/dgcl-liste-projets-dotations-investissement-local-2018.csv
+    sha256: 71951833c834665ed2aba4e9322db9429ac3cfeb0bb358cf1c0a51257b9e72f5
+    taille: 3699870
+    titre: dgcl-liste-projets-dotations-investissement-local-2018.csv
+    url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-091104/dgcl-liste-projets-dotations-investissement-local-2018.csv
+  nom: Projets financés par les dotations de soutien à l'investissement (DETR, DSIL,
+    DPV, DSID)

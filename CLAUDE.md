@@ -32,7 +32,7 @@ producteurs.
 ## Première exécution, dans l'ordre
 
 1. Vérifier Python et Node ; `git init`, puis un premier commit de l'état reçu.
-2. `python taches.py installer`, puis `python taches.py tests` : les 31 tests doivent passer.
+2. `python taches.py installer`, puis `python taches.py tests` : tous les tests doivent passer.
 3. `python taches.py tout` : télécharge les 12 sources (quelques minutes, environ 2 Go). Les erreurs de
    téléchargement sont dans `donnees/rapport_acquisition.yaml` ; elles n'arrêtent pas la chaîne.
 4. `python taches.py verifier`, puis lire `donnees/verification.yaml`. Pour chaque ligne `ambigu` ou `absent`,

@@ -55,7 +55,7 @@ vérifiée, l'indicateur est publié à l'état « pas encore disponible », ave
    réellement présentes dans le fichier (dimensions, modalités, colonnes).
 2. Corriger le contrat d'après ces valeurs. Exemple : si `AGE=Y_GE75` est absente et que la liste propose `Y75T999`,
    remplacer la modalité. Le détail complet est dans `donnees/verification.yaml`.
-3. Si un jeu Melodi est introuvable (le cas de Filosofi, `DS_FILOSOFI_CC` est une hypothèse), le chercher :
+3. Si un jeu Melodi est introuvable, le chercher :
    `python -m proto sources --chercher FILOSOFI`, puis reporter l'identifiant dans `acquisition.jeu`.
 4. Relancer `python taches.py hors-ligne` (sans retélécharger). Quand toutes les lignes sont `ok`, retirer `a_verifier: true`
    et mettre à jour `verifie_le`.
@@ -88,9 +88,9 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 |---|---|---|---|
 | S001 | Référentiel géographique (COG 2026, EPCI, populations de référence 2023) | INSEE, DGCL ; paquet Etalab | npm, intégrité vérifiée |
 | S015 | Grille communale de densité à 7 niveaux, 2026 | INSEE | fichier |
-| S023 | Recensement 2023, population | INSEE | Melodi `DS_RP_POPULATION_PRINC` |
-| S024 | Populations de référence (séries) | INSEE | Melodi `DS_POPULATIONS_REFERENCE` |
-| S033 | Revenus localisés (Filosofi) | INSEE | Melodi, identifiant à confirmer |
+| S023 | Recensement 2023, population par sexe et âge | INSEE | Melodi `DS_RP_TD_POPULATION_AGESEX_PRINC` |
+| S024 | Populations municipales (séries, 1968 à 2023) | INSEE | Melodi `DS_POPULATIONS_HISTORIQUES` |
+| S033 | Revenus localisés (Filosofi) | INSEE | Melodi `DS_FILOSOFI_CC` |
 | S065 | Recensement 2023, logement | INSEE | Melodi `DS_RP_LOGEMENT_PRINC` |
 | S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | data.gouv.fr |
 | S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | data.gouv.fr |
