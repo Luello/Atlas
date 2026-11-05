@@ -58,15 +58,19 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "POPREF_MEASURE", "OBS_VALUE", "OBS_STATUS"], lignes)
 
     # S023 recensement, population par âge (le total du recensement diffère un peu de la population de référence).
+    # Le jeu réel donne chaque âge : chaque commune porte ici ses effectifs sur quelques âges, et les autres âges
+    # existent sur une seule commune, ce qui suffit pour tester l'addition des modalités.
     lignes = []
     for code, pop, _ in communes:
         tot = max(1, round(pop * r.uniform(0.97, 1.03)))
         p75 = round(tot * r.uniform(0.04, 0.22))
         p65 = round(p75 * r.uniform(1.6, 2.4))
         m20 = round(tot * r.uniform(0.15, 0.3))
-        for age, v in (("_T", tot), ("Y_GE75", p75), ("Y_GE65", p65), ("Y_LT20", m20)):
+        for age, v in (("_T", tot), ("Y75", p75 - p75 // 3), ("Y_GE100", p75 // 3), ("Y65", p65 - p75), ("Y0", m20)):
             lignes.append([code, "COM", "2023", "_T", age, "POP", v])
-    _melodi(brutes / "S023", "DS_RP_POPULATION_PRINC",
+    lignes += [[communes[0][0], "COM", "2023", "_T", f"Y{a}", "POP", 0]
+               for a in range(0, 100) if a not in (0, 65, 75)]
+    _melodi(brutes / "S023", "DS_RP_TD_POPULATION_AGESEX_PRINC",
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "SEX", "AGE", "RP_MEASURE", "OBS_VALUE"], lignes)
 
     # S065 recensement, logements par catégorie.

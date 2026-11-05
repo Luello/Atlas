@@ -176,6 +176,12 @@ def valeur(chaine, code, indicateur):
                           "WHERE type = 'commune' AND code = ? AND indicateur = ?", [code, indicateur]).fetchone()
 
 
+def test_mesure_additionnant_plusieurs_ages(chaine):
+    total, age = chaine.execute("""SELECT sum(TRY_CAST(OBS_VALUE AS DOUBLE)) FILTER (AGE IN ('Y75', 'Y_GE100')),
+                                          count(DISTINCT AGE) FROM brut_S023 WHERE GEO = '21425'""").fetchone()
+    assert age == 5 and valeur(chaine, "21425", "D04")[2] == total
+
+
 def test_total_bpe_sans_les_totaux_par_domaine(chaine):
     total = chaine.execute("""SELECT OBS_VALUE FROM brut_S085 WHERE GEO = '21425' AND FACILITY_DOM = '_T'""").fetchone()[0]
     assert valeur(chaine, "21425", "Q01")[2] == float(total)

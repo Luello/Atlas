@@ -175,7 +175,8 @@ def verifier_mesure_melodi(con, table: str, filtres: dict) -> tuple[str, str]:
         conditions.append(condition(col, mod))
     where = " AND ".join(conditions) or "TRUE"
     tp = _colonne(cols, "TIME_PERIOD")
-    cle = f"GEO{', ' + q(tp) if tp else ''}"
+    additionnees = [q(_colonne(cols, d)) for d, m in filtres.items() if isinstance(m, list)]
+    cle = ", ".join(["GEO"] + ([q(tp)] if tp else []) + additionnees)
     doublons = con.execute(
         f"SELECT count(*) FROM (SELECT {cle}, count(*) n FROM {table} WHERE {where} GROUP BY ALL HAVING n > 1)"
     ).fetchone()[0]

@@ -71,20 +71,32 @@ sources:
         filtres: {POPREF_MEASURE: PMUN}
 
   - id: S023
-    nom: Recensement de la population 2023, population (principaux indicateurs)
+    nom: Recensement de la population 2023, population par sexe et âge détaillé (POP1)
     producteur: INSEE
     licence: Licence Ouverte 2.0
     acquisition:
       mode: melodi
-      jeu: DS_RP_POPULATION_PRINC
+      # DS_RP_POPULATION_PRINC n'a pas de tranche « 75 ans ou plus » (Y65T79, Y_GE80). Ce jeu donne chaque âge :
+      # il redonne à l'identique le total, les 65 ans ou plus, les moins de 20 ans et les 80 ans ou plus du premier.
+      jeu: DS_RP_TD_POPULATION_AGESEX_PRINC
     geographie: COG au 1er janvier 2026
     exploitation: principale
-    verifie_le: 2026-11-04
+    verifie_le: 2026-11-05
     mesures:
-      population_totale: {filtres: {SEX: _T, AGE: _T}, a_verifier: true}
-      population_75_plus: {filtres: {SEX: _T, AGE: Y_GE75}, a_verifier: true}
-      population_65_plus: {filtres: {SEX: _T, AGE: Y_GE65}, a_verifier: true}
-      population_moins_20: {filtres: {SEX: _T, AGE: Y_LT20}, a_verifier: true}
+      # Une liste de modalités s'additionne.
+      population_totale: {filtres: {SEX: _T, AGE: _T}}
+      population_75_plus:
+        filtres:
+          SEX: _T
+          AGE: [Y75, Y76, Y77, Y78, Y79, Y80, Y81, Y82, Y83, Y84, Y85, Y86, Y87, Y88, Y89, Y90, Y91, Y92, Y93, Y94, Y95, Y96, Y97, Y98, Y99, Y_GE100]
+      population_65_plus:
+        filtres:
+          SEX: _T
+          AGE: [Y65, Y66, Y67, Y68, Y69, Y70, Y71, Y72, Y73, Y74, Y75, Y76, Y77, Y78, Y79, Y80, Y81, Y82, Y83, Y84, Y85, Y86, Y87, Y88, Y89, Y90, Y91, Y92, Y93, Y94, Y95, Y96, Y97, Y98, Y99, Y_GE100]
+      population_moins_20:
+        filtres:
+          SEX: _T
+          AGE: [Y0, Y1, Y2, Y3, Y4, Y5, Y6, Y7, Y8, Y9, Y10, Y11, Y12, Y13, Y14, Y15, Y16, Y17, Y18, Y19]
 
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)

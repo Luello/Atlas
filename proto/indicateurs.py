@@ -98,9 +98,13 @@ def serie_melodi(con, sid: str, cle: str, periode: str | None = None) -> dict[st
     if tp:
         conds.append(f"{q(tp)} = '{periode}'")
     statut = _colonne(cols, "OBS_STATUS") or _colonne(cols, "CONF_STATUS")
-    lignes = con.execute(
-        f"SELECT GEO, OBS_VALUE, {q(statut) if statut else 'NULL'} FROM {table} WHERE {' AND '.join(conds)}"
-    ).fetchall()
+    if any(isinstance(m, list) for m in filtres.values()):  # plusieurs modalités : leur somme, par commune
+        lignes = con.execute(f"SELECT GEO, sum(TRY_CAST(OBS_VALUE AS DOUBLE)), NULL FROM {table} "
+                             f"WHERE {' AND '.join(conds)} GROUP BY GEO").fetchall()
+    else:
+        lignes = con.execute(
+            f"SELECT GEO, OBS_VALUE, {q(statut) if statut else 'NULL'} FROM {table} WHERE {' AND '.join(conds)}"
+        ).fetchall()
     secret_possible = "secret" in c
     sortie = {}
     for code, val, st in lignes:
