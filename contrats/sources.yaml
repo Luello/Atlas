@@ -124,15 +124,16 @@ sources:
     licence: Licence Ouverte 2.0
     acquisition:
       mode: melodi
-      # Identifiant non confirmé : la commande `proto sources --chercher FILOSOFI` interroge le catalogue
-      # et affiche les jeux candidats.
+      # Identifiant confirmé dans le catalogue Melodi (« Niveau de vie, taux de pauvreté… en 2023 »).
       jeu: DS_FILOSOFI_CC
       recherche: [FILOSOFI, "niveau de vie"]
-      a_verifier: true
+    geographie: COG au 1er janvier 2026 (tous les codes de commune du fichier y figurent)
+    verifie_le: 2026-11-05
     secret: Secret statistique et fiscal de l'INSEE repris tel quel (RG42)
     mesures:
-      niveau_vie_median: {filtres: {FILOSOFI_MEASURE: MED_SL}, a_verifier: true}
-      taux_pauvrete: {filtres: {FILOSOFI_MEASURE: PR_MD60}, a_verifier: true}
+      # Libellés de l'INSEE : « Niveau de vie médian (en euros) », « Taux de pauvreté (en %) au seuil de 60 % ».
+      niveau_vie_median: {filtres: {FILOSOFI_MEASURE: MED_SL}}
+      taux_pauvrete: {filtres: {FILOSOFI_MEASURE: PR_MD60}}
 
   - id: S085
     nom: Base permanente des équipements 2025
