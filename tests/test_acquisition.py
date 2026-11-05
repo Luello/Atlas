@@ -1,6 +1,77 @@
 import pytest
+import requests
 
-from proto.acquisition import ErreurAcquisition, champs_ods, charger_contrats, choisir_ressources, url_csv_melodi
+from proto import acquisition
+from proto.acquisition import (
+    ErreurAcquisition,
+    champs_ods,
+    charger_contrats,
+    choisir_ressources,
+    telecharger,
+    url_csv_melodi,
+)
+
+
+class Reponse:
+    """Réponse HTTP minimale : `blocs`, puis éventuellement une coupure réseau."""
+
+    def __init__(self, blocs, total=None, partiel=False, coupure=False):
+        self.blocs, self.coupure = blocs, coupure
+        self.status_code = 206 if partiel else 200
+        self.headers = {}
+        if total:
+            self.headers = {"content-range": f"bytes 0-1/{total}"} if partiel else {"content-length": str(total)}
+
+    def raise_for_status(self):
+        pass
+
+    def close(self):
+        pass
+
+    def iter_content(self, _taille):
+        yield from self.blocs
+        if self.coupure:
+            raise requests.ConnectionError("lecture interrompue")
+
+
+class Session:
+    def __init__(self, reponses):
+        self.reponses, self.appels = list(reponses), []
+
+    def get(self, _url, **kw):
+        self.appels.append(kw.get("headers", {}))
+        return self.reponses.pop(0)
+
+
+@pytest.mark.parametrize("coupure", [False, True], ids=["fin_silencieuse", "erreur_reseau"])
+def test_telechargement_coupe_repris_la_ou_il_s_est_arrete(tmp_path, coupure):
+    session = Session([Reponse([b"abc"], total=6, coupure=coupure), Reponse([b"def"], total=6, partiel=True)])
+    dest = tmp_path / "f.zip"
+    _, taille = telecharger(session, "u", dest)
+    assert dest.read_bytes() == b"abcdef" and taille == 6
+    assert session.appels[0]["Accept-Encoding"] == "identity"
+    assert session.appels[1]["Range"] == "bytes=3-"
+
+
+def test_serveur_sans_reprise_recommence_depuis_le_debut(tmp_path):
+    session = Session([Reponse([b"abc"], total=6), Reponse([b"abcdef"], total=6)])
+    dest = tmp_path / "f.zip"
+    telecharger(session, "u", dest)
+    assert dest.read_bytes() == b"abcdef"
+
+
+def test_fichier_tronque_refuse_et_jamais_conserve(tmp_path, monkeypatch):
+    monkeypatch.setattr(acquisition, "REPRISES", 2)
+    session = Session([Reponse([b"abc"]), Reponse([], partiel=True)])
+    dest = tmp_path / "f.zip"
+    with pytest.raises(ErreurAcquisition, match="incomplet"):
+        telecharger(session, "u", dest, taille_attendue=6)
+    assert not dest.exists() and not (tmp_path / "f.zip.partiel").exists()
+
+
+def test_verrou_avec_chemin_identique_sur_tous_les_systemes():
+    chemin = acquisition.CONFIG.brutes / "S065" / "a.zip"
+    assert acquisition.Fichier("S065", chemin, "u", "h", 1).entree_verrou()["fichier"] == "S065/a.zip"
 
 
 def test_contrats_lisibles_et_complets():

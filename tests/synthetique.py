@@ -72,9 +72,10 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         sec = round(tot * r.uniform(0.01, 0.3))
         vac = round(tot * r.uniform(0.03, 0.15))
         for ocs, v in (("_T", tot), ("DW_MAIN", tot - sec - vac), ("DW_SEC_DW_OCC", sec), ("DW_VAC", vac)):
-            lignes.append([code, "COM", "2023", "DWELLINGS", ocs, "_T", v])
+            lignes.append([code, "COM", "2023", "DWELLINGS", ocs, "_T", *["_T"] * 7, v])
     _melodi(brutes / "S065", "DS_RP_LOGEMENT_PRINC",
-            ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "OCS", "TDW", "OBS_VALUE"], lignes)
+            ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "OCS", "TDW", "L_STAY", "CARS", "CARPARK", "NOR", "TSH",
+             "BUILD_END", "NRG_SRC", "OBS_VALUE"], lignes)
 
     # S033 Filosofi : secret sous 100 habitants (médiane) et sous 1 000 habitants (taux de pauvreté).
     lignes = []

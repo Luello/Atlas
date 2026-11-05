@@ -94,14 +94,17 @@ sources:
       jeu: DS_RP_LOGEMENT_PRINC
     geographie: COG au 1er janvier 2026
     exploitation: principale
-    verifie_le: 2026-11-04
+    verifie_le: 2026-11-05
     mesures:
-      # OCS = DW_MAIN, OCS = DW_SEC_DW_OCC, TDW = _T et RP_MEASURE = DWELLINGS figurent dans l'aide
-      # à la lecture de l'INSEE (fichiers Aide_lecture_rp_logement et aide_lecture_logement).
-      logements: {filtres: {RP_MEASURE: DWELLINGS, OCS: _T, TDW: _T}, a_verifier: true}
-      residences_principales: {filtres: {RP_MEASURE: DWELLINGS, OCS: DW_MAIN, TDW: _T}}
-      residences_secondaires: {filtres: {RP_MEASURE: DWELLINGS, OCS: DW_SEC_DW_OCC, TDW: _T}}
-      logements_vacants: {filtres: {RP_MEASURE: DWELLINGS, OCS: DW_VAC, TDW: _T}, a_verifier: true}
+      # Le fichier croise neuf dimensions : toutes les autres doivent être fixées à leur total.
+      logements:
+        filtres: &logements {RP_MEASURE: DWELLINGS, OCS: _T, TDW: _T, L_STAY: _T, CARS: _T, CARPARK: _T, NOR: _T, TSH: _T, BUILD_END: _T, NRG_SRC: _T}
+      residences_principales:
+        filtres: {<<: *logements, OCS: DW_MAIN}
+      residences_secondaires:
+        filtres: {<<: *logements, OCS: DW_SEC_DW_OCC}
+      logements_vacants:
+        filtres: {<<: *logements, OCS: DW_VAC}
 
   - id: S033
     nom: Revenus localisés sociaux et fiscaux (Filosofi), niveau communal

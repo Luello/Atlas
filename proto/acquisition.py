@@ -13,6 +13,7 @@ import json
 import re
 import tarfile
 import time
+import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,6 +28,8 @@ AGENT = "territoires-prototype/0.1 (prototype de service public ; contact : voir
 MELODI = "https://api.insee.fr/melodi"
 DATAGOUV = "https://www.data.gouv.fr/api/1"
 DELAI_MELODI = 2.1  # l'API Melodi accepte 30 interrogations par minute
+REPRISES = 20  # la passerelle de Melodi coupe chaque connexion au bout de 30 s, sans signaler d'erreur
+DELAI_LECTURE = 45  # secondes de silence avant de reprendre un téléchargement interrompu
 
 
 class ErreurAcquisition(RuntimeError):
@@ -44,7 +47,7 @@ class Fichier:
 
     def entree_verrou(self) -> dict:
         return {
-            "fichier": str(self.chemin.relative_to(CONFIG.brutes)),
+            "fichier": self.chemin.relative_to(CONFIG.brutes).as_posix(),  # même verrou sur tous les systèmes
             "url": self.url,
             "sha256": self.sha256,
             "taille": self.taille,
@@ -81,9 +84,10 @@ def _session() -> requests.Session:
 
 def _get(session: requests.Session, url: str, **kw) -> requests.Response:
     derniere = None
+    delai = kw.pop("timeout", 120)
     for essai in range(4):
         try:
-            r = session.get(url, timeout=kw.pop("timeout", 120), **kw)
+            r = session.get(url, timeout=delai, **kw)
             if r.status_code == 429:
                 time.sleep(15 * (essai + 1))
                 continue
@@ -95,13 +99,48 @@ def _get(session: requests.Session, url: str, **kw) -> requests.Response:
     raise ErreurAcquisition(f"Impossible de joindre {url} après 4 essais : {derniere}")
 
 
-def telecharger(session: requests.Session, url: str, destination: Path) -> tuple[str, int]:
+def _taille_totale(r: requests.Response) -> int | None:
+    """Taille complète du fichier d'après les en-têtes ; inconnue si la réponse est compressée ou sans longueur."""
+    if r.headers.get("content-encoding"):
+        return None
+    m = re.search(r"/(\d+)$", r.headers.get("content-range", ""))
+    longueur = m.group(1) if m else r.headers.get("content-length")
+    return int(longueur) if longueur else None
+
+
+def telecharger(session: requests.Session, url: str, destination: Path,
+                taille_attendue: int | None = None) -> tuple[str, int]:
+    """Télécharge un fichier en entier, ou échoue : un fichier tronqué n'entre jamais dans le verrou.
+
+    Le fichier est demandé sans compression pour connaître sa taille, puis repris là où il s'est arrêté :
+    la passerelle de Melodi coupe les connexions longues sans erreur, ce qui passerait pour une fin normale.
+    """
     destination.parent.mkdir(parents=True, exist_ok=True)
     tmp = destination.with_suffix(destination.suffix + ".partiel")
-    r = _get(session, url, stream=True, timeout=600)
-    with open(tmp, "wb") as f:
-        for bloc in r.iter_content(1 << 20):
-            f.write(bloc)
+    recu, taille = 0, taille_attendue
+    for _ in range(REPRISES):
+        entetes = {"Accept-Encoding": "identity"} | ({"Range": f"bytes={recu}-"} if recu else {})
+        r = _get(session, url, stream=True, timeout=(30, DELAI_LECTURE), headers=entetes)
+        if recu and r.status_code != 206:  # le serveur ne sait pas reprendre : on recommence
+            recu = 0
+        taille = taille or _taille_totale(r)
+        interrompu = False
+        try:
+            with open(tmp, "ab" if recu else "wb") as f:
+                for bloc in r.iter_content(1 << 20):
+                    f.write(bloc)
+                    recu += len(bloc)
+        except requests.RequestException:
+            interrompu = True
+        finally:
+            r.close()
+        if taille is None and interrompu:
+            recu = 0
+        elif taille is None or recu >= taille:
+            break
+    if (taille is not None and recu != taille) or not tmp.exists():
+        tmp.unlink(missing_ok=True)
+        raise ErreurAcquisition(f"Téléchargement incomplet de {url} : {recu} octets reçus sur {taille}.")
     tmp.replace(destination)
     return sha256(destination), destination.stat().st_size
 
@@ -141,7 +180,7 @@ def metadonnees_melodi(session: requests.Session, jeu: str) -> dict:
     return _get(session, f"{MELODI}/catalog/{jeu}").json()
 
 
-def url_csv_melodi(meta: dict) -> str:
+def produit_csv_melodi(meta: dict) -> dict:
     produits = meta.get("product") or meta.get("products") or []
     if isinstance(produits, dict):
         produits = [produits]
@@ -154,7 +193,11 @@ def url_csv_melodi(meta: dict) -> str:
             f"Melodi : {len(candidats)} fichier(s) CSV trouvés pour le jeu (un seul attendu). "
             "Voir la fiche du jeu sur https://catalogue-donnees.insee.fr"
         )
-    return candidats[0]["accessURL"]
+    return candidats[0]
+
+
+def url_csv_melodi(meta: dict) -> str:
+    return produit_csv_melodi(meta)["accessURL"]
 
 
 def acquerir_melodi(c: dict, session: requests.Session) -> list[Fichier]:
@@ -166,9 +209,13 @@ def acquerir_melodi(c: dict, session: requests.Session) -> list[Fichier]:
             f"{c['id']} : le jeu Melodi {jeu} est introuvable ou injoignable ({e}). "
             f"Chercher son identifiant : proto sources --chercher {' '.join(c['acquisition'].get('recherche', [jeu]))}"
         ) from e
-    url = url_csv_melodi(meta)
+    produit = produit_csv_melodi(meta)
+    url = produit["accessURL"]
     dest = CONFIG.brutes / c["id"] / f"{jeu}_CSV_FR.zip"
-    empreinte, taille = telecharger(session, url, dest)
+    empreinte, taille = telecharger(session, url, dest, produit.get("byteSize"))
+    if not zipfile.is_zipfile(dest):
+        dest.unlink()
+        raise ErreurAcquisition(f"{c['id']} : l'archive reçue de Melodi pour {jeu} est illisible ({url}).")
     titre = meta.get("title")
     if isinstance(titre, list):
         titre = next((t.get("content") for t in titre if t.get("lang") == "fr"), "")
@@ -287,7 +334,7 @@ def acquerir_verrouille(source_id: str, entrees: list[dict], session: requests.S
         if dest.exists() and sha256(dest) == e["sha256"]:
             fichiers.append(Fichier(source_id, dest, e["url"], e["sha256"], e["taille"], e.get("titre", "")))
             continue
-        empreinte, taille = telecharger(session, e["url"], dest)
+        empreinte, taille = telecharger(session, e["url"], dest, e["taille"])
         if empreinte != e["sha256"]:
             raise ErreurAcquisition(
                 f"{source_id} : le fichier {e['url']} a changé chez le producteur "
