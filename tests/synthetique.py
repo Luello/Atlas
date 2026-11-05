@@ -109,14 +109,14 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
 
     # S066 LOVAC : les communes de moins de 11 logements vacants sont absentes (absence = secret).
     (brutes / "S066").mkdir(parents=True, exist_ok=True)
-    with open(brutes / "S066" / "lovac_communes.csv", "w", newline="", encoding="utf-8") as f:
+    with open(brutes / "S066" / "lovac_communes.csv", "w", newline="", encoding="cp1252") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["CODGEO_26", "LIBGEO_26", "pp_total_25", "pp_vacant_26", "pp_vacant_plus_2ans_26"])
+        w.writerow(["CODGEO_26", "LIBGEO_26", "ff_pp_total_25", "pp_vacant_26", "pp_vacant_plus_2ans_26"])
         for code, pop, _ in communes:
             parc = round(pop * r.uniform(0.3, 0.6))
             vac2 = round(parc * r.uniform(0.0, 0.08))
             if vac2 >= 11:
-                w.writerow([code, "x", parc, vac2 * 2, vac2])
+                w.writerow([code, "Côte-d'Or", parc, vac2 * 2, vac2])  # le fichier réel est en cp1252
 
     # S077 consommation d'espaces, flux annuels en m².
     (brutes / "S077").mkdir(parents=True, exist_ok=True)

@@ -187,6 +187,13 @@ def test_total_bpe_sans_les_totaux_par_domaine(chaine):
     assert valeur(chaine, "21425", "Q01")[2] == float(total)
 
 
+def test_lovac_en_cp1252_avec_son_millesime(chaine):
+    assert chaine.execute("SELECT count(*) FROM brut_S066 WHERE LIBGEO_26 = 'Côte-d''Or'").fetchone()[0] > 0
+    assert chaine.execute("SELECT DISTINCT periode FROM valeurs WHERE type = 'commune' AND indicateur = 'L02' "
+                          "AND etat = 'valeur'"
+                          ).fetchall() == [("2026",)]
+
+
 def test_h3_controle_aussi_la_serie_2017(chaine):
     rapport = controler(chaine)["H3"]
     serie = [t for t in rapport["totaux"] if t["territoire"].endswith("(2017)")]

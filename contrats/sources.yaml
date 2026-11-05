@@ -166,11 +166,13 @@ sources:
       ressource: {titre: "(?i)commune", format: csv}
     geographie: COG au 1er janvier 2026
     secret: Communes de moins de 11 logements vacants marquées « s » (secret statistique et fiscal)
-    verifie_le: 2026-11-04
+    verifie_le: 2026-11-05
+    lecture:
+      encodage: cp1252  # le fichier n'est pas en UTF-8
     colonnes:
-      code_commune: {motifs: ["(?i)^(codgeo|code_?commune|insee_?com|code_insee)"], a_verifier: true}
-      parc_prive: {motifs: ["(?i)pp_total_?25", "(?i)parc.*priv.*2025"], a_verifier: true}
-      vacants_plus_2_ans: {motifs: ["(?i)pp_vacant_plus_2ans_?26", "(?i)vac.*2.*ans.*2026"], a_verifier: true}
+      code_commune: {motifs: ["^CODGEO_26$"]}
+      parc_prive: {motifs: ["^ff_pp_total_25$"]}  # le fichier n'a pas de parc 2026
+      vacants_plus_2_ans: {motifs: ["^pp_vacant_plus_2ans_26$"]}
 
   - id: S077
     nom: Consommation d'espaces naturels, agricoles et forestiers, 2011 à 2025

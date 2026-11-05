@@ -219,13 +219,15 @@ def calc_colonnes_ratio(con, d) -> dict[str, Brut]:
     code, cols = lire_colonnes(con, sid, "code_commune", [cal["numerateur"], cal["denominateur"]])
     cn, cd = cols[cal["numerateur"]][0], cols[cal["denominateur"]][0]
     lignes = con.execute(f"SELECT {q(code)}, {q(cn)}, {q(cd)} FROM {table_brute(sid)}").fetchall()
+    m = re.search(r"_(\d{2})$", cn)  # millésime porté par le nom de la colonne du numérateur
+    periode = f"20{m.group(1)}" if m else None
     brut = {}
     for c, n, dd in lignes:
         if c is None or not re.fullmatch(r"\d[\dAB]\d{3}", str(c).zfill(5)):
             continue
         num, den = nombre(n), nombre(dd)
         secret = est_secret(n) or est_secret(dd)
-        brut[str(c).zfill(5)] = Brut(numerateur=num, denominateur=den, secret=secret)
+        brut[str(c).zfill(5)] = Brut(numerateur=num, denominateur=den, secret=secret, periode=periode)
     sortie = vers_2026(con, brut, additif=True)
     for b in sortie.values():
         if not b.secret and b.numerateur is not None and b.denominateur:

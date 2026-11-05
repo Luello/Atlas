@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -60,7 +61,17 @@ def extraire_melodi(archive: Path) -> Path:
         return archive.parent / noms[0]
 
 
-def lire_tableur(chemin: Path, motifs: dict[str, list[str]]) -> tuple[dict[str, int], list[tuple]]:
+def transcoder(chemin: Path, encodage: str) -> Path:
+    """Copie en UTF-8 un fichier d'un autre encodage (dossier `utf8/`), le fichier brut restant intact."""
+    cible = chemin.parent / "utf8" / chemin.name
+    cible.parent.mkdir(exist_ok=True)
+    with open(chemin, encoding=encodage, newline="") as e, open(cible, "w", encoding="utf-8", newline="") as s:
+        shutil.copyfileobj(e, s)
+    return cible
+
+
+def lire_tableur(chemin: Path, motifs: dict[str, list[str]],
+                 feuille: str | None = None) -> tuple[dict[str, int], list[tuple]]:
     """Trouve, dans un classeur, la feuille et la ligne d'en-tête qui contiennent toutes les colonnes
     attendues (par motif), et renvoie les colonnes résolues et les lignes de données."""
     wb = load_workbook(chemin, read_only=True, data_only=True)
@@ -132,6 +143,9 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
                 ecrire_texte(dossier / "resolution.json", json.dumps(info, ensure_ascii=False))
             else:
                 fichiers = sorted(p for p in dossier.glob("*.csv") if not p.name.startswith("resolution"))
+                encodage = (c.get("lecture") or {}).get("encodage")
+                if encodage:
+                    fichiers = [transcoder(p, encodage) for p in fichiers]
                 if fichiers:
                     rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers)}
         except Exception as e:  # le rapport dit quelle source a échoué, la chaîne continue sans elle
