@@ -123,9 +123,10 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     with open(brutes / "S077" / "conso_communes.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
         flux = [f"naf{a:02d}art{a + 1:02d}" for a in range(11, 25)]
-        w.writerow(["idcom", "idcomtxt", *flux])
+        w.writerow(["idcom", "idcomtxt", *flux, "naf11art25", "naf11art21", "naf21art25"])  # cumuls de même forme
         for code, pop, _ in communes:
-            w.writerow([code, "x", *[round(pop * r.uniform(0, 4)) for _ in flux]])
+            valeurs = [round(pop * r.uniform(0, 4)) for _ in flux]
+            w.writerow([code, "x", *valeurs, sum(valeurs), sum(valeurs[:10]), sum(valeurs[10:])])
 
     # S096 APL : classeur avec deux lignes de titre avant l'en-tête.
     (brutes / "S096").mkdir(parents=True, exist_ok=True)

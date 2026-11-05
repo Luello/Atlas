@@ -181,11 +181,12 @@ sources:
     acquisition:
       mode: datagouv
       jeu: 6a01b9280dd2d45907e5fc61
-      ressource: {titre: "(?i)commun", format: csv}
-    verifie_le: 2026-11-04
+      ressource: {titre: "(?i)^conso_com\\.csv$", format: csv}
+    verifie_le: 2026-11-05
     colonnes:
-      code_commune: {motifs: ["(?i)^idcom$", "(?i)^codgeo"], a_verifier: true}
-      flux_annuels: {motifs: ["(?i)^naf\\d{2}art\\d{2}$"], a_verifier: true}
+      code_commune: {motifs: ["^idcom$"]}
+      # Flux annuels seuls : le fichier porte aussi des cumuls de même forme (naf11art25, naf11art21, naf21art25).
+      flux_annuels: {motifs: ["^naf(11art12|12art13|13art14|14art15|15art16|16art17|17art18|18art19|19art20|20art21|21art22|22art23|23art24|24art25)$"]}
     controles:
       # Unité déduite du total national annuel (environ 20 000 ha par an) : m² ou hectares.
       - unite_deduite_du_total_national

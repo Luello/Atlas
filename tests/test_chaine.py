@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from proto import empreintes, indicateurs, publication
 from proto.config import CONFIG
 from proto.controles import controler
@@ -185,6 +187,13 @@ def test_mesure_additionnant_plusieurs_ages(chaine):
 def test_total_bpe_sans_les_totaux_par_domaine(chaine):
     total = chaine.execute("""SELECT OBS_VALUE FROM brut_S085 WHERE GEO = '21425' AND FACILITY_DOM = '_T'""").fetchone()[0]
     assert valeur(chaine, "21425", "Q01")[2] == float(total)
+
+
+def test_consommation_d_espaces_sans_les_cumuls(chaine):
+    somme = chaine.execute(f"""SELECT {" + ".join(f"naf{a}art{a + 1}::DOUBLE" for a in range(11, 25))}
+                               FROM brut_S077 WHERE idcom = '21425'""").fetchone()[0]
+    assert valeur(chaine, "21425", "F01")[2] == pytest.approx(somme / 10_000)  # fichier en m²
+    assert valeur(chaine, "21425", "F01")[0] == "2011-2025"
 
 
 def test_lovac_en_cp1252_avec_son_millesime(chaine):
