@@ -15,7 +15,7 @@ import duckdb
 import yaml
 
 from .acquisition import charger_contrats, contrat
-from .chargement import _colonne, colonnes, condition, existe, table_brute
+from .chargement import _colonne, colonnes, condition, existe, filtre_ofgl, table_brute
 from .comparaison import references
 from .config import CONFIG
 from .entrepot import inserer, q
@@ -306,9 +306,10 @@ def ofgl(con, cle: str) -> dict[str, Brut]:
     table = table_brute("S151")
     cols = colonnes(con, table)
     ex, code, agr, mt = (_colonne(cols, champs[k]) for k in ("exercice", "code_commune", "agregat", "montant"))
+    filtre = filtre_ofgl(c, cols)
     annee = con.execute(f"SELECT max({q(ex)}) FROM {table}").fetchone()[0]
     lignes = con.execute(
-        f"SELECT {q(code)}, {q(mt)} FROM {table} WHERE {q(agr)} = ? AND {q(ex)} = ?", [libelle, annee]
+        f"SELECT {q(code)}, {q(mt)} FROM {table} WHERE {q(agr)} = ? AND {q(ex)} = ? AND {filtre}", [libelle, annee]
     ).fetchall()
     brut = {str(c).zfill(5): Brut(valeur=nombre(m), periode=str(annee)) for c, m in lignes if c}
     return vers_2026(con, brut, additif=True)

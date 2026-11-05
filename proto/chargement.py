@@ -212,6 +212,12 @@ def verifier_mesure_melodi(con, table: str, filtres: dict) -> tuple[str, str]:
     return "ok", f"{n} communes"
 
 
+def filtre_ofgl(contrat_ofgl: dict, cols: list[str]) -> str:
+    """Condition SQL des filtres de l'export OFGL (une commune a un budget principal et des budgets annexes)."""
+    filtres = contrat_ofgl["acquisition"].get("filtres") or {}
+    return " AND ".join(condition(_colonne(cols, k), v) for k, v in filtres.items()) or "TRUE"
+
+
 def resoudre_colonnes(cols: list[str], regle: dict) -> list[str]:
     if "nom" in regle:
         c = _colonne(cols, regle["nom"])
@@ -259,11 +265,24 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
             champs = json.loads(lire_texte(CONFIG.brutes / sid / "champs.json"))
             col_agr = _colonne(cols, champs["agregat"])
             presents = [r[0] for r in con.execute(f"SELECT DISTINCT {q(col_agr)} FROM {table}").fetchall()]
+            col_code, col_ex = _colonne(cols, champs["code_commune"]), _colonne(cols, champs["exercice"])
+            filtre = filtre_ofgl(c, cols)
+            codes = con.execute(f"SELECT count(DISTINCT {q(col_code)}) FROM {table}").fetchone()[0]
+            # Seul le dernier exercice est lu ; avant une fusion, une commune actuelle porte plusieurs budgets.
+            dernier = con.execute(f"SELECT max({q(col_ex)}) FROM {table}").fetchone()[0]
+            doublons = con.execute(
+                f"SELECT count(*) FROM (SELECT 1 FROM {table} WHERE {filtre} AND {q(col_ex)} = '{dernier}' "
+                f"GROUP BY {q(col_code)}, {q(col_agr)} HAVING count(*) > 1)").fetchone()[0]
             for cle, a in c["agregats"].items():
-                ok = a["libelle"] in presents
-                resultats.append({"source": sid, "cle": cle, "statut": "ok" if ok else "absent",
-                                  "resolu": champs,
-                                  "detail": "présent" if ok else f"libellé absent ; présents : {presents}"})
+                if a["libelle"] not in presents:
+                    statut, detail = "absent", f"libellé absent ; présents : {presents}"
+                elif codes < 1000:  # une colonne de région ou de département passerait sinon pour le code commune
+                    statut, detail = "ambigu", f"colonne {col_code} : {codes} codes seulement, ce n'est pas un code commune"
+                elif doublons:
+                    statut, detail = "ambigu", f"{doublons} valeurs multiples par commune, exercice et agrégat"
+                else:
+                    statut, detail = "ok", f"présent, {codes} communes"
+                resultats.append({"source": sid, "cle": cle, "statut": statut, "resolu": champs, "detail": detail})
     con.execute("DROP TABLE IF EXISTS verif")
     con.execute("CREATE TABLE verif (source VARCHAR, cle VARCHAR, statut VARCHAR, resolu VARCHAR, detail VARCHAR)")
     con.executemany("INSERT INTO verif VALUES (?,?,?,?,?)",

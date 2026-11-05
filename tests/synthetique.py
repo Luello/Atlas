@@ -161,14 +161,18 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     (brutes / "S151").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S151" / "ofgl-base-communes.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Exercice", "Code Insee 2024 Commune", "Agrégat", "Montant"])
+        w.writerow(["Exercice", "Code Insee 2024 Commune", "type_de_budget", "Agrégat", "Montant"])
         for code, pop, _ in communes:
             rec = pop * r.uniform(700, 1300)
             dep_f = rec * r.uniform(0.75, 0.95)
             epargne = rec - dep_f
             for agr, v in (("Dépenses de fonctionnement", dep_f), ("Recettes de fonctionnement", rec),
                            ("Epargne brute", epargne), ("Encours de dette", epargne * r.uniform(0, 12))):
-                w.writerow(["2024", code, agr, round(v, 2)])
+                w.writerow(["2024", code, "Budget principal", agr, round(v, 2)])
+                w.writerow(["2024", code, "Budget annexe", agr, 1.0])  # après le principal : ne doit pas le remplacer
+                if code < "01100":  # avant une fusion, une commune actuelle porte plusieurs budgets principaux
+                    w.writerow(["2023", code, "Budget principal", agr, 1.0])
+                    w.writerow(["2023", code, "Budget principal", agr, 2.0])
     (brutes / "S151" / "champs.json").write_text(json.dumps(
         {"exercice": "Exercice", "code_commune": "Code Insee 2024 Commune", "agregat": "Agrégat", "montant": "Montant"},
         ensure_ascii=False), encoding="utf-8")

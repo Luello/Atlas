@@ -8,6 +8,7 @@ adresses et refuse tout fichier dont l'empreinte a changé : c'est la condition 
 from __future__ import annotations
 
 import base64
+import csv
 import hashlib
 import json
 import re
@@ -287,6 +288,15 @@ def champs_ods(meta: dict, regles: dict) -> dict[str, str]:
     return trouves
 
 
+def verifier_lignes(chemin: Path, attendu: int) -> None:
+    """Un export sans taille annoncée peut s'arrêter sans erreur : on compare ses lignes au total du portail."""
+    with open(chemin, encoding="utf-8", newline="") as f:
+        lignes = sum(1 for _ in csv.reader(f, delimiter=";")) - 1
+    if lignes != attendu:
+        chemin.unlink()
+        raise ErreurAcquisition(f"Export incomplet de {chemin.name} : {lignes} lignes sur {attendu} annoncées.")
+
+
 def acquerir_ods(c: dict, session: requests.Session) -> list[Fichier]:
     a = c["acquisition"]
     base = f"{a['portail']}/api/explore/v2.1/catalog/datasets/{a['jeu']}"
@@ -298,6 +308,7 @@ def acquerir_ods(c: dict, session: requests.Session) -> list[Fichier]:
     url = f"{base}/exports/csv?delimiter=%3B&where={requests.utils.quote(where)}"
     dest = CONFIG.brutes / c["id"] / f"{a['jeu']}.csv"
     empreinte, taille = telecharger(session, url, dest)
+    verifier_lignes(dest, _get(session, f"{base}/records", params={"where": where, "limit": 0}).json()["total_count"])
     ecrire_texte(dest.parent / "champs.json", json.dumps(champs, ensure_ascii=False, indent=1))
     return [Fichier(c["id"], dest, url, empreinte, taille, a["jeu"])]
 

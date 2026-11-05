@@ -217,19 +217,21 @@ sources:
       portail: https://data.ofgl.fr
       jeu: ofgl-base-communes
       filtre_departement: "21"
+      # Une commune a un budget principal et parfois des budgets annexes, sur plusieurs lignes.
+      # Budget principal seul, comme le dit la définition de FI1 au registre V1.
+      filtres: {type_de_budget: Budget principal}
       champs:
         exercice: {libelles: ["(?i)exercice", "(?i)^exer$"]}
-        code_commune: {libelles: ["(?i)code insee", "(?i)^com_code$", "(?i)^insee$"]}
+        code_commune: {libelles: ["(?i)^com_code$", "(?i)code insee.*commune"]}  # « Code Insee » seul prend reg_code
         departement: {libelles: ["(?i)code.*d[ée]partement", "(?i)^dep_code$"]}
         agregat: {libelles: ["(?i)agr[ée]gat"]}
         montant: {libelles: ["(?i)^montant$"]}
-      a_verifier: true
-    verifie_le: 2026-11-04
+    verifie_le: 2026-11-05
     agregats:
-      depenses_fonctionnement: {libelle: "Dépenses de fonctionnement", a_verifier: true}
-      recettes_fonctionnement: {libelle: "Recettes de fonctionnement", a_verifier: true}
-      epargne_brute: {libelle: "Epargne brute", a_verifier: true}
-      encours_dette: {libelle: "Encours de dette", a_verifier: true}
+      depenses_fonctionnement: {libelle: "Dépenses de fonctionnement"}
+      recettes_fonctionnement: {libelle: "Recettes de fonctionnement"}
+      epargne_brute: {libelle: "Epargne brute"}
+      encours_dette: {libelle: "Encours de dette"}
 
   - id: S209
     nom: Projets financés par les dotations de soutien à l'investissement (DETR, DSIL, DPV, DSID)

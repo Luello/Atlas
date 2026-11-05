@@ -9,6 +9,7 @@ from proto.acquisition import (
     choisir_ressources,
     telecharger,
     url_csv_melodi,
+    verifier_lignes,
 )
 
 
@@ -74,6 +75,15 @@ def test_verrou_avec_chemin_identique_sur_tous_les_systemes():
     assert acquisition.Fichier("S065", chemin, "u", "h", 1).entree_verrou()["fichier"] == "S065/a.zip"
 
 
+def test_export_sans_taille_compte_ses_lignes(tmp_path):
+    f = tmp_path / "export.csv"
+    f.write_text("a;b\n1;2\n3;4\n", encoding="utf-8")
+    verifier_lignes(f, 2)
+    with pytest.raises(ErreurAcquisition, match="incomplet"):
+        verifier_lignes(f, 3)
+    assert not f.exists()
+
+
 def test_extension_du_fichier_tiree_du_titre_quand_le_format_est_un_type_complet(tmp_path, monkeypatch):
     ressources = [{"title": "Indicateur d'APL.xlsx", "format": "vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                    "url": "u", "id": "1"}]
@@ -113,7 +123,9 @@ def test_melodi_un_seul_csv_francais():
 
 
 def test_champs_ods_par_libelle():
-    meta = {"fields": [{"name": "exer", "label": "Exercice"}, {"name": "com_code", "label": "Code Insee 2024 Commune"},
+    meta = {"fields": [{"name": "exer", "label": "Exercice"}, {"name": "reg_code", "label": "Code Insee 2025 Région"},
+                       {"name": "com_code", "label": "Code Insee 2025 Commune"},
+                       {"name": "insee", "label": "Code Insee Collectivité"},
                        {"name": "agregat", "label": "Agrégat"}, {"name": "montant", "label": "Montant"}]}
     regles = charger_contrats()
     regles = next(s for s in regles["sources"] if s["id"] == "S151")["acquisition"]["champs"]

@@ -189,6 +189,11 @@ def test_total_bpe_sans_les_totaux_par_domaine(chaine):
     assert valeur(chaine, "21425", "Q01")[2] == float(total)
 
 
+def test_budget_principal_seul_et_doublons_d_avant_fusion_ignores(chaine):
+    assert valeur(chaine, "21425", "FI1")[2] > 1
+    assert chaine.execute("SELECT DISTINCT statut FROM verif WHERE source = 'S151'").fetchall() == [("ok",)]
+
+
 def test_consommation_d_espaces_sans_les_cumuls(chaine):
     somme = chaine.execute(f"""SELECT {" + ".join(f"naf{a}art{a + 1}::DOUBLE" for a in range(11, 25))}
                                FROM brut_S077 WHERE idcom = '21425'""").fetchone()[0]
