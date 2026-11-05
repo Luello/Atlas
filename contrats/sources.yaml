@@ -242,7 +242,7 @@ sources:
       jeu: 6176785207139a929a2776fe
       ressource: {titre: ".*", format: csv, toutes: true}
     geographie: codes en vigueur l'année d'engagement, rattachés au COG 2026 par la table de passage
-    verifie_le: 2026-11-04
+    verifie_le: 2026-11-05
     colonnes:
       # Colonnes décrites sur la page du jeu de données.
       code_beneficiaire: {nom: beneficiaire_code_insee}
@@ -250,4 +250,4 @@ sources:
       dispositif: {nom: dispositif}
       intitule: {nom: intitule}
       subvention: {nom: subvention}
-      cout_ht: {nom: cou_ht}
+      cout_ht: {nom: cout_ht}

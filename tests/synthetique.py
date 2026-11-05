@@ -184,7 +184,7 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         with open(brutes / "S209" / f"detr_{annee}.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f, delimiter=";")
             w.writerow(["Exercice", "dispositif", "beneficiaire_code_insee", "beneficiaire_id", "intitule",
-                        "cou_ht", "subvention", "taux"])
+                        "cout_ht", "subvention", "taux"])
             for code in r.sample(codes, 4000) + r.sample(anciens_codes, 50):
                 cout = round(r.uniform(20_000, 900_000))
                 w.writerow([annee, r.choice(["DETR", "DSIL"]), code, code, "Projet", cout, round(cout * 0.3), 30])
