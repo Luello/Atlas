@@ -50,7 +50,11 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         lignes.append([code, "COM", "2023", "PMUN", pop, "A"])
         totaux[dep] = totaux.get(dep, 0) + pop
     lignes += [[dep, "DEP", "2023", "PMUN", t, "A"] for dep, t in totaux.items()]
-    _melodi(brutes / "S024", "DS_POPULATIONS_REFERENCE",
+    series_2017: dict[str, int] = {}
+    for ligne, (_, _, dep) in zip(lignes[::2], communes, strict=False):
+        series_2017[dep] = series_2017.get(dep, 0) + ligne[4]
+    lignes += [[dep, "DEP", "2017", "PMUN", t, "A"] for dep, t in series_2017.items()]
+    _melodi(brutes / "S024", "DS_POPULATIONS_HISTORIQUES",
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "POPREF_MEASURE", "OBS_VALUE", "OBS_STATUS"], lignes)
 
     # S023 recensement, population par âge (le total du recensement diffère un peu de la population de référence).

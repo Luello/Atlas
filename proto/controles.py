@@ -42,6 +42,17 @@ def controle_h3(con: duckdb.DuckDBPyConnection) -> dict:
             for geo, publie, calcule in lignes:
                 resultats.append({"territoire": f"departement {geo}", "publie": publie, "recalcule": int(calcule or 0),
                                   "conforme": int(publie or 0) == int(calcule or 0)})
+            # Série antérieure : les communes, rattachées au millésime 2026, redonnent le total publié.
+            lignes = con.execute(f"""
+                SELECT p.GEO, TRY_CAST(p.OBS_VALUE AS BIGINT), s.total FROM {t} p
+                JOIN (SELECT r.departement, sum(TRY_CAST(p.OBS_VALUE AS BIGINT)) AS total
+                      FROM {t} p JOIN ref_communes r ON r.code = p.GEO
+                      WHERE p.{q(geo_obj)} = 'COM' AND {filtres} AND p.{q(tp)} = '2017' GROUP BY 1) s
+                  ON s.departement = p.GEO
+                WHERE p.{q(geo_obj)} = 'DEP' AND {filtres} AND p.{q(tp)} = '2017'""").fetchall()
+            for geo, publie, calcule in lignes:
+                resultats.append({"territoire": f"departement {geo} (2017)", "publie": publie,
+                                  "recalcule": int(calcule or 0), "conforme": int(publie or 0) == int(calcule or 0)})
     passage = None
     if existe(con, "controle_passage_S209"):
         n, ex = con.execute("SELECT non_rattaches, exemples FROM controle_passage_S209").fetchone()

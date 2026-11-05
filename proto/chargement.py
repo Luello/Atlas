@@ -111,10 +111,10 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
             continue
         try:
             if mode == "melodi":
-                archives = sorted(dossier.glob("*_CSV_FR.zip"))
-                if not archives:
+                archive = dossier / f"{c['acquisition']['jeu']}_CSV_FR.zip"  # le jeu du contrat, pas un ancien
+                if not archive.exists():
                     continue
-                donnees = extraire_melodi(archives[0])
+                donnees = extraire_melodi(archive)
                 rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), [donnees])}
             elif sid in ("S015", "S096") and not list(dossier.glob("*.xlsx")):
                 continue

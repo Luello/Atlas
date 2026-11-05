@@ -2,8 +2,9 @@
 
 import json
 
-from proto import empreintes, publication
+from proto import empreintes, indicateurs, publication
 from proto.config import CONFIG
+from proto.controles import controler
 
 
 def etat(con, ind, code):
@@ -168,3 +169,15 @@ def test_raisons_en_clair_sans_code_de_regle(chaine):
     for f in (CONFIG.sorties / "site" / "communes").glob("*.json"):
         for b in json.loads(f.read_text(encoding="utf-8"))["indicateurs"]:
             assert not any(re.search(r"\(RG\d+\)", r) for r in b["raisons"]), (f.name, b["id"], b["raisons"])
+
+
+def test_h3_controle_aussi_la_serie_2017(chaine):
+    rapport = controler(chaine)["H3"]
+    serie = [t for t in rapport["totaux"] if t["territoire"].endswith("(2017)")]
+    assert len(serie) >= 100 and all(t["conforme"] for t in serie)
+
+
+def test_indicateur_sans_aucune_valeur_n_est_pas_hors_du_champ(monkeypatch):
+    monkeypatch.setitem(indicateurs.CALCULS, "evolution", lambda *_: {})
+    assert indicateurs.lire_donnees(None, {"calcul": {"type": "evolution"}})[0] == {}
+    assert indicateurs.lire_donnees(None, {"calcul": {"type": "evolution"}})[1]

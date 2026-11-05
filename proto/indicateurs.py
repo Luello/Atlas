@@ -336,6 +336,18 @@ def charger_grille(con) -> bool:
     return True
 
 
+def lire_donnees(con, d: dict) -> tuple[dict[str, Brut], str | None]:
+    """Valeurs de l'indicateur, ou la raison de leur absence. Sans aucune valeur, l'indicateur n'est pas
+    disponible : il ne doit pas passer pour hors du champ dans toutes les communes."""
+    try:
+        donnees = CALCULS[d["calcul"]["type"]](con, d)
+    except Indisponible as e:
+        return {}, str(e)
+    if not any(code != "_periode" for code in donnees):
+        return {}, "la source ne fournit aucune valeur pour cette mesure"
+    return donnees, None
+
+
 def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     defs = definitions()
     charger_contrats()  # échoue tôt si les contrats sont illisibles
@@ -348,11 +360,7 @@ def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     bilan = {}
     for ind, d in defs.items():
         cal = d["calcul"]
-        try:
-            donnees = CALCULS[cal["type"]](con, d)
-            raison = None
-        except Indisponible as e:
-            donnees, raison = {}, str(e)
+        donnees, raison = lire_donnees(con, d)
         periode_defaut = donnees.pop("_periode", Brut()).periode if "_periode" in donnees else None
         lignes = []
         for code, pop in communes:
