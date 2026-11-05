@@ -1,0 +1,278 @@
+# Indicateurs du prototype : sous-ensemble du registre V1 (indicateurs_v1.yaml) avec leur calcul.
+# Le sens, la vigilance et la fiabilité de base reprennent le registre V1 ; les mesures citées
+# renvoient aux contrats de données (contrats/sources.yaml).
+#
+# Types de calcul :
+#   referentiel_population  population municipale du référentiel géographique
+#   evolution               taux annuel moyen entre deux périodes d'une même mesure
+#   ratio                   numérateur / dénominateur x facteur (agrégeable : RG10)
+#   valeur                  valeur publiée, non agrégeable (médiane, indice)
+#   par_habitant            mesure / population municipale x facteur
+#   colonnes_ratio          ratio de deux colonnes d'un fichier tabulaire
+#   somme_colonnes          somme de colonnes d'un fichier tabulaire
+#   categorie               valeur qualitative (pas de comparaison)
+#
+# absence : ce que signifie l'absence d'une commune dans le fichier du producteur
+#   secret (le producteur omet les communes sous son seuil), zero, hors_couverture
+
+version: 1
+indicateurs:
+
+  - id: D01
+    theme: Démographie
+    libelle: Population municipale
+    unite: habitants
+    calcul: {type: referentiel_population}
+    source: S001
+    periode: "2023"
+    agregation: somme
+    comparable: false   # la population sert à former le groupe : on ne la compare pas au groupe
+    sens: neutre
+    fiabilite_base: A
+    decimales: 0
+    portrait: true
+    phrase: "{territoire} compte {valeur} habitants (population de référence 2023)."
+
+  - id: D02
+    theme: Démographie
+    libelle: Évolution annuelle moyenne de la population
+    unite: "% par an"
+    calcul: {type: evolution, source: S024, mesure: population_municipale, ecart: 6}
+    source: S024
+    agregation: evolution
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 1
+    portrait: true
+    absence: hors_couverture
+    phrase: "La population varie de {valeur} % par an sur six ans."
+
+  - id: D04
+    theme: Démographie
+    libelle: Part des 75 ans ou plus
+    unite: "%"
+    calcul: {type: ratio, source: S023, numerateur: population_75_plus, denominateur: population_totale, facteur: 100, effectif: numerateur}
+    source: S023
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 1
+    portrait: true
+    absence: hors_couverture
+    phrase: "{valeur} % des habitants ont 75 ans ou plus."
+
+  - id: D05
+    theme: Démographie
+    libelle: Indice de vieillissement
+    unite: "pour 100 jeunes"
+    calcul: {type: ratio, source: S023, numerateur: population_65_plus, denominateur: population_moins_20, facteur: 100, effectif: denominateur}
+    source: S023
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    phrase: "On compte {valeur} personnes de 65 ans ou plus pour 100 jeunes de moins de 20 ans."
+
+  - id: R01
+    theme: Revenus et social
+    libelle: Niveau de vie médian
+    unite: "€ par an"
+    calcul: {type: valeur, source: S033, mesure: niveau_vie_median}
+    source: S033
+    agregation: non_agregeable
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: B
+    decimales: 0
+    portrait: true
+    absence: secret
+    phrase: "La moitié des habitants vit avec moins de {valeur} € par an et par unité de consommation."
+
+  - id: R02
+    theme: Revenus et social
+    libelle: Taux de pauvreté
+    unite: "%"
+    calcul: {type: valeur, source: S033, mesure: taux_pauvrete}
+    source: S033
+    agregation: non_agregeable
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: B
+    decimales: 0
+    portrait: false
+    absence: secret
+    phrase: "{valeur} % des habitants vivent sous le seuil de pauvreté."
+
+  - id: L01S
+    theme: Logement
+    libelle: Part des résidences secondaires
+    unite: "%"
+    calcul: {type: ratio, source: S065, numerateur: residences_secondaires, denominateur: logements, facteur: 100, effectif: numerateur}
+    source: S065
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des logements sont des résidences secondaires ou occasionnelles."
+
+  - id: L01V
+    theme: Logement
+    libelle: Part des logements vacants (recensement)
+    unite: "%"
+    calcul: {type: ratio, source: S065, numerateur: logements_vacants, denominateur: logements, facteur: 100, effectif: numerateur}
+    source: S065
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des logements sont vacants au sens du recensement."
+
+  - id: L02
+    theme: Logement
+    libelle: Vacance de plus de deux ans dans le parc privé
+    unite: "%"
+    calcul: {type: colonnes_ratio, source: S066, numerateur: vacants_plus_2_ans, denominateur: parc_prive, facteur: 100}
+    source: S066
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: A
+    decimales: 1
+    portrait: true
+    absence: secret
+    phrase: "{valeur} % des logements privés sont vacants depuis plus de deux ans."
+
+  - id: F01
+    theme: Foncier
+    libelle: Espaces naturels, agricoles et forestiers consommés
+    unite: hectares
+    calcul: {type: somme_colonnes, source: S077, colonnes: flux_annuels}
+    source: S077
+    agregation: somme
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: A
+    decimales: 1
+    portrait: true
+    absence: hors_couverture
+    phrase: "{valeur} hectares d'espaces naturels, agricoles et forestiers ont été consommés entre le 1er janvier {debut} et le 1er janvier {fin}."
+
+  - id: Q01
+    theme: Équipements et services
+    libelle: Équipements pour 1 000 habitants
+    unite: "pour 1 000 habitants"
+    calcul: {type: par_habitant, source: S085, mesure: equipements, facteur: 1000}
+    source: S085
+    agregation: ratio
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 0
+    portrait: true
+    absence: zero
+    phrase: "On compte {valeur} équipements et services pour 1 000 habitants."
+
+  - id: S01
+    theme: Santé
+    libelle: Accessibilité aux médecins généralistes
+    unite: "consultations par an et par habitant"
+    calcul: {type: colonne_valeur, source: S096}
+    source: S096
+    agregation: non_agregeable
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: B
+    decimales: 1
+    portrait: true
+    absence: hors_couverture
+    phrase: "Chaque habitant a accès à {valeur} consultations de médecin généraliste par an."
+
+  - id: FI1
+    theme: Finances locales
+    libelle: Dépenses de fonctionnement par habitant
+    unite: "€ par habitant"
+    calcul: {type: par_habitant, source: S151, mesure: depenses_fonctionnement, facteur: 1}
+    source: S151
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    phrase: "La commune dépense {valeur} € par habitant pour son fonctionnement."
+
+  - id: FI2
+    theme: Finances locales
+    libelle: Taux d'épargne brute
+    unite: "% des recettes de fonctionnement"
+    calcul: {type: ratio, source: S151, numerateur: epargne_brute, denominateur: recettes_fonctionnement, facteur: 100}
+    source: S151
+    agregation: ratio
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 1
+    portrait: true
+    absence: hors_couverture
+    phrase: "L'épargne brute représente {valeur} % des recettes de fonctionnement."
+
+  - id: FI3
+    theme: Finances locales
+    libelle: Capacité de désendettement
+    unite: années
+    calcul: {type: ratio, source: S151, numerateur: encours_dette, denominateur: epargne_brute, facteur: 1}
+    source: S151
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "Il faudrait {valeur} années d'épargne brute pour rembourser la dette."
+
+  - id: FI5
+    theme: Finances locales
+    libelle: Subventions d'investissement de l'État reçues (DETR, DSIL, DPV, DSID)
+    unite: "€"
+    calcul: {type: somme_subventions, source: S209}
+    source: S209
+    agregation: somme
+    comparable: false
+    sens: neutre
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: zero
+    phrase: "{valeur} € de subventions DETR, DSIL, DPV et DSID ont été attribués {periode_texte}."
+
+  - id: C01
+    theme: Contexte territorial
+    libelle: Niveau de la grille communale de densité
+    unite: ""
+    calcul: {type: categorie, source: S015}
+    source: S015
+    agregation: categorie
+    comparable: false
+    sens: neutre
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    phrase: "{territoire} est classée « {valeur} » dans la grille communale de densité."

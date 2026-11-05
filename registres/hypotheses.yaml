@@ -1,0 +1,137 @@
+# Hypothèses H
+registre: hypotheses
+genere_depuis: catalogue de conception, 4 novembre 2026 (version 7)
+elements:
+- id: H1
+  enonce: La chaîne de calcul est reproductible
+  modules: MOD13
+  nature: Faisabilité
+  risque: Moyen
+  test: Deux exécutions complètes successives du prototype
+  critere: Mêmes empreintes de résultats ; aucune étape manuelle ; durée documentée
+  statut: En cours
+  resultat: '4 nov. 2026, référentiel seul : 2 exécutions dans 2 dossiers, 719 fichiers identiques, 8 s pour la France ; à
+    refaire avec les 12 sources'
+- id: H2
+  enonce: Les fiches statiques sont légères et rapides
+  modules: MOD01 MOD03
+  nature: Faisabilité
+  risque: Moyen
+  test: Génération de toutes les fiches de la Côte-d'Or ; mesures sur mobile
+  critere: LCP ≤ 2,5 s ; INP ≤ 200 ms ; CLS ≤ 0,1 ; poids et temps de génération relevés
+  statut: En cours
+  resultat: '4 nov. 2026, laboratoire (Lighthouse mobile) : LCP 2,0 à 2,3 s ; INP ≤ 72 ms ; CLS ≤ 0,039 ; 131 Ko ; 720 pages
+    en 7 à 9 s ; mesures de terrain à faire'
+- id: H3
+  enonce: La géographie versionnée tient
+  modules: MOD13
+  nature: Faisabilité
+  risque: Élevé
+  test: Série de population recalculée dans le millésime 2026, communes nouvelles comprises
+  critere: Totaux identiques aux populations publiées par l'INSEE pour ce millésime
+  statut: En cours
+  resultat: '4 nov. 2026 : région 27, 2 802 670 publiés = recalculés ; série 2017 et totaux départementaux à contrôler avec
+    S024'
+- id: H4
+  enonce: Les comparaisons et les points d'attention sont pertinents
+  modules: MOD01 MOD08
+  nature: Valeur
+  risque: Élevé
+  test: Points d'attention de 20 communes relus par un expert de la Côte-d'Or (DDT ou agence technique)
+  critere: ≥ 95 % des communes ont un groupe d'au moins 30 membres ; taux d'acceptation des points d'attention relevé
+  statut: À tester
+  resultat: ''
+- id: H5
+  enonce: Le modèle d'analyse des besoins sociaux fait gagner du temps
+  modules: MOD10
+  nature: Valeur
+  risque: Élevé
+  test: Documents produits pour trois CCAS (ville centre, ville moyenne, petite commune)
+  critere: Comparaison avec leur dernière analyse ; avis favorable des CCAS
+  statut: À tester
+  resultat: ''
+- id: H6
+  enonce: Le calendrier des obligations est exact
+  modules: MOD04
+  nature: Faisabilité
+  risque: Élevé
+  test: Applicabilité de dix obligations calculables pour toutes les communes
+  critere: Contrôle manuel de 30 communes sans erreur
+  statut: À tester
+  resultat: ''
+- id: H7
+  enonce: Un maire ou une secrétaire de mairie d'une commune de moins de 3 500 habitants comprend l'essentiel de sa commune
+    en cinq minutes, sans compte
+  modules: MOD01
+  nature: Valeur
+  risque: Élevé
+  test: Revue heuristique ; puis tests de tâches avec cinq personnes du profil
+  critere: Cible de réussite fixée après la première série de tests
+  statut: À tester
+  resultat: Tests avec des utilisateurs non autorisés à ce jour (choix « écrit uniquement »)
+- id: H8
+  enonce: Les phrases de comparaison sont comprises sans aide et sans contresens
+  modules: MOD01
+  nature: Utilisabilité
+  risque: Moyen
+  test: Questionnaire écrit sur dix phrases types ; puis tests de tâches
+  critere: Aucun contresens sur les phrases retenues
+  statut: À tester
+  resultat: ''
+- id: H9
+  enonce: Aucun service public existant ne fournit déjà, commune par commune, la liste datée des obligations applicables
+  modules: MOD04
+  nature: Valeur
+  risque: Élevé
+  test: 'Revue documentée de l''existant : services de l''État, opérateurs, associations d''élus, éditeurs'
+  critere: Absence d'équivalent, ou équivalent partiel qui justifie le module ou un partenariat
+  statut: À vérifier
+  resultat: ''
+- id: H10
+  enonce: Les obligations retenues pour la V1 ont une base légale vérifiable et un seuil calculable à partir de données nationales
+  modules: MOD04
+  nature: Faisabilité
+  risque: Élevé
+  test: Vérification sur Légifrance des 32 obligations « à vérifier », en commençant par celles de la V1
+  critere: Base légale et seuil confirmés pour chaque obligation publiée
+  statut: En cours
+  resultat: 11 obligations vérifiées sur 43
+- id: H11
+  enonce: Un sous-préfet ou un délégué territorial de l'ANCT prépare un rendez-vous en deux minutes avec la fiche « rendez-vous
+    »
+  modules: MOD08 MOD09
+  nature: Valeur
+  risque: Moyen
+  test: Tests de tâches avec cinq agents de l'État territorial
+  critere: Informations essentielles trouvées en deux minutes
+  statut: À tester
+  resultat: ''
+- id: H12
+  enonce: Le porteur obtient le raccordement à ProConnect et les agents des petites communes disposent d'une identité ProConnect
+  modules: MOD07
+  nature: Viabilité
+  risque: Élevé
+  test: Dossier de raccordement déposé ; recensement des communes de Côte-d'Or équipées, par exemple via la Suite territoriale
+    de l'ANCT
+  critere: Raccordement accordé ; majorité des communes cibles équipées
+  statut: À instruire
+  resultat: ''
+- id: H13
+  enonce: Un porteur public accepte de porter, héberger et maintenir le service au-delà du pilote
+  modules: Tous
+  nature: Viabilité
+  risque: Élevé
+  test: Décision écrite du porteur
+  critere: Porteur désigné avant la porte E de MOD01
+  statut: À instruire
+  resultat: ''
+- id: H14
+  enonce: Le paragraphe de contexte et le tableau exportés sont repris dans de vrais dossiers de subvention sans réécriture
+    importante
+  modules: MOD11
+  nature: Valeur
+  risque: Moyen
+  test: Comparaison avec dix dossiers DETR ou DSIL publiés
+  critere: Contexte repris pour l'essentiel
+  statut: À tester
+  resultat: ''

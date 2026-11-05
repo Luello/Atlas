@@ -1,0 +1,226 @@
+# Contrats de données des sources du prototype (cycle 0).
+#
+# Un contrat dit d'où vient la donnée, sous quelle licence, à quelle géographie elle se rapporte,
+# ce que la chaîne en attend (colonnes, modalités) et comment le vérifier. Il s'inspire du standard
+# Open Data Contract Standard (ODCS v3) sans en reprendre toute la syntaxe.
+#
+# Règle de prudence : tout code de colonne ou de modalité qui n'a pas pu être vérifié sur le fichier réel
+# porte « a_verifier: true ». La commande `proto verifier` confronte chaque contrat au fichier téléchargé,
+# liste ce qui manque et propose les valeurs présentes. Un indicateur dont la source n'est pas vérifiée
+# est publié dans l'état « pas encore disponible », avec sa raison : jamais une valeur devinée.
+#
+# Modes d'acquisition :
+#   npm      : paquet npm figé par son empreinte (référentiel géographique)
+#   melodi   : catalogue de données de l'INSEE (API Melodi, sans compte, 30 requêtes par minute) ;
+#              le fichier complet du jeu (Parquet si proposé, sinon CSV zippé) est résolu par l'API catalogue
+#   datagouv : jeu data.gouv.fr ; la ressource est choisie par motif sur son titre et son format,
+#              via l'API publique de data.gouv.fr, puis figée dans le verrou
+#   url      : adresse directe
+#   ods      : export d'un portail Opendatasoft, champs détectés d'après leurs libellés
+
+version: 1
+millesime_geo: 2026
+
+sources:
+
+  - id: S001
+    nom: Référentiel géographique (code officiel géographique 2026, EPCI, populations de référence 2023)
+    producteur: INSEE, DGCL ; empaquetage Etalab (@etalab/decoupage-administratif)
+    licence: MIT (paquet) ; Licence Ouverte 2.0 (données)
+    acquisition:
+      mode: npm
+      paquet: "@etalab/decoupage-administratif"
+      version: "6.0.0"
+      archive: https://registry.npmjs.org/@etalab/decoupage-administratif/-/decoupage-administratif-6.0.0.tgz
+      integrite: sha512-XavYsFlbcM/prKr8hNHPKER94IHw/dsxNM4nxjWMYk6PLFACpEedvn/7wK8Baozm0dCYhWWcf+7bcWpA5pmCaQ==
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-04
+    controles:
+      - 34 969 communes actuelles
+      - total Bourgogne-Franche-Comté = 2 802 670 habitants (Insee Flash Bourgogne-Franche-Comté n° 231)
+
+  - id: S015
+    nom: Grille communale de densité à 7 niveaux, au 1er janvier 2026
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.insee.fr/fr/statistiques/fichier/8571524/fichier_diffusion_2026.xlsx
+      format: xlsx
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-04
+    lecture:
+      # Les noms de colonnes ne sont pas publiés sur la page : la lecture cherche la ligne d'en-tête
+      # contenant une colonne de code commune et une colonne de niveau à 7 postes.
+      colonne_code: {motifs: ["^CODGEO$", "^COM$", "^Code"], a_verifier: true}
+      colonne_niveau7: {motifs: ["DENS.*7", "^DENS$", "7 niveaux", "Typo degré"], a_verifier: true}
+
+  - id: S024
+    nom: Populations de référence (séries)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_POPULATIONS_REFERENCE
+    geographie: géographie en vigueur au moment de la diffusion
+    verifie_le: 2026-11-04
+    mesures:
+      population_municipale:
+        filtres: {POPREF_MEASURE: PMUN}
+        a_verifier: true
+
+  - id: S023
+    nom: Recensement de la population 2023, population (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_POPULATION_PRINC
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-04
+    mesures:
+      population_totale: {filtres: {SEX: _T, AGE: _T}, a_verifier: true}
+      population_75_plus: {filtres: {SEX: _T, AGE: Y_GE75}, a_verifier: true}
+      population_65_plus: {filtres: {SEX: _T, AGE: Y_GE65}, a_verifier: true}
+      population_moins_20: {filtres: {SEX: _T, AGE: Y_LT20}, a_verifier: true}
+
+  - id: S065
+    nom: Recensement de la population 2023, logement (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_LOGEMENT_PRINC
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-04
+    mesures:
+      # OCS = DW_MAIN, OCS = DW_SEC_DW_OCC, TDW = _T et RP_MEASURE = DWELLINGS figurent dans l'aide
+      # à la lecture de l'INSEE (fichiers Aide_lecture_rp_logement et aide_lecture_logement).
+      logements: {filtres: {RP_MEASURE: DWELLINGS, OCS: _T, TDW: _T}, a_verifier: true}
+      residences_principales: {filtres: {RP_MEASURE: DWELLINGS, OCS: DW_MAIN, TDW: _T}}
+      residences_secondaires: {filtres: {RP_MEASURE: DWELLINGS, OCS: DW_SEC_DW_OCC, TDW: _T}}
+      logements_vacants: {filtres: {RP_MEASURE: DWELLINGS, OCS: DW_VAC, TDW: _T}, a_verifier: true}
+
+  - id: S033
+    nom: Revenus localisés sociaux et fiscaux (Filosofi), niveau communal
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      # Identifiant non confirmé : la commande `proto sources --chercher FILOSOFI` interroge le catalogue
+      # et affiche les jeux candidats.
+      jeu: DS_FILOSOFI_CC
+      recherche: [FILOSOFI, "niveau de vie"]
+      a_verifier: true
+    secret: Secret statistique et fiscal de l'INSEE repris tel quel (RG42)
+    mesures:
+      niveau_vie_median: {filtres: {FILOSOFI_MEASURE: MED_SL}, a_verifier: true}
+      taux_pauvrete: {filtres: {FILOSOFI_MEASURE: PR_MD60}, a_verifier: true}
+
+  - id: S085
+    nom: Base permanente des équipements 2024
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_BPE
+    geographie: géographie au 1er janvier de l'année du millésime
+    verifie_le: 2026-11-04
+    mesures:
+      equipements: {filtres: {FACILITY_TYPE: _T}, a_verifier: true}
+    equipements_cles:
+      # Cinq équipements du quotidien ; codes de la nomenclature BPE à confirmer sur le millésime.
+      ecole_elementaire: {FACILITY_TYPE: C108, a_verifier: true}
+      medecin_generaliste: {FACILITY_TYPE: D265, a_verifier: true}
+      pharmacie: {FACILITY_TYPE: D307, a_verifier: true}
+      boulangerie: {FACILITY_TYPE: B207, a_verifier: true}
+      bureau_poste: {FACILITY_TYPE: A206, a_verifier: true}
+
+  - id: S066
+    nom: Logements vacants du parc privé (LOVAC open data), 2020 à 2026
+    producteur: Cerema, DGALN
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 61816c6e23197bb34835228e
+      ressource: {titre: "(?i)commune", format: csv}
+    geographie: COG au 1er janvier 2026
+    secret: Communes de moins de 11 logements vacants marquées « s » (secret statistique et fiscal)
+    verifie_le: 2026-11-04
+    colonnes:
+      code_commune: {motifs: ["(?i)^(codgeo|code_?commune|insee_?com|code_insee)"], a_verifier: true}
+      parc_prive: {motifs: ["(?i)pp_total_?25", "(?i)parc.*priv.*2025"], a_verifier: true}
+      vacants_plus_2_ans: {motifs: ["(?i)pp_vacant_plus_2ans_?26", "(?i)vac.*2.*ans.*2026"], a_verifier: true}
+
+  - id: S077
+    nom: Consommation d'espaces naturels, agricoles et forestiers, 2011 à 2025
+    producteur: Cerema
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6a01b9280dd2d45907e5fc61
+      ressource: {titre: "(?i)commun", format: csv}
+    verifie_le: 2026-11-04
+    colonnes:
+      code_commune: {motifs: ["(?i)^idcom$", "(?i)^codgeo"], a_verifier: true}
+      flux_annuels: {motifs: ["(?i)^naf\\d{2}art\\d{2}$"], a_verifier: true}
+    controles:
+      # Unité déduite du total national annuel (environ 20 000 ha par an) : m² ou hectares.
+      - unite_deduite_du_total_national
+
+  - id: S096
+    nom: Accessibilité potentielle localisée (APL) aux médecins généralistes
+    producteur: DREES
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 62263314072c63d4d53e0c50
+      ressource: {titre: "(?i)g[ée]n[ée]ralist", format: xlsx}
+    verifie_le: 2026-11-04
+    lecture:
+      colonne_code: {motifs: ["(?i)code.*commune", "(?i)^codgeo"], a_verifier: true}
+      colonne_valeur: {motifs: ["(?i)APL"], a_verifier: true}
+
+  - id: S151
+    nom: Comptes des communes (agrégats OFGL)
+    producteur: OFGL, DGCL, DGFiP
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: ods
+      portail: https://data.ofgl.fr
+      jeu: ofgl-base-communes
+      filtre_departement: "21"
+      champs:
+        exercice: {libelles: ["(?i)exercice", "(?i)^exer$"]}
+        code_commune: {libelles: ["(?i)code insee", "(?i)^com_code$", "(?i)^insee$"]}
+        departement: {libelles: ["(?i)code.*d[ée]partement", "(?i)^dep_code$"]}
+        agregat: {libelles: ["(?i)agr[ée]gat"]}
+        montant: {libelles: ["(?i)^montant$"]}
+      a_verifier: true
+    verifie_le: 2026-11-04
+    agregats:
+      depenses_fonctionnement: {libelle: "Dépenses de fonctionnement", a_verifier: true}
+      recettes_fonctionnement: {libelle: "Recettes de fonctionnement", a_verifier: true}
+      epargne_brute: {libelle: "Epargne brute", a_verifier: true}
+      encours_dette: {libelle: "Encours de dette", a_verifier: true}
+
+  - id: S209
+    nom: Projets financés par les dotations de soutien à l'investissement (DETR, DSIL, DPV, DSID)
+    producteur: DGCL
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6176785207139a929a2776fe
+      ressource: {titre: ".*", format: csv, toutes: true}
+    geographie: codes en vigueur l'année d'engagement, rattachés au COG 2026 par la table de passage
+    verifie_le: 2026-11-04
+    colonnes:
+      # Colonnes décrites sur la page du jeu de données.
+      code_beneficiaire: {nom: beneficiaire_code_insee}
+      exercice: {nom: Exercice}
+      dispositif: {nom: dispositif}
+      intitule: {nom: intitule}
+      subvention: {nom: subvention}
+      cout_ht: {nom: cou_ht}

@@ -1,0 +1,35 @@
+[project]
+name = "territoires-prototype"
+version = "0.1.0"
+description = "Prototype du cycle 0 : chaîne de calcul reproductible et fiches statiques pour la Côte-d'Or"
+requires-python = ">=3.11"
+license = { text = "EUPL-1.2" }
+dependencies = [
+  "duckdb>=1.1",
+  "pyyaml>=6.0",
+  "requests>=2.31",
+  "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+orchestration = ["dagster>=1.8"]
+
+[project.scripts]
+proto = "proto.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["proto*"]
+
+[tool.ruff]
+line-length = 125
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Avec PYTHONWARNDEFAULTENCODING=1 (intégration continue, `python taches.py tests`), toute lecture ou écriture
+# de texte sans encodage explicite échoue : sous Windows, elle passerait en cp1252.
+filterwarnings = ["error::EncodingWarning", "ignore::EncodingWarning:openpyxl.*"]

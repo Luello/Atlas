@@ -1,0 +1,422 @@
+"""Calcul des indicateurs du prototype pour toutes les communes de France, puis des valeurs d'EPCI.
+
+Chaque valeur passe par `regles.evaluer` : état (RG17), fiabilité (RG16, RG22, RG41), secret (RG42).
+Un indicateur dont une mesure n'a pas été vérifiée n'est pas calculé : toutes ses valeurs prennent
+l'état « pas encore disponible », avec la raison issue de la vérification.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+
+import duckdb
+import yaml
+
+from .acquisition import charger_contrats, contrat
+from .chargement import _colonne, colonnes, existe, table_brute
+from .comparaison import references
+from .config import CONFIG
+from .entrepot import inserer, q
+from .geographie import rattacher
+from .regles import evaluer
+
+NIVEAUX_GRILLE = {
+    "1": "Grands centres urbains",
+    "2": "Centres urbains intermédiaires",
+    "3": "Ceintures urbaines",
+    "4": "Petites villes",
+    "5": "Bourgs ruraux",
+    "6": "Rural à habitat dispersé",
+    "7": "Rural à habitat très dispersé",
+}
+
+
+class Indisponible(Exception):
+    pass
+
+
+@dataclass
+class Brut:
+    valeur: float | None = None
+    numerateur: float | None = None
+    denominateur: float | None = None
+    effectif: float | None = None
+    secret: bool = False
+    periode: str | None = None
+    texte: str | None = None
+    multiple: bool = False
+
+
+def definitions() -> dict[str, dict]:
+    with open(CONFIG.indicateurs, encoding="utf-8") as f:
+        return {d["id"]: d for d in yaml.safe_load(f)["indicateurs"]}
+
+
+def nombre(texte) -> float | None:
+    if texte is None:
+        return None
+    t = str(texte).strip().replace(" ", "").replace("\xa0", "").replace(" ", "").replace(",", ".")
+    if t == "" or t.lower() in ("s", "nd", "n/a", "na", "-", "…"):
+        return None
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def est_secret(texte) -> bool:
+    return str(texte).strip().lower() == "s" if texte is not None else False
+
+
+def verif(con, source: str, cle: str) -> dict:
+    r = con.execute("SELECT statut, resolu, detail FROM verif WHERE source = ? AND cle IN (?, '*')",
+                    [source, cle]).fetchone()
+    if r is None:
+        raise Indisponible(f"source {source} non vérifiée (lancer proto verifier)")
+    statut, resolu, detail = r
+    if statut != "ok":
+        raise Indisponible(f"{source} {cle} : {detail}"[:300])
+    return {"resolu": json.loads(resolu) if resolu else None, "detail": detail}
+
+
+# --------------------------------------------------------------------------- lecture des mesures
+
+
+def serie_melodi(con, sid: str, cle: str, periode: str | None = None) -> dict[str, Brut]:
+    verif(con, sid, cle)
+    c = contrat(sid)
+    filtres = c["mesures"][cle]["filtres"]
+    table = table_brute(sid)
+    cols = colonnes(con, table)
+    conds = [f"{q(_colonne(cols, 'GEO_OBJECT'))} = 'COM'"] if _colonne(cols, "GEO_OBJECT") else []
+    conds += [f"{q(_colonne(cols, d))} = '{m}'" for d, m in filtres.items()]
+    tp = _colonne(cols, "TIME_PERIOD")
+    if tp and periode is None:
+        periode = con.execute(f"SELECT max({q(tp)}) FROM {table} WHERE {' AND '.join(conds)}").fetchone()[0]
+    if tp:
+        conds.append(f"{q(tp)} = '{periode}'")
+    statut = _colonne(cols, "OBS_STATUS") or _colonne(cols, "CONF_STATUS")
+    lignes = con.execute(
+        f"SELECT GEO, OBS_VALUE, {q(statut) if statut else 'NULL'} FROM {table} WHERE {' AND '.join(conds)}"
+    ).fetchall()
+    secret_possible = "secret" in c
+    sortie = {}
+    for code, val, st in lignes:
+        v = nombre(val)
+        secret = secret_possible and (v is None or str(st or "").upper() in ("C", "D", "N", "Q", "S"))
+        sortie[str(code).zfill(5)] = Brut(valeur=v, secret=secret, periode=str(periode) if periode else None)
+    return sortie
+
+
+def _somme(liste: list[Brut], attr: str) -> float | None:
+    vals = [getattr(b, attr) for b in liste]
+    return None if any(v is None for v in vals) else sum(vals)
+
+
+def vers_2026(con, donnees: dict[str, Brut], additif: bool) -> dict[str, Brut]:
+    """Rattache des codes d'une géographie antérieure au COG 2026 ; somme si additif, sinon marque
+    les communes issues d'une fusion comme non comparables (une médiane ne s'additionne pas)."""
+    passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall())
+    regroupe: dict[str, list[Brut]] = {}
+    for code, b in donnees.items():
+        cible = passage.get(code)
+        if cible:
+            regroupe.setdefault(cible, []).append(b)
+    sortie = {}
+    for code, liste in regroupe.items():
+        if len(liste) == 1:
+            sortie[code] = liste[0]
+        elif additif:
+            sortie[code] = Brut(valeur=_somme(liste, "valeur"), numerateur=_somme(liste, "numerateur"),
+                                denominateur=_somme(liste, "denominateur"), effectif=_somme(liste, "effectif"),
+                                secret=any(b.secret for b in liste), periode=liste[0].periode)
+        else:
+            sortie[code] = Brut(multiple=True, periode=liste[0].periode)
+    return sortie
+
+
+def lire_colonnes(con, sid: str, cle_code: str, cles: list[str]) -> tuple[str, dict[str, list[str]]]:
+    code = verif(con, sid, cle_code)["resolu"][0]
+    autres = {k: verif(con, sid, k)["resolu"] for k in cles}
+    return code, autres
+
+
+# --------------------------------------------------------------------------- types de calcul
+
+
+def calc_referentiel_population(con, d) -> dict[str, Brut]:
+    return {code: Brut(valeur=pop, numerateur=pop, periode="2023")
+            for code, pop in con.execute("SELECT code, population FROM ref_communes").fetchall()}
+
+
+def calc_evolution(con, d) -> dict[str, Brut]:
+    cal = d["calcul"]
+    recente = serie_melodi(con, cal["source"], cal["mesure"])
+    if not recente:
+        raise Indisponible("aucune valeur récente")
+    annee = int(next(iter(recente.values())).periode)
+    ancienne = serie_melodi(con, cal["source"], cal["mesure"], str(annee - cal["ecart"]))
+    sortie = {}
+    for code, b in recente.items():
+        a = ancienne.get(code)
+        if a and a.valeur and b.valeur is not None:
+            taux = ((b.valeur / a.valeur) ** (1 / cal["ecart"]) - 1) * 100
+            sortie[code] = Brut(valeur=taux, numerateur=b.valeur, denominateur=a.valeur,
+                                periode=f"{annee - cal['ecart']}-{annee}")
+    return sortie
+
+
+def calc_ratio(con, d) -> dict[str, Brut]:
+    cal = d["calcul"]
+    if cal["source"] == "S151":
+        num, den = ofgl(con, cal["numerateur"]), ofgl(con, cal["denominateur"])
+    else:
+        num = serie_melodi(con, cal["source"], cal["numerateur"])
+        den = serie_melodi(con, cal["source"], cal["denominateur"])
+    sortie = {}
+    for code, n in num.items():
+        dd = den.get(code)
+        if dd is None:
+            continue
+        secret = n.secret or dd.secret
+        v = None if secret or n.valeur is None or not dd.valeur else n.valeur / dd.valeur * cal["facteur"]
+        eff = n.valeur if cal.get("effectif") == "numerateur" else dd.valeur if cal.get("effectif") else None
+        sortie[code] = Brut(valeur=v, numerateur=n.valeur, denominateur=dd.valeur, effectif=eff,
+                            secret=secret, periode=n.periode)
+    return sortie
+
+
+def calc_valeur(con, d) -> dict[str, Brut]:
+    cal = d["calcul"]
+    return vers_2026(con, serie_melodi(con, cal["source"], cal["mesure"]), additif=False)
+
+
+def calc_par_habitant(con, d) -> dict[str, Brut]:
+    cal = d["calcul"]
+    pops = dict(con.execute("SELECT code, population FROM ref_communes").fetchall())
+    if cal["source"] == "S151":
+        mesure = ofgl(con, cal["mesure"])
+    else:
+        mesure = vers_2026(con, serie_melodi(con, cal["source"], cal["mesure"]), additif=True)
+    sortie = {}
+    for code, b in mesure.items():
+        p = pops.get(code)
+        if p:
+            v = None if b.valeur is None else b.valeur / p * cal["facteur"]
+            sortie[code] = Brut(valeur=v, numerateur=b.valeur, denominateur=p, secret=b.secret, periode=b.periode)
+    return sortie
+
+
+def calc_colonnes_ratio(con, d) -> dict[str, Brut]:
+    cal = d["calcul"]
+    sid = cal["source"]
+    code, cols = lire_colonnes(con, sid, "code_commune", [cal["numerateur"], cal["denominateur"]])
+    cn, cd = cols[cal["numerateur"]][0], cols[cal["denominateur"]][0]
+    lignes = con.execute(f"SELECT {q(code)}, {q(cn)}, {q(cd)} FROM {table_brute(sid)}").fetchall()
+    brut = {}
+    for c, n, dd in lignes:
+        if c is None or not re.fullmatch(r"\d[\dAB]\d{3}", str(c).zfill(5)):
+            continue
+        num, den = nombre(n), nombre(dd)
+        secret = est_secret(n) or est_secret(dd)
+        brut[str(c).zfill(5)] = Brut(numerateur=num, denominateur=den, secret=secret)
+    sortie = vers_2026(con, brut, additif=True)
+    for b in sortie.values():
+        if not b.secret and b.numerateur is not None and b.denominateur:
+            b.valeur = b.numerateur / b.denominateur * cal["facteur"]
+    return sortie
+
+
+def calc_somme_colonnes(con, d) -> dict[str, Brut]:
+    cal = d["calcul"]
+    sid = cal["source"]
+    code, cols = lire_colonnes(con, sid, "code_commune", [cal["colonnes"]])
+    flux = cols[cal["colonnes"]]
+    somme = " + ".join(f"coalesce(TRY_CAST(replace({q(c)}, ',', '.') AS DOUBLE), 0)" for c in flux)
+    lignes = con.execute(f"SELECT {q(code)}, {somme} FROM {table_brute(sid)}").fetchall()
+    total = sum(v or 0 for _, v in lignes)
+    # Unité déduite du total national : un flux annuel moyen de l'ordre de 20 000 ha correspond à
+    # environ 2.10^8 m² ; au-delà de 10^7 par an, les valeurs sont en m².
+    par_an = total / max(len(flux), 1)
+    diviseur = 10_000 if par_an > 1e7 else 1
+    annees = sorted(int(m.group(1)) for c in flux if (m := re.search(r"(\d{2})art", c)))
+    periode = f"20{annees[0]:02d}-20{annees[-1] + 1:02d}" if annees else None
+    brut = {str(c).zfill(5): Brut(valeur=v / diviseur, numerateur=v / diviseur, periode=periode)
+            for c, v in lignes if c}
+    return vers_2026(con, brut, additif=True)
+
+
+def calc_colonne_valeur(con, d) -> dict[str, Brut]:
+    sid = d["calcul"]["source"]
+    info = verif(con, sid, "lecture")["resolu"]
+    code, val = info["code"], info["valeur_derniere"]
+    m = re.search(r"(20\d{2})", val)
+    lignes = con.execute(f"SELECT {q(code)}, {q(val)} FROM {table_brute(sid)}").fetchall()
+    brut = {str(c).zfill(5): Brut(valeur=nombre(v), periode=m.group(1) if m else None)
+            for c, v in lignes if c and re.fullmatch(r"\d[\dAB]\d{3}", str(c).zfill(5))}
+    return vers_2026(con, brut, additif=False)
+
+
+def calc_somme_subventions(con, d) -> dict[str, Brut]:
+    sid = "S209"
+    c = contrat(sid)["colonnes"]
+    table = table_brute(sid)
+    if not existe(con, table):
+        raise Indisponible("fichiers DETR et DSIL non acquis")
+    cols = colonnes(con, table)
+    noms = {k: _colonne(cols, v["nom"]) for k, v in c.items()}
+    manquants = [k for k, v in noms.items() if v is None and k in ("code_beneficiaire", "subvention", "exercice")]
+    if manquants:
+        raise Indisponible(f"colonnes absentes : {manquants} ; colonnes : {cols}")
+    stats = rattacher(con, table, noms["code_beneficiaire"])
+    lignes = con.execute(f"""
+        SELECT code_2026, sum(TRY_CAST(replace({q(noms['subvention'])}, ',', '.') AS DOUBLE)), count(*),
+               min({q(noms['exercice'])}), max({q(noms['exercice'])})
+        FROM {table} WHERE code_2026 IS NOT NULL GROUP BY 1""").fetchall()
+    ex = q(noms["exercice"])
+    periode = con.execute(f"SELECT min({ex}) || '-' || max({ex}) FROM {table}").fetchone()[0]
+    con.execute("CREATE OR REPLACE TABLE controle_passage_S209 AS SELECT ? AS non_rattaches, ? AS exemples",
+                [stats["non_rattaches"], json.dumps(stats["exemples"])])
+    sortie = {code: Brut(valeur=s, numerateur=s, effectif=n, periode=f"{a}-{b}") for code, s, n, a, b in lignes}
+    sortie["_periode"] = Brut(periode=periode)
+    return sortie
+
+
+def calc_categorie(con, d) -> dict[str, Brut]:
+    if not existe(con, "ref_grille"):
+        raise Indisponible("grille communale de densité non chargée")
+    return {code: Brut(valeur=float(n) if str(n).isdigit() else None, texte=NIVEAUX_GRILLE.get(str(n), str(n)),
+                       periode="2026")
+            for code, n in con.execute("SELECT code, niveau7 FROM ref_grille").fetchall()}
+
+
+def ofgl(con, cle: str) -> dict[str, Brut]:
+    v = verif(con, "S151", cle)
+    champs = v["resolu"]
+    c = contrat("S151")
+    libelle = c["agregats"][cle]["libelle"]
+    table = table_brute("S151")
+    cols = colonnes(con, table)
+    ex, code, agr, mt = (_colonne(cols, champs[k]) for k in ("exercice", "code_commune", "agregat", "montant"))
+    annee = con.execute(f"SELECT max({q(ex)}) FROM {table}").fetchone()[0]
+    lignes = con.execute(
+        f"SELECT {q(code)}, {q(mt)} FROM {table} WHERE {q(agr)} = ? AND {q(ex)} = ?", [libelle, annee]
+    ).fetchall()
+    brut = {str(c).zfill(5): Brut(valeur=nombre(m), periode=str(annee)) for c, m in lignes if c}
+    return vers_2026(con, brut, additif=True)
+
+
+CALCULS = {
+    "referentiel_population": calc_referentiel_population,
+    "evolution": calc_evolution,
+    "ratio": calc_ratio,
+    "valeur": calc_valeur,
+    "par_habitant": calc_par_habitant,
+    "colonnes_ratio": calc_colonnes_ratio,
+    "somme_colonnes": calc_somme_colonnes,
+    "colonne_valeur": calc_colonne_valeur,
+    "somme_subventions": calc_somme_subventions,
+    "categorie": calc_categorie,
+}
+
+
+def charger_grille(con) -> bool:
+    """Construit `ref_grille` (code, niveau7) à partir du fichier de l'INSEE, si sa lecture est vérifiée."""
+    try:
+        info = verif(con, "S015", "lecture")["resolu"]
+    except Indisponible:
+        return False
+    con.execute("DROP TABLE IF EXISTS ref_grille")
+    con.execute(f"""CREATE TABLE ref_grille AS
+        SELECT lpad(CAST("{info['code']}" AS VARCHAR), 5, '0') AS code,
+               regexp_extract(CAST("{info['niveau7']}" AS VARCHAR), '(\\d)', 1) AS niveau7
+        FROM {table_brute('S015')} WHERE "{info['code']}" IS NOT NULL""")
+    return True
+
+
+def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
+    defs = definitions()
+    charger_contrats()  # échoue tôt si les contrats sont illisibles
+    communes = con.execute("SELECT code, population FROM ref_communes").fetchall()
+    con.execute("DROP TABLE IF EXISTS valeurs")
+    con.execute("""CREATE TABLE valeurs (type VARCHAR, code VARCHAR, indicateur VARCHAR, periode VARCHAR,
+        valeur DOUBLE, texte VARCHAR, numerateur DOUBLE, denominateur DOUBLE, effectif DOUBLE, facteur DOUBLE,
+        ecart INTEGER, agregation VARCHAR, comparable BOOLEAN, etat VARCHAR, fiabilite VARCHAR, raisons VARCHAR,
+        source VARCHAR)""")
+    bilan = {}
+    for ind, d in defs.items():
+        cal = d["calcul"]
+        try:
+            donnees = CALCULS[cal["type"]](con, d)
+            raison = None
+        except Indisponible as e:
+            donnees, raison = {}, str(e)
+        periode_defaut = donnees.pop("_periode", Brut()).periode if "_periode" in donnees else None
+        lignes = []
+        for code, pop in communes:
+            b = donnees.get(code)
+            if raison:
+                ev = evaluer(None, disponible=False, raison_indisponible=raison, cfg=cfg)
+                b = Brut()
+            elif b is None:
+                absence = d.get("absence", "hors_couverture")
+                if absence == "zero":
+                    b = Brut(valeur=0.0, numerateur=0.0, periode=periode_defaut)
+                    ev = evaluer(0.0, fiabilite_base=d["fiabilite_base"], cfg=cfg)
+                elif absence == "secret":
+                    ev = evaluer(None, secret_source=True, cfg=cfg)
+                    b = Brut()
+                else:
+                    ev = evaluer(None, cfg=cfg)
+                    b = Brut()
+            elif b.multiple:
+                ev = evaluer(None, cfg=cfg)
+                ev.etat, ev.raisons = "non_diffuse_maille", ["commune issue d'une fusion postérieure à la source"]
+                b = Brut()
+            else:
+                ev = evaluer(
+                    b.valeur, fiabilite_base=d["fiabilite_base"],
+                    denominateur=b.denominateur if d["agregation"] == "ratio" and cal["type"] != "par_habitant" else None,
+                    effectif_rp=b.effectif if d.get("exploitation") else None,
+                    exploitation=d.get("exploitation"), population=pop, secret_source=b.secret, cfg=cfg,
+                )
+            lignes.append(("commune", code, ind, b.periode, b.valeur if ev.diffusable else None, b.texte,
+                           b.numerateur, b.denominateur, b.effectif, cal.get("facteur", 1), cal.get("ecart"),
+                           d["agregation"], bool(d.get("comparable")), ev.etat, ev.fiabilite,
+                           json.dumps(ev.raisons, ensure_ascii=False), d["source"]))
+        inserer(con, "valeurs", lignes)
+        etats = {}
+        for ligne in lignes:
+            etats[ligne[13]] = etats.get(ligne[13], 0) + 1
+        bilan[ind] = {"etats": etats, "raison": raison}
+
+    references(con)
+    # Valeurs d'EPCI : recalculées depuis les numérateurs et dénominateurs (RG10), avec leur couverture.
+    con.execute("""
+        INSERT INTO valeurs
+        SELECT 'epci', r.code, r.indicateur, NULL, r.valeur, NULL, r.num, r.den, NULL, r.facteur, r.ecart,
+               r.agregation, FALSE,
+               CASE WHEN r.valeur IS NULL THEN 'non_diffuse_maille' WHEN r.valeur = 0 THEN 'zero' ELSE 'valeur' END,
+               NULL,
+               CASE WHEN r.couvertes < r.communes
+                    THEN '["calculée sur ' || r.couvertes || ' des ' || r.communes
+                         || ' communes : les autres sont sous le seuil de diffusion"]'
+                    ELSE '[]' END,
+               (SELECT any_value(source) FROM valeurs w WHERE w.indicateur = r.indicateur)
+        FROM references_terr r WHERE r.niveau = 'epci'
+    """)
+    # Indicateurs non agrégeables : pas de valeur d'EPCI dans le prototype (à reprendre du producteur).
+    con.execute("""
+        INSERT INTO valeurs
+        SELECT 'epci', e.code, d.indicateur, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, d.agregation, FALSE,
+               'non_diffuse_maille', NULL, '["valeur d''intercommunalité à reprendre du producteur (V1)"]', d.source
+        FROM ref_epci e CROSS JOIN (SELECT DISTINCT indicateur, agregation, source FROM valeurs
+                                    WHERE agregation IN ('non_agregeable', 'categorie')) d
+    """)
+    # La fiabilité d'une valeur d'EPCI reprend la fiabilité de base de l'indicateur.
+    for ind, d in defs.items():
+        con.execute("UPDATE valeurs SET fiabilite = ? WHERE type = 'epci' AND indicateur = ? AND etat = 'valeur'",
+                    [d["fiabilite_base"], ind])
+    return bilan

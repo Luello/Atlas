@@ -1,0 +1,12 @@
+# Verrou des sources : adresses et empreintes réellement téléchargées.
+# Généré par `proto acquerir` ; à versionner avec le code pour rejouer la chaîne à l'identique (H1).
+S001:
+  acquis_le: '2026-11-04T21:38:38Z'
+  fichiers:
+  - fichier: S001/decoupage-administratif-6.0.0.tgz
+    sha256: c189ffd5b33fe40c2f19e1a923ce557f190622f39228745d3195d746dfe00c4a
+    taille: 1603831
+    titre: '@etalab/decoupage-administratif@6.0.0'
+    url: https://registry.npmjs.org/@etalab/decoupage-administratif/-/decoupage-administratif-6.0.0.tgz
+  nom: Référentiel géographique (code officiel géographique 2026, EPCI, populations
+    de référence 2023)

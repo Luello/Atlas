@@ -1,0 +1,15 @@
+# Données téléchargées et calculées : jamais versionnées (le verrou contrats/sources.lock.yaml l'est).
+donnees/
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+# Site
+site/node_modules/
+site/.svelte-kit/
+site/build/
+site/mesure.json
+# Dagster local
+.dagster/

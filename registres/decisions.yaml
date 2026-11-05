@@ -1,0 +1,128 @@
+# Décisions d'architecture ADR
+registre: decisions
+genere_depuis: catalogue de conception, 4 novembre 2026
+elements:
+- id: ADR-01
+  question: Comment servir les fiches ?
+  options: Application dynamique ; fiches pré-calculées en fichiers statiques ; hybride
+  choix: 'Hybride : fiches publiques générées en statique à chaque livraison et servies par un réseau de diffusion ; serveur
+    applicatif réservé à l''espace agent'
+  statut: Proposée
+  revision: Prototype H2
+  date: '2026-11-03'
+- id: ADR-02
+  question: Où stocker et calculer ?
+  options: Tout en PostgreSQL ; GeoParquet interrogé par DuckDB ; les deux
+  choix: GeoParquet et DuckDB pour la chaîne de calcul ; PostgreSQL et PostGIS pour les comptes, portefeuilles et annotations
+  statut: Proposée
+  revision: Prototype H1
+  date: '2026-11-03'
+- id: ADR-03
+  question: Quel orchestrateur ?
+  options: Planificateur simple ; Airflow ; Dagster
+  choix: Dagster (raisonnement par jeux de données, lignage, rejeu)
+  statut: Proposée
+  revision: Prototype H1 sur 10 sources
+  date: '2026-11-03'
+- id: ADR-04
+  question: Où vit la définition des indicateurs ?
+  options: Dans le code ; couche sémantique d'éditeur ; registre maison
+  choix: Registre YAML maison compilé vers dbt
+  statut: Acceptée
+  revision: À revoir en V2
+  date: '2026-11-03'
+- id: ADR-05
+  question: Comment servir les cartes ?
+  options: Serveur de tuiles dynamique ; tuiles vectorielles statiques PMTiles
+  choix: PMTiles générées par tippecanoe, servies depuis un stockage objet ; MapLibre GL JS ; fonds de la Géoplateforme ;
+    serveur dynamique seulement pour les périmètres à façon (V2)
+  statut: Proposée
+  revision: Prototype H2
+  date: '2026-11-03'
+- id: ADR-06
+  question: Quel cadre pour l'interface ?
+  options: SvelteKit ; Astro ; Next.js
+  choix: SvelteKit en génération statique par défaut, confirmé par les mesures
+  statut: Proposée
+  revision: Prototype H2 (poids JavaScript, temps de construction, accessibilité)
+  date: '2026-11-03'
+- id: ADR-07
+  question: Comment chercher ?
+  options: Moteur de recherche serveur ; index statique dans le navigateur
+  choix: Index statique pour les territoires ; API de géocodage de la Géoplateforme pour les adresses ; pas de moteur serveur
+    en V1
+  statut: Proposée
+  revision: Prototype H2
+  date: '2026-11-03'
+- id: ADR-08
+  question: Comment gérer identité et droits ?
+  options: Comptes propres ; ProConnect seul ; ProConnect et habilitations
+  choix: ProConnect pour l'identité ; habilitations internes accordées par un gestionnaire ou déduites du SIRET ; Suite territoriale
+    de l'ANCT à étudier comme canal
+  statut: Proposée
+  revision: Raccordement ProConnect du porteur ; test avec trois profils (H12)
+  date: '2026-11-03'
+- id: ADR-09
+  question: Comment produire les documents ?
+  options: Génération dans le navigateur ; gabarits remplis côté serveur
+  choix: Gabarits de traitement de texte (ODT et DOCX) remplis côté serveur, plus PDF
+  statut: Proposée
+  revision: Prototype H5
+  date: '2026-11-03'
+- id: ADR-10
+  question: Quelle licence et quelle publication du code ?
+  options: Licence de la liste réglementaire (par exemple EUPL 1.2, MIT)
+  choix: Code ouvert dès le début ; licence fixée avec le porteur
+  statut: Bloquée
+  revision: Décision du porteur (H13)
+  date: '2026-11-03'
+- id: ADR-11
+  question: Quel système de design ?
+  options: Système de design de l'État ; système propre avec thèmes ; système propre transposable
+  choix: 'Système « Atlas » organisé en rôles (encre, action, ici), avec une table de transposition tenue à jour vers le système
+    de design de l''État ; variante État activée si le porteur est l''État : système complet pour un site à thématique spécifique,
+    en-tête et pied de page pour un outil applicatif ou un site de données ouvertes (circulaire n° 6411/SG du 7 juillet 2023)'
+  statut: Acceptée
+  revision: Décision du porteur (H13) ; classement du site par le SIG
+  date: '2026-11-04'
+- id: ADR-12
+  question: Où tenir les registres de conception ?
+  options: Classeur ; outil de gestion de projet ; fichiers texte versionnés dans le dépôt de code
+  choix: Classeur jusqu'au cycle 0, puis fichiers YAML et Markdown versionnés dans le dépôt ; le classeur devient une vue
+    générée ; contrôles de cohérence automatiques
+  statut: Proposée
+  revision: Ouverture du dépôt au cycle 0
+  date: '2026-11-03'
+- id: ADR-13
+  question: Quelle méthode de conception ?
+  options: Itérations courtes sans façonnage ; cycles façonnés avec portes de validation
+  choix: Cycles de 8 semaines (6 de construction, 2 de respiration) ; six étapes et cinq portes par module ; registres et
+    traçabilité (onglet « Méthode de conception »)
+  statut: Proposée
+  revision: Rétrospective à la fin du cycle 1
+  date: '2026-11-03'
+- id: ADR-14
+  question: Quel fond et quelle chaîne pour les cartes ?
+  options: Plan IGN en tuiles raster ; Plan IGN en tuiles vectorielles ; fond minimal propre
+  choix: Fond minimal propre tiré d'Admin Express sous toutes les couches statistiques (tuiles vectorielles statiques PMTiles
+    lues par MapLibre GL JS, ADR-05) ; Plan IGN vectoriel allégé proposé comme couche de repères à partir de l'échelle communale
+    ; vignettes, planches et PDF en SVG Lambert-93 générés à la publication
+  statut: Acceptée
+  revision: 'Prototype : poids et temps d''affichage au regard d''ENF01'
+  date: '2026-11-04'
+- id: ADR-15
+  question: Quel jeu d'icônes ?
+  options: Remix Icon ; Phosphor ; icônes du système de design de l'État
+  choix: Phosphor (licence MIT), trait de 1,6 px ; Remix Icon écarté depuis son passage à une licence propre en janvier 2026
+    ; icônes du système de l'État si la variante État est activée (ADR-11)
+  statut: Acceptée
+  revision: Activation de la variante État
+  date: '2026-11-04'
+- id: ADR-16
+  question: Quels seuils de fiabilité et de masquage ?
+  options: Seuils propres ; seuils des producteurs ; combinaison
+  choix: 'Combinaison : secret des producteurs repris tel quel (RG42) ; fiabilité du recensement selon les conseils de l''INSEE
+    (RG41) ; seuils propres pour les dénominateurs (RG16) et pour le repère de position (RG45)'
+  statut: Acceptée
+  revision: Validation par le référent statistique
+  date: '2026-11-04'

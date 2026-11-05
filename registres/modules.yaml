@@ -1,0 +1,270 @@
+# Modules MOD
+registre: modules
+genere_depuis: catalogue de conception, 4 novembre 2026
+elements:
+- id: MOD01
+  module: Fiche territoire publique
+  contenu: Portrait, thèmes, comparaison avec des territoires semblables, séries, carte simple, obligations applicables, sources
+    et téléchargements ; sans compte
+  version: V1
+  parcours: P1 P2 P4 P7 P8
+  besoins: B1 B2 B5 B9 B10 B11 B12 B15
+  etape: 2. Spécifier
+  prochaine_porte: C
+  cycle: Cycle 1
+  hypotheses: H2 H4 H7 H8
+  decisions: ADR-01 ADR-06
+  reste_a_faire: Règles de comparaison, de vigilance et de fiabilité écrites ; récits et critères à rédiger
+- id: MOD02
+  module: Recherche
+  contenu: Territoires (index statique) et adresses (géocodage de la Géoplateforme)
+  version: V1 réduite
+  parcours: P1 P2 P4 P7
+  besoins: B1 B15
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 1
+  hypotheses: ''
+  decisions: ADR-07
+  reste_a_faire: ''
+- id: MOD03
+  module: Carte interactive
+  contenu: Communes et EPCI ; couches réglementaires en V2
+  version: V1 simplifiée
+  parcours: P1 P6
+  besoins: B9 B10
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 5
+  hypotheses: H2
+  decisions: ADR-05
+  reste_a_faire: ''
+- id: MOD04
+  module: Calendrier des obligations
+  contenu: Obligations applicables à chaque territoire, échéances et justification (seuil, base légale, millésime)
+  version: V1
+  parcours: P7 P5
+  besoins: B16 B3
+  etape: 1. Explorer
+  prochaine_porte: B
+  cycle: Cycle 3
+  hypotheses: H6 H9 H10
+  decisions: PR03
+  reste_a_faire: 11 obligations vérifiées sur 43 ; existence d'un équivalent à vérifier (H9)
+- id: MOD05
+  module: Complétude des sources
+  contenu: 'Règle d''affichage : source absente, partielle ou ancienne signalée sur chaque indicateur'
+  version: V1
+  parcours: P1 P8
+  besoins: B12 B15
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 1
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD06
+  module: Catalogue, métadonnées, aide et glossaire
+  contenu: Fiche de chaque indicateur et de chaque source ; glossaire ; aide
+  version: V1
+  parcours: P8 P1
+  besoins: B12 B15
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 1
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD07
+  module: Connexion et habilitations
+  contenu: Identité ProConnect ; rôles lecteur, contributeur, gestionnaire ; rattachement par SIRET
+  version: V1
+  parcours: P3 P5 P6
+  besoins: B6 B13
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 4
+  hypotheses: H12
+  decisions: ADR-08 PR04
+  reste_a_faire: Demande de raccordement à déposer dès le cycle 0
+- id: MOD08
+  module: Portefeuille
+  contenu: Tableau multi-territoires trié et filtré ; signaux de vigilance ; export
+  version: V1 en lecture
+  parcours: P6 P5
+  besoins: B6 B5
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 4
+  hypotheses: H4 H11
+  decisions: ''
+  reste_a_faire: Annotations partagées en V2 (MOD18)
+- id: MOD09
+  module: Fiche « rendez-vous »
+  contenu: Portrait, aides reçues, obligations, document d'urbanisme ; impression
+  version: V1
+  parcours: P5
+  besoins: B1 B6 B16
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 4
+  hypotheses: H11
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD10
+  module: Kit analyse des besoins sociaux
+  contenu: Modèle pré-rempli par thème ; lecture par IRIS si disponible ; export ODT et DOCX
+  version: V1
+  parcours: P3
+  besoins: B3 B7
+  etape: 1. Explorer
+  prochaine_porte: B
+  cycle: Cycle 2
+  hypotheses: H5
+  decisions: ADR-09
+  reste_a_faire: Échantillon de 7 analyses réelles étudié ; échéance 2027
+- id: MOD11
+  module: Kit dossier de subvention
+  contenu: Paragraphe de contexte et tableau prêts à coller ; aides déjà reçues ; sources et millésimes
+  version: V1
+  parcours: P2
+  besoins: B4
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 5
+  hypotheses: H14
+  decisions: ADR-09
+  reste_a_faire: ''
+- id: MOD12
+  module: Kit rapport triennal d'artificialisation
+  contenu: Lien vers Mon Diagnostic Artificialisation en V1 ; modèle complet en V2
+  version: V1 par lien ; V2
+  parcours: P4
+  besoins: B3 B10
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycle 5
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: Échéance 2027
+- id: MOD13
+  module: Administration et chaîne de données
+  contenu: Sources, livraisons, contrats de données, indicateurs, comptes
+  version: V1
+  parcours: ''
+  besoins: ''
+  etape: 0. Façonner
+  prochaine_porte: A
+  cycle: Cycles 0 à 4
+  hypotheses: H1 H3
+  decisions: ADR-02 ADR-03 ADR-04 PR01 PR02 PR05
+  reste_a_faire: Module interne
+- id: MOD14
+  module: Fiche adresse ou parcelle
+  contenu: Risques, urbanisme, équipements à l'adresse
+  version: V2
+  parcours: ''
+  besoins: B7 B9 B10
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD15
+  module: Kits PLH, PCAET, CRTE, budget vert
+  contenu: Modèles pré-remplis pour les autres démarches
+  version: V2
+  parcours: ''
+  besoins: B3 B5
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD16
+  module: Projections
+  contenu: Projections démographiques et prospective
+  version: V2
+  parcours: ''
+  besoins: B14
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: 'Report en V2 justifié : séries en V1, projections en V2 (Spécifications, § 2)'
+- id: MOD17
+  module: Territoires à façon
+  contenu: Périmètres composés par l'utilisateur
+  version: V2
+  parcours: P6
+  besoins: B8
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ADR-05
+  reste_a_faire: 'Report en V2 justifié : besoin d''un seul groupe d''acteurs, serveur cartographique dynamique requis (Spécifications,
+    § 2)'
+- id: MOD18
+  module: Espace partagé entre organisations
+  contenu: Annotations partagées entre l'État et les collectivités
+  version: V2
+  parcours: P6
+  besoins: B13
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: Avis du comité éthique et données avant ouverture
+- id: MOD19
+  module: API publique
+  contenu: API documentée (OpenAPI)
+  version: V2
+  parcours: P8
+  besoins: B12
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD20
+  module: Veille locale
+  contenu: Collecte des délibérations et documents locaux
+  version: V3
+  parcours: ''
+  besoins: ''
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: Analyse d'impact sur la protection des données préalable
+- id: MOD21
+  module: Alertes
+  contenu: Alertes sur l'évolution des indicateurs et les nouvelles obligations
+  version: V3
+  parcours: P6
+  besoins: B5 B16
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: ''
+- id: MOD22
+  module: Assistant conversationnel
+  contenu: Questions en langage courant
+  version: V3
+  parcours: P1
+  besoins: B15
+  etape: Non démarré
+  prochaine_porte: A
+  cycle: ''
+  hypotheses: ''
+  decisions: ''
+  reste_a_faire: Obligations de transparence du règlement européen sur l'IA (art. 50)

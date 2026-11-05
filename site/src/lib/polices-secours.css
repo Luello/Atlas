@@ -1,0 +1,17 @@
+/* Généré par scripts/polices-secours.mjs — ne pas modifier à la main. */
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  ascent-override: 109.2105%;
+  descent-override: 42.6604%;
+  line-gap-override: 0%;
+  size-adjust: 93.7639%;
+}
+@font-face {
+  font-family: "Source Serif 4 Fallback";
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'), local('Tinos');
+  ascent-override: 87.8653%;
+  descent-override: 28.4121%;
+  line-gap-override: 0%;
+  size-adjust: 117.9077%;
+}

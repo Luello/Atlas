@@ -1,0 +1,924 @@
+# Fonctions F-xx (ADR-12 : registre versionné ; le classeur en est une vue)
+registre: fonctions
+genere_depuis: catalogue de conception, 4 novembre 2026
+elements:
+- id: F-TRO-01
+  domaine: Trouver et accéder
+  fonction: Recherche d'un territoire
+  resultat: Taper un nom, un code postal ou un code INSEE et arriver sur la bonne fiche
+  comment: Index statique du millésime courant ; tolérance aux accents, tirets et abréviations (« St ») ; homonymes départagés
+    par le département ; un code postal renvoie la liste de ses communes ; une ancienne commune renvoie à la commune nouvelle
+  version: V1
+  module: MOD02
+  parcours: P1 P2 P4 P7
+  regles: RG01 RG06
+- id: F-TRO-02
+  domaine: Trouver et accéder
+  fonction: Recherche d'une adresse
+  resultat: Retrouver la commune et l'IRIS d'une adresse
+  comment: API de géocodage de la Géoplateforme ; ouvre la fiche de la commune avec l'IRIS mis en évidence
+  version: V1
+  module: MOD02
+  parcours: P1
+  regles: RG01
+- id: F-TRO-03
+  domaine: Trouver et accéder
+  fonction: Recherche d'un indicateur ou d'une démarche
+  resultat: Trouver « taux de pauvreté » ou « analyse des besoins sociaux » depuis la même barre
+  comment: 'Même index : libellés, synonymes du glossaire, noms des démarches et des obligations'
+  version: V1
+  module: MOD02
+  parcours: P3 P8
+  regles: ''
+- id: F-TRO-04
+  domaine: Trouver et accéder
+  fonction: Accueil à trois portes
+  resultat: Partir d'un territoire, d'un indicateur ou d'une démarche
+  comment: Trois entrées de même poids ; la barre de recherche les couvre toutes
+  version: V1
+  module: MOD01
+  parcours: P1 P3 P8
+  regles: ''
+- id: F-TRO-05
+  domaine: Trouver et accéder
+  fonction: Navigation entre échelles
+  resultat: Passer de la commune à son EPCI, à son département, à sa région, et revenir
+  comment: Fil d'Ariane géographique ; liste des communes membres sur la fiche EPCI ; appartenances du millésime courant
+  version: V1
+  module: MOD01
+  parcours: P1 P6
+  regles: RG07
+- id: F-TRO-06
+  domaine: Trouver et accéder
+  fonction: Territoires voisins
+  resultat: Aller aux communes limitrophes
+  comment: Contiguïté calculée sur les contours IGN du millésime ; liste et mini-carte
+  version: V1
+  module: MOD01
+  parcours: P1
+  regles: ''
+- id: F-TRO-07
+  domaine: Trouver et accéder
+  fonction: Territoire par défaut
+  resultat: Retrouver sa commune ou son portefeuille dès l'ouverture
+  comment: 'Pour un agent connecté : territoire de son organisation. Pour un visiteur : rien n''est mémorisé'
+  version: V1
+  module: MOD07
+  parcours: P5 P6
+  regles: RG31 RG32
+- id: F-TRO-08
+  domaine: Trouver et accéder
+  fonction: Me localiser
+  resultat: Ouvrir la fiche de la commune où je me trouve
+  comment: Géolocalisation du navigateur, sur demande explicite, jamais conservée
+  version: V2
+  module: MOD02
+  parcours: P1
+  regles: RG31
+- id: F-FIC-01
+  domaine: Comprendre un territoire
+  fonction: En-tête de territoire
+  resultat: Savoir en une ligne de quel territoire il s'agit
+  comment: Nom, type, département, EPCI, population municipale et son millésime, niveau de la grille de densité, date de mise
+    à jour de la fiche
+  version: V1
+  module: MOD01
+  parcours: P1 P5
+  regles: RG09 RG23
+- id: F-FIC-02
+  domaine: Comprendre un territoire
+  fonction: Portrait
+  resultat: L'essentiel en douze cartes au plus
+  comment: Socle fixe, plus deux cartes au plus issues des points d'attention ; chaque carte porte valeur, évolution, comparaison,
+    source et millésime, fiabilité (Spécifications, § 3)
+  version: V1
+  module: MOD01
+  parcours: P1 P2 P5
+  regles: RG18 RG19 RG21 RG22
+- id: F-FIC-03
+  domaine: Comprendre un territoire
+  fonction: Synthèse rédigée
+  resultat: Un paragraphe lisible par un élu
+  comment: Phrases types de chaque indicateur, assemblées dans un ordre fixe
+  version: V1
+  module: MOD01
+  parcours: P1 P2
+  regles: RG19 RG30
+- id: F-FIC-04
+  domaine: Comprendre un territoire
+  fonction: Points d'attention et points forts
+  resultat: Ce qui distingue le territoire, et pourquoi
+  comment: Trois au plus de chaque ; la règle déclenchée (V-POS, V-EVO ou V-SEUIL) est affichée en clair
+  version: V1
+  module: MOD01
+  parcours: P1 P5 P6
+  regles: RG21
+- id: F-FIC-05
+  domaine: Comprendre un territoire
+  fonction: Thèmes
+  resultat: 'Approfondir un sujet : population, logement, revenus, emploi, santé, foncier…'
+  comment: Une section par thème du catalogue, avec ses cartes d'indicateurs et ses graphiques
+  version: V1
+  module: MOD01
+  parcours: P1 P2 P3
+  regles: ''
+- id: F-FIC-06
+  domaine: Comprendre un territoire
+  fonction: Ce que la fiche ne dit pas
+  resultat: Savoir quelles données manquent pour ce territoire
+  comment: 'Encadré de complétude : sources absentes, partielles ou anciennes, avec la raison'
+  version: V1
+  module: MOD05
+  parcours: P1 P8
+  regles: RG17
+- id: F-FIC-07
+  domaine: Comprendre un territoire
+  fonction: Outils spécialisés
+  resultat: Aller plus loin sans chercher
+  comment: Liens profonds, pré-remplis avec le code du territoire, vers Mon Diagnostic Artificialisation, Climadiag Commune,
+    TerriSTORY, Territoires Fertiles
+  version: V1
+  module: MOD01
+  parcours: P1 P4
+  regles: ''
+- id: F-FIC-08
+  domaine: Comprendre un territoire
+  fonction: Fiche EPCI
+  resultat: La même lecture pour une intercommunalité, avec ses communes
+  comment: Mêmes blocs, plus le tableau des communes membres, trié par ordre alphabétique et sans tri par valeur
+  version: V1
+  module: MOD01
+  parcours: P1 P6
+  regles: RG20
+- id: F-FIC-09
+  domaine: Comprendre un territoire
+  fonction: Fiches département, région, France
+  resultat: Des repères pour situer une commune
+  comment: Fiches allégées, servant surtout de références de comparaison
+  version: V1
+  module: MOD01
+  parcours: P1
+  regles: ''
+- id: F-FIC-10
+  domaine: Comprendre un territoire
+  fonction: Lecture par quartier
+  resultat: Voir les écarts entre IRIS
+  comment: 'Pour les communes découpées en IRIS : tableau et carte des indicateurs diffusés à cette maille, secret statistique
+    respecté'
+  version: V1
+  module: MOD01
+  parcours: P3
+  regles: RG14 RG17
+- id: F-FIC-11
+  domaine: Comprendre un territoire
+  fonction: Fiches des millésimes passés
+  resultat: Retrouver une fiche telle qu'elle était
+  comment: Fiches archivées par millésime, avec un bandeau vers la fiche courante
+  version: V1
+  module: MOD01
+  parcours: P8
+  regles: RG01
+- id: F-FIC-12
+  domaine: Comprendre un territoire
+  fonction: Mode présentation
+  resultat: Projeter une fiche en conseil ou en réunion
+  comment: Un indicateur par écran, corps agrandi, contraste renforcé, navigation au clavier et à la télécommande ; même adresse
+    que la fiche avec un paramètre de vue
+  version: V2
+  module: MOD01
+  parcours: P1 P5
+  regles: RG19
+- id: F-CMP-01
+  domaine: Comparer
+  fonction: Comparaison au groupe
+  resultat: Savoir si une valeur est proche, plus élevée ou plus faible que dans des communes semblables
+  comment: Groupe standard G ; repère de position (bande du premier au troisième quartile et point du territoire) ; phrase
+    normalisée
+  version: V1
+  module: MOD01
+  parcours: P1 P2
+  regles: RG18 RG19
+- id: F-CMP-02
+  domaine: Comparer
+  fonction: Références géographiques
+  resultat: Comparer à l'EPCI, au département, à la région et à la France
+  comment: Valeurs de référence affichées à côté du groupe, jamais plus de quatre
+  version: V1
+  module: MOD01
+  parcours: P1
+  regles: ''
+- id: F-CMP-03
+  domaine: Comparer
+  fonction: Composition du groupe
+  resultat: Savoir à qui on est comparé
+  comment: Liste des communes du groupe, effectif, règle appliquée et élargissement éventuel au niveau national
+  version: V1
+  module: MOD01
+  parcours: P1
+  regles: RG18
+- id: F-CMP-04
+  domaine: Comparer
+  fonction: Comparaison libre
+  resultat: Mettre côte à côte jusqu'à cinq territoires choisis
+  comment: Tableau et graphiques côte à côte, tous niveaux confondus, sans rang
+  version: V1
+  module: MOD01
+  parcours: P2 P6
+  regles: RG20
+- id: F-CMP-05
+  domaine: Comparer
+  fonction: Comparaisons propres à un thème
+  resultat: Des comparaisons pertinentes pour les finances et le chômage
+  comment: Strate financière de la DGFiP et de l'OFGL pour les finances ; zone d'emploi pour le chômage
+  version: V1
+  module: MOD01
+  parcours: P1 P5
+  regles: RG18
+- id: F-CMP-06
+  domaine: Comparer
+  fonction: Communes qui vous ressemblent
+  resultat: Comparer à des voisins statistiques
+  comment: Plus proches voisins calculés sur des variables publiées, comme le font l'ONS et le CIPFA
+  version: V2
+  module: MOD01
+  parcours: P1 P6
+  regles: ''
+- id: F-EVO-01
+  domaine: Suivre dans le temps
+  fonction: Série d'un indicateur
+  resultat: Voir l'évolution sur toute la période disponible
+  comment: Graphique en ligne ; tous les millésimes recalculés dans la géographie courante ; ruptures de série marquées
+  version: V1
+  module: MOD01
+  parcours: P1 P5 P6
+  regles: RG01 RG24
+- id: F-EVO-02
+  domaine: Suivre dans le temps
+  fonction: Évolution résumée
+  resultat: Une flèche et un chiffre sans ambiguïté
+  comment: Variation sur la période de référence de l'indicateur ; masquée en cas de rupture
+  version: V1
+  module: MOD01
+  parcours: P1
+  regles: RG12 RG24
+- id: F-EVO-03
+  domaine: Suivre dans le temps
+  fonction: Trajectoire comparée
+  resultat: Savoir si l'évolution suit celle des communes semblables
+  comment: Médiane du groupe tracée en repère sur le graphique
+  version: V1
+  module: MOD01
+  parcours: P6
+  regles: RG18
+- id: F-EVO-04
+  domaine: Suivre dans le temps
+  fonction: Projections
+  resultat: Voir les projections de population et le climat futur
+  comment: Projections de population de l'INSEE ; horizons climatiques par lien vers Climadiag Commune
+  version: V2
+  module: MOD16
+  parcours: P1
+  regles: ''
+- id: F-CAR-01
+  domaine: Cartographier
+  fonction: Carte de situation
+  resultat: Situer le territoire et ses voisins
+  comment: Vignette SVG pré-calculée en Lambert-93 depuis les contours IGN ; territoire en terre cuite, voisins nommés ; lien
+    vers l'explorateur qui garde lieu et indicateur
+  version: V1
+  module: MOD03
+  parcours: P1
+  regles: ''
+- id: F-CAR-02
+  domaine: Cartographier
+  fonction: Carte d'un indicateur
+  resultat: Voir la répartition d'un indicateur entre communes ou entre IRIS
+  comment: Aplats de couleur pour les taux, symboles proportionnels pour les effectifs ; mêmes classes pour comparer deux
+    cartes ; hachures pour le secret ; tableau équivalent
+  version: V1
+  module: MOD03
+  parcours: P1 P6
+  regles: RG14 RG17
+- id: F-CAR-03
+  domaine: Cartographier
+  fonction: Navigation par la carte
+  resultat: Ouvrir la fiche d'une commune en la sélectionnant
+  comment: Clic ou clavier ; liste équivalente pour les lecteurs d'écran
+  version: V1
+  module: MOD03
+  parcours: P1
+  regles: ''
+- id: F-CAR-04
+  domaine: Cartographier
+  fonction: Couches réglementaires
+  resultat: Voir zonages, risques et documents d'urbanisme
+  comment: Flux de la Géoplateforme et du Géoportail de l'urbanisme
+  version: V2
+  module: MOD03
+  parcours: P1 P6
+  regles: ''
+- id: F-CAR-05
+  domaine: Cartographier
+  fonction: Accès et équipements
+  resultat: Voir les équipements présents et l'accès aux soins depuis un territoire
+  comment: Équipements de la base permanente des équipements en symboles par gamme ; accessibilité potentielle localisée aux
+    médecins (DREES) ; France services (ANCT) ; tableau équivalent
+  version: V1
+  module: MOD03
+  parcours: P1 P6
+  regles: RG17 RG44
+- id: F-CAR-06
+  domaine: Cartographier
+  fonction: Atlas du territoire
+  resultat: Comprendre la structure d'un département en quelques planches
+  comment: Sept planches pré-calculées en SVG Lambert-93, titrées par leur constat ; impression en cahier A4 paysage ; déclinaison
+    par intercommunalité en V2
+  version: V1
+  module: MOD03
+  parcours: P1 P5 P6
+  regles: RG20 RG44
+- id: F-CAR-07
+  domaine: Cartographier
+  fonction: Temps d'accès
+  resultat: Savoir à combien de minutes se trouve le service le plus proche
+  comment: Temps de trajet routier au plus proche équipement, par gamme ; aplats par classes de minutes ; méthode et distancier
+    documentés
+  version: V2
+  module: MOD03
+  parcours: P1 P6
+  regles: RG44
+- id: F-IND-01
+  domaine: Comprendre un indicateur
+  fonction: Fiche indicateur d'un territoire
+  resultat: Tout savoir d'un chiffre au même endroit
+  comment: 'Quatre vues : graphique, tableau, carte, sources ; téléchargement et lien permanent'
+  version: V1
+  module: MOD06
+  parcours: P1 P2 P8
+  regles: ''
+- id: F-IND-02
+  domaine: Comprendre un indicateur
+  fonction: Définition et calcul
+  resultat: Comprendre ce qui est mesuré
+  comment: Définition officielle, formule, numérateur, dénominateur, unité, maille, version
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: ''
+- id: F-IND-03
+  domaine: Comprendre un indicateur
+  fonction: Ce que dit ce chiffre, et ce qu'il ne dit pas
+  resultat: Éviter les contresens
+  comment: Deux ou trois phrases rédigées et validées par le référent statistique ; limites connues
+  version: V1
+  module: MOD06
+  parcours: P1 P2
+  regles: ''
+- id: F-IND-04
+  domaine: Comprendre un indicateur
+  fonction: Page nationale d'un indicateur
+  resultat: Voir l'indicateur pour toute la France
+  comment: Carte nationale, distribution, téléchargement complet ; aucune liste classée de communes
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: RG20
+- id: F-IND-05
+  domaine: Comprendre un indicateur
+  fonction: Catalogue des indicateurs
+  resultat: Parcourir les indicateurs par thème et par usage
+  comment: Filtres par thème, démarche, maille et fiabilité
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: ''
+- id: F-OBL-01
+  domaine: Connaître ses obligations
+  fonction: Obligations applicables
+  resultat: La liste datée de ce que la collectivité doit produire
+  comment: 'Moteur d''applicabilité à trois résultats : s''applique, ne s''applique pas, à vérifier localement ; obligations
+    vérifiées seulement'
+  version: V1
+  module: MOD04
+  parcours: P7
+  regles: RG08 RG25 RG26
+- id: F-OBL-02
+  domaine: Connaître ses obligations
+  fonction: Pourquoi cette obligation
+  resultat: Comprendre le seuil et la base légale
+  comment: 'Justification : donnée utilisée, valeur, millésime, seuil ; texte et lien vers Légifrance ; date de vérification'
+  version: V1
+  module: MOD04
+  parcours: P7
+  regles: RG08 RG28
+- id: F-OBL-03
+  domaine: Connaître ses obligations
+  fonction: Échéancier
+  resultat: Les prochaines échéances, dans l'ordre
+  comment: Calcul à partir de la périodicité et de l'événement déclencheur ; « date à confirmer » quand l'événement est inconnu
+  version: V1
+  module: MOD04
+  parcours: P5 P7
+  regles: RG27
+- id: F-OBL-04
+  domaine: Connaître ses obligations
+  fonction: Du devoir au modèle
+  resultat: Passer de l'obligation au modèle de document
+  comment: Lien vers le kit correspondant quand il existe (MOD10, MOD11, MOD12)
+  version: V1
+  module: MOD04
+  parcours: P3 P7
+  regles: ''
+- id: F-OBL-05
+  domaine: Connaître ses obligations
+  fonction: Export vers l'agenda
+  resultat: Ajouter les échéances à son agenda
+  comment: Fichier iCalendar (.ics) par territoire
+  version: V1
+  module: MOD04
+  parcours: P7
+  regles: RG27
+- id: F-OBL-06
+  domaine: Connaître ses obligations
+  fonction: Fiche d'une obligation
+  resultat: Comprendre une obligation et savoir qui y est soumis
+  comment: 'Page publique : texte, seuils, périodicité, nombre de territoires concernés'
+  version: V1
+  module: MOD04
+  parcours: P7
+  regles: RG25
+- id: F-OBL-07
+  domaine: Connaître ses obligations
+  fonction: Obligations d'un portefeuille
+  resultat: Voir qui doit quoi, et quand, sur plusieurs territoires
+  comment: Tableau par échéance dans l'espace agent
+  version: V1
+  module: MOD08
+  parcours: P5 P6
+  regles: ''
+- id: F-DOC-01
+  domaine: Produire des documents
+  fonction: Fiche d'une page
+  resultat: Emporter le portrait en réunion
+  comment: Mise en page A4 dédiée ; PDF balisé pour l'accessibilité
+  version: V1
+  module: MOD01
+  parcours: P1 P5
+  regles: RG30
+- id: F-DOC-02
+  domaine: Produire des documents
+  fonction: Kit d'analyse des besoins sociaux
+  resultat: Un socle statistique conforme au plan habituel
+  comment: 'Assistant en cinq étapes : périmètre (commune ou CIAS), thèmes, maille, aperçu, export ODT ou DOCX ; textes et
+    graphiques pré-remplis ; parties qualitatives à compléter signalées'
+  version: V1
+  module: MOD10
+  parcours: P3
+  regles: RG29 RG30
+- id: F-DOC-03
+  domaine: Produire des documents
+  fonction: Kit de dossier de subvention
+  resultat: Un paragraphe de contexte et un tableau prêts à coller
+  comment: Choix des indicateurs de contexte ; aides déjà reçues (DETR, DSIL) ; copie en un clic ; export
+  version: V1
+  module: MOD11
+  parcours: P2
+  regles: RG29 RG37
+- id: F-DOC-04
+  domaine: Produire des documents
+  fonction: Rapport triennal d'artificialisation
+  resultat: Les indicateurs exigés sans ressaisie
+  comment: 'V1 : lien vers Mon Diagnostic Artificialisation ; V2 : modèle complet'
+  version: V1
+  module: MOD12
+  parcours: P4
+  regles: ''
+- id: F-DOC-05
+  domaine: Produire des documents
+  fonction: Annexe des sources
+  resultat: Prouver d'où viennent les chiffres
+  comment: 'Annexe générée : sources, millésimes, licences, date de génération'
+  version: V1
+  module: MOD10
+  parcours: P2 P3
+  regles: RG29 RG37
+- id: F-DOC-06
+  domaine: Produire des documents
+  fonction: Historique des documents
+  resultat: Retrouver et régénérer un document
+  comment: Liste des documents de l'organisation avec leurs millésimes ; régénération à l'identique, ou avec les données à
+    jour
+  version: V1
+  module: MOD10
+  parcours: P3
+  regles: RG29
+- id: F-DOC-07
+  domaine: Produire des documents
+  fonction: Autres kits
+  resultat: PLH, PCAET, CRTE, budget vert
+  comment: Même moteur que l'ABS
+  version: V2
+  module: MOD15
+  parcours: P3
+  regles: ''
+- id: F-PF-01
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Créer un portefeuille
+  resultat: Regrouper les territoires que je suis
+  comment: Par liste, par périmètre administratif (arrondissement, département, EPCI) ou par import de codes ; un portefeuille
+    est proposé d'office selon l'organisation
+  version: V1
+  module: MOD08
+  parcours: P6
+  regles: RG33
+- id: F-PF-02
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Tableau du portefeuille
+  resultat: Une ligne par territoire, une colonne par indicateur
+  comment: Vues préparées (essentiel, fragilités, obligations, finances) ; colonnes au choix ; tri et filtres
+  version: V1
+  module: MOD08
+  parcours: P6
+  regles: RG35
+- id: F-PF-03
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Signaux de vigilance
+  resultat: Repérer les territoires à accompagner
+  comment: Filtres « au moins un point d'attention », puis par règle ; le mot « alerte » n'est jamais employé
+  version: V1
+  module: MOD08
+  parcours: P6
+  regles: RG21
+- id: F-PF-04
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Synthèse du portefeuille
+  resultat: Une vue d'ensemble
+  comment: Effectifs, médianes du portefeuille, carte
+  version: V1
+  module: MOD08
+  parcours: P6
+  regles: ''
+- id: F-PF-05
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Export du portefeuille
+  resultat: Reprendre le tableau dans un tableur
+  comment: ODS, XLSX ou CSV, avec les métadonnées
+  version: V1
+  module: MOD08
+  parcours: P6
+  regles: RG36 RG37
+- id: F-PF-06
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Partage dans l'organisation
+  resultat: Travailler à plusieurs sur un portefeuille
+  comment: Portefeuille privé ou partagé avec son organisation
+  version: V1
+  module: MOD08
+  parcours: P6
+  regles: RG34
+- id: F-RDV-01
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Fiche « rendez-vous »
+  resultat: L'essentiel en deux minutes avant une réunion
+  comment: 'Une page : portrait réduit, points d''attention, aides reçues, obligations et échéances, état du document d''urbanisme'
+  version: V1
+  module: MOD09
+  parcours: P5
+  regles: ''
+- id: F-RDV-02
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Impression A4
+  resultat: Une feuille à emporter
+  comment: Gabarit A4 lisible en noir et blanc
+  version: V1
+  module: MOD09
+  parcours: P5
+  regles: RG30
+- id: F-PF-07
+  domaine: Piloter un portefeuille et préparer un rendez-vous
+  fonction: Annotations partagées
+  resultat: Échanger entre l'État et la collectivité sur un territoire
+  comment: Notes datées, visibilité choisie ; avis du comité éthique et données avant ouverture
+  version: V2
+  module: MOD18
+  parcours: P6
+  regles: ''
+- id: F-REU-01
+  domaine: Réutiliser
+  fonction: Téléchargement d'un indicateur
+  resultat: Les valeurs pour tous les territoires
+  comment: CSV accompagné de son schéma ; GeoPackage pour les contours ; métadonnées jointes
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: RG36 RG37
+- id: F-REU-02
+  domaine: Réutiliser
+  fonction: Téléchargement d'une fiche
+  resultat: Toutes les valeurs d'un territoire
+  comment: CSV, ODS ou XLSX de la fiche
+  version: V1
+  module: MOD01
+  parcours: P2 P8
+  regles: RG36
+- id: F-REU-03
+  domaine: Réutiliser
+  fonction: Copier un chiffre avec sa source
+  resultat: Coller une valeur sourcée dans un document
+  comment: 'Bouton « copier » : valeur, unité, territoire, source et millésime'
+  version: V1
+  module: MOD01
+  parcours: P2
+  regles: RG37
+- id: F-REU-04
+  domaine: Réutiliser
+  fonction: Lien permanent et citation
+  resultat: Citer une fiche ou un graphique
+  comment: Adresse stable ; millésime dans l'adresse ; texte de citation proposé
+  version: V1
+  module: MOD01
+  parcours: P8
+  regles: RG01
+- id: F-REU-05
+  domaine: Réutiliser
+  fonction: Image d'un graphique
+  resultat: Mettre un graphique dans une présentation
+  comment: Export SVG et PNG, avec titre, source et millésime incrustés
+  version: V1
+  module: MOD01
+  parcours: P2
+  regles: RG37
+- id: F-REU-06
+  domaine: Réutiliser
+  fonction: API publique
+  resultat: Interroger les données par programme
+  comment: API documentée (OpenAPI) générée depuis le registre
+  version: V2
+  module: MOD19
+  parcours: P8
+  regles: ''
+- id: F-REU-07
+  domaine: Réutiliser
+  fonction: Intégration dans un autre site
+  resultat: Afficher une fiche ou un graphique sur le site de la collectivité
+  comment: Code d'intégration ; thème aux couleurs du site hôte
+  version: V2
+  module: MOD19
+  parcours: P8
+  regles: ''
+- id: F-QUA-01
+  domaine: Confiance et métadonnées (transverse)
+  fonction: Source et millésime sur chaque chiffre
+  resultat: Savoir d'où vient chaque valeur
+  comment: Mention courte sous chaque carte, avec un lien vers la fiche source
+  version: V1
+  module: MOD06
+  parcours: P1 P8
+  regles: RG23 RG37
+- id: F-QUA-02
+  domaine: Confiance et métadonnées (transverse)
+  fonction: Fiabilité
+  resultat: Savoir quelle confiance accorder à un chiffre
+  comment: Trois mots (fiable, à interpréter avec prudence, indicatif) et la raison du niveau
+  version: V1
+  module: MOD01
+  parcours: P1
+  regles: RG22
+- id: F-QUA-03
+  domaine: Confiance et métadonnées (transverse)
+  fonction: Fiche source
+  resultat: Connaître producteur, licence, couverture, fréquence et dernière livraison
+  comment: Page par source, alimentée par le contrat de données
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: ''
+- id: F-QUA-04
+  domaine: Confiance et métadonnées (transverse)
+  fonction: Journal des mises à jour
+  resultat: Savoir ce qui a changé, et quand
+  comment: Liste publique des livraisons intégrées et des révisions d'indicateurs
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: ''
+- id: F-QUA-05
+  domaine: Confiance et métadonnées (transverse)
+  fonction: Glossaire
+  resultat: Comprendre les termes techniques
+  comment: Définitions officielles (INSEE, ministères), liées depuis les textes
+  version: V1
+  module: MOD06
+  parcours: P1
+  regles: ''
+- id: F-QUA-06
+  domaine: Confiance et métadonnées (transverse)
+  fonction: Méthode
+  resultat: Savoir comment sont calculés comparaisons, vigilance et fiabilité
+  comment: Page de méthode et de qualité publique
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: ''
+- id: F-CON-01
+  domaine: Retours des utilisateurs (transverse)
+  fonction: Signaler une erreur
+  resultat: Dire qu'un chiffre semble faux, et recevoir une réponse
+  comment: Depuis chaque carte ; territoire, indicateur, période et valeur capturés automatiquement ; suivi par le processus
+    PR05
+  version: V1
+  module: MOD06
+  parcours: P1 P8
+  regles: RG39
+- id: F-CON-02
+  domaine: Retours des utilisateurs (transverse)
+  fonction: Donner son avis
+  resultat: Dire si le service a été utile
+  comment: Formulaire court, sans compte
+  version: V1
+  module: MOD06
+  parcours: P1
+  regles: RG39
+- id: F-CON-03
+  domaine: Retours des utilisateurs (transverse)
+  fonction: Proposer un indicateur
+  resultat: Demander un chiffre qui manque
+  comment: Ouvre une fiche indicateur « proposé » (processus PR02)
+  version: V1
+  module: MOD06
+  parcours: P8
+  regles: ''
+- id: F-CPT-01
+  domaine: Compte et habilitations (transverse)
+  fonction: Connexion ProConnect
+  resultat: Entrer dans l'espace agent sans nouveau mot de passe
+  comment: OpenID Connect ; le SIRET de l'organisation fait partie des informations transmises ; un même compte peut représenter
+    plusieurs organisations
+  version: V1
+  module: MOD07
+  parcours: P5 P6
+  regles: RG32
+- id: F-CPT-02
+  domaine: Compte et habilitations (transverse)
+  fonction: Rattachement à l'organisation
+  resultat: Être reconnu comme agent de sa collectivité ou de son service
+  comment: Organisation déduite du SIRET ; nature juridique lue dans le répertoire des entreprises (API Recherche d'entreprises)
+    ; territoires rattachés
+  version: V1
+  module: MOD07
+  parcours: P5 P6
+  regles: RG32
+- id: F-CPT-03
+  domaine: Compte et habilitations (transverse)
+  fonction: Rôles
+  resultat: Lire, contribuer ou gérer
+  comment: Trois rôles ; le premier gestionnaire d'une organisation est validé par l'équipe (processus PR04)
+  version: V1
+  module: MOD07
+  parcours: P6
+  regles: RG32
+- id: F-CPT-04
+  domaine: Compte et habilitations (transverse)
+  fonction: Gestion des membres
+  resultat: Voir, inviter et retirer les membres de son organisation
+  comment: Réservé au gestionnaire ; revue des droits tous les six mois
+  version: V1
+  module: MOD07
+  parcours: P6
+  regles: RG32
+- id: F-CPT-05
+  domaine: Compte et habilitations (transverse)
+  fonction: Mes données
+  resultat: Exporter ou supprimer son compte et ses contenus
+  comment: Droits d'accès, de rectification et d'effacement
+  version: V1
+  module: MOD07
+  parcours: P6
+  regles: RG40
+- id: F-ADM-01
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Registre des sources
+  resultat: Une fiche et un contrat par source
+  comment: Contrats au format ODCS ; état de chaque source
+  version: V1
+  module: MOD13
+  parcours: P8
+  regles: RG14
+- id: F-ADM-02
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Suivi des livraisons
+  resultat: Savoir où en est chaque livraison
+  comment: États repérée, contrôlée, acceptée ou en quarantaine, publiée (PR01)
+  version: V1
+  module: MOD13
+  parcours: P8
+  regles: ''
+- id: F-ADM-03
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Revue statistique
+  resultat: Valider les écarts avant publication
+  comment: Comparaison automatique aux valeurs des producteurs ; validation humaine des écarts
+  version: V1
+  module: MOD13
+  parcours: P8
+  regles: RG14 RG15
+- id: F-ADM-04
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Registre des indicateurs
+  resultat: Faire vivre le cycle de vie des indicateurs
+  comment: États et versions ; avis du comité (PR02)
+  version: V1
+  module: MOD13
+  parcours: P8
+  regles: ''
+- id: F-ADM-05
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Registre des obligations
+  resultat: Vérifier et tester chaque règle d'applicabilité
+  comment: Double vérification ; jeux de test par règle (PR03)
+  version: V1
+  module: MOD13
+  parcours: P7
+  regles: RG25
+- id: F-ADM-06
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Publication
+  resultat: Générer les fiches et revenir en arrière si besoin
+  comment: États de publication ; retour à l'état précédent en moins d'une heure (PR06)
+  version: V1
+  module: MOD13
+  parcours: P1
+  regles: ''
+- id: F-ADM-07
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Traitement des signalements
+  resultat: Répondre à chaque signalement
+  comment: File, qualification, réponse (PR05)
+  version: V1
+  module: MOD13
+  parcours: P8
+  regles: RG39
+- id: F-ADM-08
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Gestion des habilitations
+  resultat: Valider les gestionnaires et revoir les droits
+  comment: PR04
+  version: V1
+  module: MOD13
+  parcours: P6
+  regles: RG32
+- id: F-ADM-09
+  domaine: Administration et chaîne de données (transverse)
+  fonction: Statistiques d'usage publiques
+  resultat: Rendre compte de l'impact
+  comment: Page publique des mesures du tableau HEART (PR08)
+  version: V1
+  module: MOD13
+  parcours: P8
+  regles: RG38
+- id: F-SUI-01
+  domaine: Fonctions des versions suivantes
+  fonction: Fiche adresse ou parcelle
+  resultat: Zonages, risques et équipements à une adresse
+  comment: Requêtes spatiales sur les couches de la Géoplateforme
+  version: V2
+  module: MOD14
+  parcours: P1
+  regles: ''
+- id: F-SUI-02
+  domaine: Fonctions des versions suivantes
+  fonction: Territoires à façon
+  resultat: Recalculer les indicateurs additifs sur un périmètre composé
+  comment: Assemblage d'IRIS, de communes ou de carreaux ; contrôle du secret par différence
+  version: V2
+  module: MOD17
+  parcours: P6
+  regles: RG10 RG15
+- id: F-SUI-03
+  domaine: Fonctions des versions suivantes
+  fonction: Alertes
+  resultat: Être prévenu d'un nouveau millésime ou d'une nouvelle obligation
+  comment: Abonnement par territoire ou par portefeuille
+  version: V3
+  module: MOD21
+  parcours: P6
+  regles: ''
+- id: F-SUI-04
+  domaine: Fonctions des versions suivantes
+  fonction: Assistant conversationnel
+  resultat: Poser une question en langage courant
+  comment: Questions traduites en requêtes sur le registre ; chaque chiffre cité avec sa source ; transparence de l'article
+    50 du règlement sur l'IA
+  version: V3
+  module: MOD22
+  parcours: P1
+  regles: RG30
+- id: F-SUI-05
+  domaine: Fonctions des versions suivantes
+  fonction: Veille locale
+  resultat: Suivre délibérations et arrêtés
+  comment: Collecte sur liste blanche ; analyse d'impact préalable
+  version: V3
+  module: MOD20
+  parcours: P6
+  regles: ''

@@ -1,0 +1,339 @@
+"""Acquisition des sources : téléchargement, empreintes et verrou.
+
+Chaque fichier téléchargé est décrit dans `contrats/sources.lock.yaml` (adresse réellement utilisée,
+empreinte SHA-256, taille, date). Avec `--verrouille`, la chaîne retélécharge exactement les mêmes
+adresses et refuse tout fichier dont l'empreinte a changé : c'est la condition de l'hypothèse H1.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import tarfile
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+import requests
+import yaml
+
+from .config import CONFIG
+from .fichiers import ecrire_texte
+
+AGENT = "territoires-prototype/0.1 (prototype de service public ; contact : voir README)"
+MELODI = "https://api.insee.fr/melodi"
+DATAGOUV = "https://www.data.gouv.fr/api/1"
+DELAI_MELODI = 2.1  # l'API Melodi accepte 30 interrogations par minute
+
+
+class ErreurAcquisition(RuntimeError):
+    """Erreur explicite : elle dit quoi vérifier, jamais seulement « échec »."""
+
+
+@dataclass
+class Fichier:
+    source: str
+    chemin: Path
+    url: str
+    sha256: str
+    taille: int
+    titre: str = ""
+
+    def entree_verrou(self) -> dict:
+        return {
+            "fichier": str(self.chemin.relative_to(CONFIG.brutes)),
+            "url": self.url,
+            "sha256": self.sha256,
+            "taille": self.taille,
+            "titre": self.titre,
+        }
+
+
+def charger_contrats(chemin: Path | None = None) -> dict:
+    with open(chemin or CONFIG.contrats, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def contrat(source_id: str, contrats: dict | None = None) -> dict:
+    contrats = contrats or charger_contrats()
+    for s in contrats["sources"]:
+        if s["id"] == source_id:
+            return s
+    raise KeyError(f"Source inconnue dans les contrats : {source_id}")
+
+
+def sha256(chemin: Path) -> str:
+    h = hashlib.sha256()
+    with open(chemin, "rb") as f:
+        for bloc in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloc)
+    return h.hexdigest()
+
+
+def _session() -> requests.Session:
+    s = requests.Session()
+    s.headers["User-Agent"] = AGENT
+    return s
+
+
+def _get(session: requests.Session, url: str, **kw) -> requests.Response:
+    derniere = None
+    for essai in range(4):
+        try:
+            r = session.get(url, timeout=kw.pop("timeout", 120), **kw)
+            if r.status_code == 429:
+                time.sleep(15 * (essai + 1))
+                continue
+            r.raise_for_status()
+            return r
+        except requests.RequestException as e:  # réseau instable : on réessaie, puis on explique
+            derniere = e
+            time.sleep(3 * (essai + 1))
+    raise ErreurAcquisition(f"Impossible de joindre {url} après 4 essais : {derniere}")
+
+
+def telecharger(session: requests.Session, url: str, destination: Path) -> tuple[str, int]:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destination.with_suffix(destination.suffix + ".partiel")
+    r = _get(session, url, stream=True, timeout=600)
+    with open(tmp, "wb") as f:
+        for bloc in r.iter_content(1 << 20):
+            f.write(bloc)
+    tmp.replace(destination)
+    return sha256(destination), destination.stat().st_size
+
+
+def _nom_depuis_reponse(r: requests.Response, defaut: str) -> str:
+    cd = r.headers.get("content-disposition", "")
+    m = re.search(r'filename\*?="?([^";]+)"?', cd)
+    return m.group(1) if m else defaut
+
+
+# --------------------------------------------------------------------------- modes d'acquisition
+
+
+def acquerir_npm(c: dict, session: requests.Session) -> list[Fichier]:
+    a = c["acquisition"]
+    dest = CONFIG.brutes / c["id"] / Path(a["archive"]).name
+    empreinte, taille = telecharger(session, a["archive"], dest)
+    algo, attendu = a["integrite"].split("-", 1)
+    h = hashlib.new(algo)
+    h.update(dest.read_bytes())
+    if base64.b64encode(h.digest()).decode() != attendu:
+        raise ErreurAcquisition(f"{c['id']} : l'intégrité du paquet ne correspond pas à {a['integrite']}")
+    with tarfile.open(dest) as t:
+        t.extractall(dest.parent, filter="data")
+    return [Fichier(c["id"], dest, a["archive"], empreinte, taille, f"{a['paquet']}@{a['version']}")]
+
+
+def acquerir_url(c: dict, session: requests.Session) -> list[Fichier]:
+    a = c["acquisition"]
+    dest = CONFIG.brutes / c["id"] / Path(a["url"]).name
+    empreinte, taille = telecharger(session, a["url"], dest)
+    return [Fichier(c["id"], dest, a["url"], empreinte, taille)]
+
+
+def metadonnees_melodi(session: requests.Session, jeu: str) -> dict:
+    time.sleep(DELAI_MELODI)
+    return _get(session, f"{MELODI}/catalog/{jeu}").json()
+
+
+def url_csv_melodi(meta: dict) -> str:
+    produits = meta.get("product") or meta.get("products") or []
+    if isinstance(produits, dict):
+        produits = [produits]
+    candidats = [
+        p for p in produits
+        if str(p.get("format", "")).upper() == "CSV" and str(p.get("language", "FR")).upper() in ("FR", "")
+    ]
+    if len(candidats) != 1:
+        raise ErreurAcquisition(
+            f"Melodi : {len(candidats)} fichier(s) CSV trouvés pour le jeu (un seul attendu). "
+            "Voir la fiche du jeu sur https://catalogue-donnees.insee.fr"
+        )
+    return candidats[0]["accessURL"]
+
+
+def acquerir_melodi(c: dict, session: requests.Session) -> list[Fichier]:
+    jeu = c["acquisition"]["jeu"]
+    try:
+        meta = metadonnees_melodi(session, jeu)
+    except ErreurAcquisition as e:
+        raise ErreurAcquisition(
+            f"{c['id']} : le jeu Melodi {jeu} est introuvable ou injoignable ({e}). "
+            f"Chercher son identifiant : proto sources --chercher {' '.join(c['acquisition'].get('recherche', [jeu]))}"
+        ) from e
+    url = url_csv_melodi(meta)
+    dest = CONFIG.brutes / c["id"] / f"{jeu}_CSV_FR.zip"
+    empreinte, taille = telecharger(session, url, dest)
+    titre = meta.get("title")
+    if isinstance(titre, list):
+        titre = next((t.get("content") for t in titre if t.get("lang") == "fr"), "")
+    ecrire_texte(dest.parent / "metadonnees_melodi.json", json.dumps(meta, ensure_ascii=False, indent=1))
+    return [Fichier(c["id"], dest, url, empreinte, taille, str(titre or jeu))]
+
+
+def chercher_melodi(mots: list[str]) -> list[tuple[str, str]]:
+    session = _session()
+    catalogue = _get(session, f"{MELODI}/catalog/all").json()
+    trouves = []
+    for jeu in catalogue:
+        titres = jeu.get("title", [])
+        texte = " ".join(t.get("content", "") for t in titres) if isinstance(titres, list) else str(titres)
+        ident = jeu.get("identifier", "")
+        if all(m.lower() in (texte + " " + ident).lower() for m in mots):
+            trouves.append((ident, texte))
+    return sorted(trouves)
+
+
+def ressources_datagouv(session: requests.Session, jeu: str) -> list[dict]:
+    return _get(session, f"{DATAGOUV}/datasets/{jeu}/").json().get("resources", [])
+
+
+def choisir_ressources(ressources: list[dict], regle: dict) -> list[dict]:
+    motif = re.compile(regle.get("titre", ".*"))
+    fmt = str(regle.get("format", "")).lower()
+    retenues = [
+        r for r in ressources
+        if motif.search(r.get("title") or "") and (not fmt or str(r.get("format", "")).lower() == fmt)
+    ]
+    if regle.get("toutes"):
+        return retenues
+    if len(retenues) != 1:
+        lignes = "\n".join(f"  - {r.get('title')} [{r.get('format')}] {r.get('url')}" for r in ressources)
+        raise ErreurAcquisition(
+            f"{len(retenues)} ressource(s) correspondent au motif {regle} (une seule attendue). "
+            f"Ressources du jeu :\n{lignes}\nAjuster le motif dans contrats/sources.yaml."
+        )
+    return retenues
+
+
+def acquerir_datagouv(c: dict, session: requests.Session) -> list[Fichier]:
+    a = c["acquisition"]
+    fichiers = []
+    for r in choisir_ressources(ressources_datagouv(session, a["jeu"]), a["ressource"]):
+        nom = re.sub(r"[^\w.-]+", "_", r.get("title") or r["id"])
+        ext = "." + str(r.get("format", "bin")).lower()
+        dest = CONFIG.brutes / c["id"] / (nom if nom.lower().endswith(ext) else nom + ext)
+        empreinte, taille = telecharger(session, r["url"], dest)
+        fichiers.append(Fichier(c["id"], dest, r["url"], empreinte, taille, r.get("title") or ""))
+    return fichiers
+
+
+def champs_ods(meta: dict, regles: dict) -> dict[str, str]:
+    """Associe chaque champ attendu à un champ réel d'après son nom ou son libellé."""
+    champs = meta.get("fields") or meta.get("dataset", {}).get("fields", [])
+    trouves = {}
+    for cle, regle in regles.items():
+        for motif in regle["libelles"]:
+            m = [f["name"] for f in champs if re.search(motif, f.get("label", "")) or re.search(motif, f["name"])]
+            if m:
+                trouves[cle] = m[0]
+                break
+        if cle not in trouves:
+            noms = ", ".join(f"{f['name']} ({f.get('label', '')})" for f in champs)
+            raise ErreurAcquisition(f"Champ « {cle} » introuvable. Champs du jeu : {noms}")
+    return trouves
+
+
+def acquerir_ods(c: dict, session: requests.Session) -> list[Fichier]:
+    a = c["acquisition"]
+    base = f"{a['portail']}/api/explore/v2.1/catalog/datasets/{a['jeu']}"
+    meta = _get(session, base).json()
+    champs = champs_ods(meta, a["champs"])
+    libelles = ", ".join(f'"{v["libelle"]}"' for v in c.get("agregats", {}).values())
+    # Toute la France pour les agrégats utiles : les comparaisons financières sont nationales (F-CMP-05).
+    where = f'{champs["agregat"]} IN ({libelles})'
+    url = f"{base}/exports/csv?delimiter=%3B&where={requests.utils.quote(where)}"
+    dest = CONFIG.brutes / c["id"] / f"{a['jeu']}.csv"
+    empreinte, taille = telecharger(session, url, dest)
+    ecrire_texte(dest.parent / "champs.json", json.dumps(champs, ensure_ascii=False, indent=1))
+    return [Fichier(c["id"], dest, url, empreinte, taille, a["jeu"])]
+
+
+MODES = {
+    "npm": acquerir_npm,
+    "url": acquerir_url,
+    "melodi": acquerir_melodi,
+    "datagouv": acquerir_datagouv,
+    "ods": acquerir_ods,
+}
+
+
+# --------------------------------------------------------------------------- verrou
+
+
+def lire_verrou() -> dict:
+    if CONFIG.verrou.exists():
+        return yaml.safe_load(CONFIG.verrou.read_text(encoding="utf-8")) or {}
+    return {}
+
+
+def ecrire_verrou(verrou: dict) -> None:
+    entete = (
+        "# Verrou des sources : adresses et empreintes réellement téléchargées.\n"
+        "# Généré par `proto acquerir` ; à versionner avec le code pour rejouer la chaîne à l'identique (H1).\n"
+    )
+    ecrire_texte(CONFIG.verrou, entete + yaml.safe_dump(verrou, allow_unicode=True, sort_keys=True))
+
+
+def acquerir_verrouille(source_id: str, entrees: list[dict], session: requests.Session) -> list[Fichier]:
+    fichiers = []
+    for e in entrees:
+        dest = CONFIG.brutes / e["fichier"]
+        if dest.exists() and sha256(dest) == e["sha256"]:
+            fichiers.append(Fichier(source_id, dest, e["url"], e["sha256"], e["taille"], e.get("titre", "")))
+            continue
+        empreinte, taille = telecharger(session, e["url"], dest)
+        if empreinte != e["sha256"]:
+            raise ErreurAcquisition(
+                f"{source_id} : le fichier {e['url']} a changé chez le producteur "
+                f"(empreinte {empreinte[:12]}… au lieu de {e['sha256'][:12]}…). "
+                "Relancer sans --verrouille pour accepter le nouveau millésime, puis versionner le verrou."
+            )
+        fichiers.append(Fichier(source_id, dest, e["url"], empreinte, taille, e.get("titre", "")))
+    if source_id == "S001":  # le paquet doit être extrait
+        for f in fichiers:
+            with tarfile.open(f.chemin) as t:
+                t.extractall(f.chemin.parent, filter="data")
+    return fichiers
+
+
+def acquerir(sources: list[str] | None = None, verrouille: bool = False) -> dict[str, list[Fichier]]:
+    contrats = charger_contrats()
+    verrou = lire_verrou()
+    session = _session()
+    resultats: dict[str, list[Fichier]] = {}
+    erreurs = {}
+    for c in contrats["sources"]:
+        if sources and c["id"] not in sources:
+            continue
+        try:
+            if verrouille and c["id"] in verrou:
+                fichiers = acquerir_verrouille(c["id"], verrou[c["id"]]["fichiers"], session)
+            else:
+                fichiers = MODES[c["acquisition"]["mode"]](c, session)
+            resultats[c["id"]] = fichiers
+            entrees = [f.entree_verrou() for f in fichiers]
+            ancien = verrou.get(c["id"]) or {}
+            meme_contenu = sorted((e["url"], e["sha256"]) for e in entrees) == sorted(
+                (e["url"], e["sha256"]) for e in ancien.get("fichiers", []))
+            verrou[c["id"]] = {
+                "nom": c["nom"],
+                # Date à laquelle ce contenu a été acquis pour la première fois : inchangée tant que les empreintes
+                # ne changent pas, pour que deux exécutions verrouillées publient la même date de mise à jour (H1).
+                "acquis_le": ancien["acquis_le"] if meme_contenu and ancien.get("acquis_le")
+                else datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "fichiers": entrees,
+            }
+        except ErreurAcquisition as e:
+            erreurs[c["id"]] = str(e)
+    ecrire_verrou(verrou)
+    if erreurs:
+        rapport = CONFIG.donnees / "rapport_acquisition.yaml"
+        rapport.parent.mkdir(parents=True, exist_ok=True)
+        ecrire_texte(rapport, yaml.safe_dump(erreurs, allow_unicode=True))
+    return resultats | {"_erreurs": erreurs}

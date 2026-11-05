@@ -1,0 +1,82 @@
+# Intégration continue du prototype : registres, lint, tests (sources synthétiques), construction du site.
+# Les sources réelles ne sont pas téléchargées ici : la chaîne complète s'exécute sur un poste connecté.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Toute lecture ou écriture de texte sans encodage explicite fait échouer les tests (voir pyproject.toml).
+env:
+  PYTHONWARNDEFAULTENCODING: "1"
+
+jobs:
+  chaine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installer
+        run: pip install -e ".[dev]"
+      - name: Registres et contrats cohérents
+        run: python scripts/verifier_registres.py
+      - name: Lint
+        run: ruff check proto tests scripts orchestration
+      - name: Tests (sources synthétiques, référentiel réel figé par son intégrité)
+        run: pytest -q
+      - name: Fiches à partir du seul référentiel
+        run: |
+          python -m proto acquerir --sources S001 --verrouille
+          python -m proto tout --sans-acquisition
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fiches-json
+          path: donnees/sorties/site
+          retention-days: 7
+
+  # Même chaîne sous Windows : encodages, fins de ligne et chemins (le prototype tourne aussi sur des postes Windows).
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installer
+        run: python -m pip install -e ".[dev]"
+      - name: Registres, lint et tests
+        run: python taches.py tests
+      - name: Fiches à partir du seul référentiel
+        run: |
+          python -m proto acquerir --sources S001 --verrouille
+          python -m proto tout --sans-acquisition
+
+  site:
+    needs: chaine
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: fiches-json
+          path: donnees/sorties/site
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Construction (échoue sur tout lien ou ancre cassé)
+        run: npm run build
+      - name: Poids du site (H2)
+        run: npm run mesurer

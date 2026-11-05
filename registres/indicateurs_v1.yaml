@@ -1,0 +1,994 @@
+# Registre des indicateurs V1 — source de vérité unique (généré depuis indicators.py)
+# Consommé par : calculs (dbt), API, fiches statiques, modèles de documents.
+version: 1
+indicateurs:
+  - id: "D01"
+    theme: "Démographie"
+    libelle: "Population municipale"
+    definition: "Population municipale légale"
+    unite: "habitants"
+    sources: ["S024"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "ABS", "SUB", "PF", "RDV"]
+    phrase_type: "{territoire} compte {valeur} habitants au {millesime}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D02"
+    theme: "Démographie"
+    libelle: "Évolution annuelle moyenne de la population"
+    definition: "Taux de variation annuel moyen entre deux populations légales distantes de 6 ans"
+    unite: "% par an"
+    sources: ["S024"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable (populations additives)"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "ABS", "SUB", "PF", "RDV"]
+    phrase_type: "La population {évolue} de {valeur} % par an entre {a1} et {a2}, contre {reference} % pour les communes comparables."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D03"
+    theme: "Démographie"
+    libelle: "Contributions du solde naturel et du solde migratoire"
+    definition: "Taux annuels dus au solde naturel (naissances moins décès) et au solde apparent des entrées-sorties"
+    unite: "% par an"
+    sources: ["S024", "S028"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "ABS"]
+    phrase_type: "L'évolution s'explique surtout par {composante dominante}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D04"
+    theme: "Démographie"
+    libelle: "Part des 75 ans ou plus"
+    definition: "Population de 75 ans ou plus / population totale"
+    unite: "%"
+    sources: ["S023", "S031"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "ABS", "PF"]
+    phrase_type: "{valeur} % des habitants ont 75 ans ou plus ({reference} % pour les communes comparables)."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D05"
+    theme: "Démographie"
+    libelle: "Indice de vieillissement"
+    definition: "Population de 65 ans ou plus / population de moins de 20 ans x 100"
+    unite: "indice"
+    sources: ["S023"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS"]
+    phrase_type: "On compte {valeur} personnes de 65 ans ou plus pour 100 jeunes de moins de 20 ans."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D06"
+    theme: "Démographie"
+    libelle: "Naissances domiciliées (moyenne sur 3 ans)"
+    definition: "Moyenne des naissances domiciliées des trois dernières années"
+    unite: "naissances"
+    sources: ["S028"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} naissances par an en moyenne sur {periode}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D07"
+    theme: "Démographie"
+    libelle: "Part des ménages d'une personne"
+    definition: "Ménages d'une personne / ensemble des ménages"
+    unite: "%"
+    sources: ["S023"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} % des ménages sont composés d'une seule personne."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "D08"
+    theme: "Démographie"
+    libelle: "Part des familles monoparentales"
+    definition: "Familles monoparentales / ensemble des familles"
+    unite: "%"
+    sources: ["S023"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS", "PF"]
+    phrase_type: "{valeur} % des familles sont monoparentales."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "R01"
+    theme: "Revenus et social"
+    libelle: "Revenu disponible médian par unité de consommation"
+    definition: "Médiane du revenu disponible par unité de consommation (Filosofi)"
+    unite: "euros par an"
+    sources: ["S033"]
+    maille_min: "Commune (secret sous les seuils de diffusion)"
+    agregation: "Non agrégeable (médiane)"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "ABS", "SUB", "PF", "RDV"]
+    phrase_type: "Le revenu médian est de {valeur} euros par an et par unité de consommation, {comparaison} les communes comparables."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "R02"
+    theme: "Revenus et social"
+    libelle: "Taux de pauvreté au seuil de 60 %"
+    definition: "Part des personnes dont le niveau de vie est inférieur à 60 % du niveau de vie médian national"
+    unite: "%"
+    sources: ["S033"]
+    maille_min: "Commune (secret sous les seuils de diffusion)"
+    agregation: "Non agrégeable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "ABS", "SUB", "PF"]
+    phrase_type: "{valeur} % des habitants vivent sous le seuil de pauvreté ; ce taux n'est pas diffusé pour les plus petites communes."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "R03"
+    theme: "Revenus et social"
+    libelle: "Revenu fiscal de référence moyen par foyer et part des foyers imposés"
+    definition: "Revenu fiscal de référence total / nombre de foyers fiscaux ; foyers imposés / foyers fiscaux"
+    unite: "euros ; %"
+    sources: ["S210"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "ABS"]
+    phrase_type: "Indicateur de repli lorsque Filosofi est secrétisé : revenu fiscal moyen de {valeur} euros par foyer."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "R04"
+    theme: "Revenus et social"
+    libelle: "Allocataires dont les prestations représentent au moins 50 % des ressources"
+    definition: "Allocataires CAF concernés / ensemble des allocataires"
+    unite: "%"
+    sources: ["S034", "S035"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS", "PF"]
+    phrase_type: "{valeur} % des allocataires dépendent pour moitié au moins des prestations sociales."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "R05"
+    theme: "Revenus et social"
+    libelle: "Foyers allocataires du RSA pour 100 ménages"
+    definition: "Foyers allocataires du RSA / ménages x 100"
+    unite: "pour 100 ménages"
+    sources: ["S034", "S023"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} foyers allocataires du RSA pour 100 ménages."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "E01"
+    theme: "Emploi et économie"
+    libelle: "Taux de chômage localisé"
+    definition: "Taux de chômage au sens du BIT de la zone d'emploi"
+    unite: "%"
+    sources: ["S048"]
+    maille_min: "Zone d'emploi"
+    agregation: "Non agrégeable (valeur de zone)"
+    comparaison: "Z"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "SUB"]
+    phrase_type: "Le taux de chômage de la zone d'emploi de {zone} est de {valeur} %."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "E02"
+    theme: "Emploi et économie"
+    libelle: "Demandeurs d'emploi inscrits en catégories A, B, C"
+    definition: "Effectif en fin de trimestre et évolution sur un an"
+    unite: "personnes ; %"
+    sources: ["S044"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["THE", "ABS", "PF"]
+    phrase_type: "{valeur} demandeurs d'emploi en catégories A, B, C ({evolution} % sur un an)."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "E03"
+    theme: "Emploi et économie"
+    libelle: "Indicateur de concentration d'emploi"
+    definition: "Emplois au lieu de travail / actifs occupés résidents x 100"
+    unite: "indice"
+    sources: ["S023"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["POR", "THE"]
+    phrase_type: "La commune offre {valeur} emplois pour 100 actifs occupés qui y résident."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "E04"
+    theme: "Emploi et économie"
+    libelle: "Établissements employeurs privés et effectifs salariés"
+    definition: "Établissements employeurs et salariés du secteur privé"
+    unite: "établissements ; salariés"
+    sources: ["S042"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["THE", "SUB", "PF"]
+    phrase_type: "{valeur} salariés du privé dans {etablissements} établissements ({evolution} % sur un an)."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "E05"
+    theme: "Emploi et économie"
+    libelle: "Créations d'entreprises"
+    definition: "Créations d'entreprises de l'année, dont micro-entrepreneurs"
+    unite: "créations"
+    sources: ["S049"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE"]
+    phrase_type: "{valeur} entreprises créées en {annee}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "E06"
+    theme: "Emploi et économie"
+    libelle: "Part des actifs travaillant hors de leur commune de résidence"
+    definition: "Actifs occupés travaillant dans une autre commune / actifs occupés"
+    unite: "%"
+    sources: ["S026"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE"]
+    phrase_type: "{valeur} % des actifs travaillent hors de la commune."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "L01"
+    theme: "Logement"
+    libelle: "Logements par catégorie"
+    definition: "Résidences principales, résidences secondaires et logements occasionnels, logements vacants"
+    unite: "logements ; %"
+    sources: ["S065"]
+    maille_min: "IRIS"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "ABS"]
+    phrase_type: "{rp} résidences principales, {rs} % de résidences secondaires, {vac} % de logements vacants."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "L02"
+    theme: "Logement"
+    libelle: "Taux de vacance de plus de deux ans dans le parc privé"
+    definition: "Logements privés vacants depuis plus de deux ans / logements du parc privé (LOVAC)"
+    unite: "%"
+    sources: ["S066"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "SUB", "PF", "RDV"]
+    phrase_type: "{valeur} % des logements privés sont vacants depuis plus de deux ans."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "L03"
+    theme: "Logement"
+    libelle: "Logements commencés (moyenne sur 3 ans)"
+    definition: "Moyenne annuelle des logements commencés en date réelle"
+    unite: "logements"
+    sources: ["S068"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["THE", "PF"]
+    phrase_type: "{valeur} logements commencés par an en moyenne sur {periode}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "L04"
+    theme: "Logement"
+    libelle: "Taux de logements sociaux au sens de la loi SRU"
+    definition: "Logements sociaux décomptés / résidences principales ; comparaison avec l'objectif légal si la commune est soumise"
+    unite: "%"
+    sources: ["S075", "S067"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "V-SEUIL (taux inférieur à l'objectif pour une commune soumise)"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "PF", "RDV"]
+    phrase_type: "Le taux de logements sociaux est de {valeur} % pour un objectif de {objectif} %."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "L05"
+    theme: "Logement"
+    libelle: "Prix médian des maisons anciennes"
+    definition: "Médiane des prix des ventes de maisons sur 3 ans (DVF)"
+    unite: "euros"
+    sources: ["S069"]
+    maille_min: "Commune"
+    agregation: "Non agrégeable (médiane)"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE"]
+    phrase_type: "Le prix médian d'une maison est de {valeur} euros ; non disponible en Alsace-Moselle et à Mayotte."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "L06"
+    theme: "Logement"
+    libelle: "Part des étiquettes F et G parmi les DPE de logements"
+    definition: "DPE F et G / DPE de logements valides"
+    unite: "%"
+    sources: ["S071"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "C"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} % des logements diagnostiqués sont classés F ou G ; les logements diagnostiqués ne représentent pas tout le parc."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "F01"
+    theme: "Foncier"
+    libelle: "Consommation d'espaces naturels, agricoles et forestiers depuis 2011"
+    definition: "Hectares consommés par an et en cumul depuis le 1er janvier 2011"
+    unite: "hectares"
+    sources: ["S077"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "RT", "CRTE", "PF", "RDV"]
+    phrase_type: "{valeur} hectares d'espaces naturels, agricoles et forestiers ont été consommés depuis 2011."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "F02"
+    theme: "Foncier"
+    libelle: "Trajectoire de sobriété foncière"
+    definition: "Consommation depuis le 1er janvier 2021 / consommation 2011-2020"
+    unite: "%"
+    sources: ["S077"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-SEUIL (au-delà de 50 %, objectif national à territorialiser)"
+    fiabilite_base: "A"
+    usages: ["THE", "RT", "CRTE", "PF"]
+    phrase_type: "Depuis 2021, la commune a consommé l'équivalent de {valeur} % de sa consommation de la décennie précédente."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "F03"
+    theme: "Foncier"
+    libelle: "Surfaces artificialisées (OCS GE)"
+    definition: "Surfaces artificialisées selon la nomenclature du décret du 27 novembre 2023"
+    unite: "hectares ; %"
+    sources: ["S078"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "RT"]
+    phrase_type: "{valeur} % de la surface communale est artificialisée."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "F04"
+    theme: "Foncier"
+    libelle: "Friches recensées"
+    definition: "Nombre et surface des friches de Cartofriches"
+    unite: "sites ; hectares"
+    sources: ["S079"]
+    maille_min: "Site"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "C"
+    usages: ["THE", "SUB", "PF"]
+    phrase_type: "{valeur} friches recensées ; le recensement dépend des contributions locales."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "F05"
+    theme: "Foncier"
+    libelle: "Document d'urbanisme opposable"
+    definition: "Type de document (PLUi, PLU, carte communale, RNU) et date d'approbation"
+    unite: "catégorie"
+    sources: ["S020"]
+    maille_min: "Commune"
+    agregation: "Non agrégeable (catégorie)"
+    comparaison: "—"
+    sens: "Neutre (contexte)"
+    vigilance: "V-SEUIL (document de plus de 15 ans ou RNU)"
+    fiabilite_base: "C"
+    usages: ["POR", "RT", "PF", "RDV"]
+    phrase_type: "La commune est couverte par {type}, approuvé en {annee}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "Q01"
+    theme: "Équipements et services"
+    libelle: "Équipements des gammes de proximité, intermédiaire et supérieure"
+    definition: "Nombre de types d'équipements présents par gamme (BPE)"
+    unite: "types d'équipements"
+    sources: ["S085"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "SUB"]
+    phrase_type: "{valeur} des {total} équipements de la gamme de proximité sont présents."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "Q02"
+    theme: "Équipements et services"
+    libelle: "Temps d'accès aux équipements de la gamme intermédiaire"
+    definition: "Temps médian d'accès en voiture aux équipements de la gamme"
+    unite: "minutes"
+    sources: ["S095"]
+    maille_min: "Commune"
+    agregation: "Moyenne pondérée (population)"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "SUB", "PF"]
+    phrase_type: "Il faut {valeur} minutes en voiture pour accéder aux équipements de la gamme intermédiaire."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "Q03"
+    theme: "Équipements et services"
+    libelle: "Temps d'accès à la France services la plus proche"
+    definition: "Temps en voiture du chef-lieu à la France services la plus proche"
+    unite: "minutes"
+    sources: ["S087", "S004"]
+    maille_min: "Commune"
+    agregation: "Moyenne pondérée (population)"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-SEUIL (plus de 30 minutes, objectif du programme)"
+    fiabilite_base: "B"
+    usages: ["THE", "PF"]
+    phrase_type: "La France services la plus proche est à {valeur} minutes."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "Q04"
+    theme: "Équipements et services"
+    libelle: "Places d'accueil du jeune enfant pour 100 enfants de moins de 3 ans"
+    definition: "Capacité théorique d'accueil (EAJE, assistants maternels, école) / enfants de moins de 3 ans x 100"
+    unite: "places pour 100 enfants"
+    sources: ["S094", "S023"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} places d'accueil pour 100 enfants de moins de 3 ans."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "S01"
+    theme: "Santé"
+    libelle: "Accessibilité potentielle localisée aux médecins généralistes"
+    definition: "Consultations accessibles par habitant et par an (APL, DREES)"
+    unite: "consultations par an et par habitant"
+    sources: ["S096"]
+    maille_min: "Commune"
+    agregation: "Moyenne pondérée (population)"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "V-SEUIL (moins de 2,5, seuil d'usage à vérifier)"
+    fiabilite_base: "B"
+    usages: ["POR", "THE", "ABS", "SUB", "PF", "RDV"]
+    phrase_type: "Chaque habitant a accès à {valeur} consultations de médecin généraliste par an."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "S02"
+    theme: "Santé"
+    libelle: "Part des médecins généralistes de 60 ans ou plus"
+    definition: "Médecins généralistes libéraux de 60 ans ou plus / médecins généralistes libéraux"
+    unite: "%"
+    sources: ["S097", "S098"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE", "PF"]
+    phrase_type: "{valeur} % des médecins généralistes ont 60 ans ou plus."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "ED1"
+    theme: "Éducation"
+    libelle: "Effectifs des écoles publiques et privées"
+    definition: "Élèves du premier degré et évolution sur 5 ans"
+    unite: "élèves ; %"
+    sources: ["S106"]
+    maille_min: "Établissement"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["THE", "ABS", "PF"]
+    phrase_type: "{valeur} élèves dans les écoles ({evolution} % en cinq ans)."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "ED2"
+    theme: "Éducation"
+    libelle: "Part des personnes sans diplôme"
+    definition: "Non-diplômés parmi les 15 ans ou plus non scolarisés"
+    unite: "%"
+    sources: ["S111"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} % des personnes non scolarisées de 15 ans ou plus n'ont aucun diplôme."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "SE1"
+    theme: "Sécurité"
+    libelle: "Atteintes aux biens et aux personnes pour 1 000 habitants"
+    definition: "Faits enregistrés par la police et la gendarmerie, par grandes catégories / population x 1 000"
+    unite: "pour 1 000 habitants"
+    sources: ["S112"]
+    maille_min: "Commune (diffusion soumise à seuils)"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-POS"
+    fiabilite_base: "B"
+    usages: ["THE"]
+    phrase_type: "{valeur} faits enregistrés pour 1 000 habitants ; non diffusé lorsque les effectifs sont trop faibles."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "EN1"
+    theme: "Environnement et risques"
+    libelle: "Arrêtés de catastrophe naturelle"
+    definition: "Nombre d'arrêtés de reconnaissance depuis 1982, par type de péril"
+    unite: "arrêtés"
+    sources: ["S116"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "RDV"]
+    phrase_type: "{valeur} arrêtés de catastrophe naturelle depuis 1982, surtout pour {peril}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "EN2"
+    theme: "Environnement et risques"
+    libelle: "Exposition aux risques majeurs"
+    definition: "Présence de plans de prévention, territoires à risque important d'inondation, exposition au retrait-gonflement des argiles, risques technologiques"
+    unite: "catégories"
+    sources: ["S117"]
+    maille_min: "Commune"
+    agregation: "Non agrégeable (catégorie)"
+    comparaison: "—"
+    sens: "Hausse défavorable"
+    vigilance: "V-SEUIL (déclenche les obligations PCS et DICRIM)"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "PF", "RDV"]
+    phrase_type: "La commune est exposée à {risques}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "EN3"
+    theme: "Environnement et risques"
+    libelle: "Évolution du climat à l'horizon de la trajectoire de référence"
+    definition: "Jours très chauds et précipitations selon la trajectoire de réchauffement de référence pour l'adaptation (TRACC)"
+    unite: "jours par an"
+    sources: ["S119"]
+    maille_min: "Point de grille (8 km)"
+    agregation: "Non agrégeable (modélisation)"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE", "CRTE"]
+    phrase_type: "Dans la trajectoire de référence, le nombre de jours très chauds passerait de {valeur_actuelle} à {valeur_future} ; non disponible pour les DROM."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "EN4"
+    theme: "Environnement et risques"
+    libelle: "Part de la surface en espaces naturels protégés ou inventoriés"
+    definition: "Surface en Natura 2000, ZNIEFF et protections fortes / surface communale"
+    unite: "%"
+    sources: ["S126"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "CRTE"]
+    phrase_type: "{valeur} % de la surface est couverte par un espace naturel protégé ou inventorié."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "NR1"
+    theme: "Énergie"
+    libelle: "Consommation d'électricité et de gaz par secteur"
+    definition: "Consommations annuelles résidentielles, tertiaires, industrielles et agricoles"
+    unite: "MWh"
+    sources: ["S133"]
+    maille_min: "Commune (secret sous seuil)"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "V-EVO"
+    fiabilite_base: "A"
+    usages: ["THE", "CRTE"]
+    phrase_type: "{valeur} MWh d'électricité et de gaz consommés en {annee}, dont {part_res} % par le résidentiel."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "NR2"
+    theme: "Énergie"
+    libelle: "Puissance d'électricité renouvelable installée"
+    definition: "Puissance raccordée par filière (photovoltaïque, éolien, hydraulique, bioénergies)"
+    unite: "MW"
+    sources: ["S135"]
+    maille_min: "Commune"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "CRTE"]
+    phrase_type: "{valeur} MW de production renouvelable raccordée, surtout {filiere}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "M01"
+    theme: "Mobilités"
+    libelle: "Part des actifs allant travailler en voiture"
+    definition: "Actifs occupés utilisant principalement une voiture / actifs occupés"
+    unite: "%"
+    sources: ["S026"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse défavorable"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE", "CRTE"]
+    phrase_type: "{valeur} % des actifs se rendent au travail en voiture."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "M02"
+    theme: "Mobilités"
+    libelle: "Part des ménages sans voiture"
+    definition: "Ménages sans voiture / ménages"
+    unite: "%"
+    sources: ["S023"]
+    maille_min: "IRIS"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "B"
+    usages: ["THE", "ABS"]
+    phrase_type: "{valeur} % des ménages n'ont pas de voiture."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "N01"
+    theme: "Numérique"
+    libelle: "Part des locaux raccordables à la fibre"
+    definition: "Locaux raccordables / locaux à desservir"
+    unite: "%"
+    sources: ["S148"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Hausse favorable"
+    vigilance: "V-POS"
+    fiabilite_base: "A"
+    usages: ["THE", "SUB", "PF"]
+    phrase_type: "{valeur} % des locaux sont raccordables à la fibre."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "FI1"
+    theme: "Finances locales"
+    libelle: "Dépenses réelles de fonctionnement par habitant"
+    definition: "Dépenses réelles de fonctionnement du budget principal / population DGF"
+    unite: "euros par habitant"
+    sources: ["S151", "S150"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "S"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "PF", "RDV"]
+    phrase_type: "{valeur} euros de dépenses de fonctionnement par habitant, pour {reference} dans la strate."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "FI2"
+    theme: "Finances locales"
+    libelle: "Taux d'épargne brute"
+    definition: "Épargne brute / recettes réelles de fonctionnement"
+    unite: "%"
+    sources: ["S151", "S150"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "S"
+    sens: "Hausse favorable"
+    vigilance: "V-SEUIL (seuil d'alerte d'usage à valider avec la DGFiP)"
+    fiabilite_base: "A"
+    usages: ["THE", "PF", "RDV"]
+    phrase_type: "L'épargne brute représente {valeur} % des recettes de fonctionnement."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "FI3"
+    theme: "Finances locales"
+    libelle: "Capacité de désendettement"
+    definition: "Encours de dette / épargne brute"
+    unite: "années"
+    sources: ["S151", "S150"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "S"
+    sens: "Hausse défavorable"
+    vigilance: "V-SEUIL (seuil d'alerte d'usage à valider avec la DGFiP)"
+    fiabilite_base: "A"
+    usages: ["THE", "PF", "RDV"]
+    phrase_type: "Il faudrait {valeur} années d'épargne brute pour rembourser la dette."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "FI4"
+    theme: "Finances locales"
+    libelle: "Potentiel financier par habitant"
+    definition: "Potentiel financier / population DGF"
+    unite: "euros par habitant"
+    sources: ["S153"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "S"
+    sens: "Hausse favorable"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["THE", "SUB", "PF"]
+    phrase_type: "Le potentiel financier est de {valeur} euros par habitant, pour {reference} dans la strate."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "FI5"
+    theme: "Finances locales"
+    libelle: "Subventions d'investissement de l'État reçues"
+    definition: "Montants DETR, DSIL, DPV et DSID attribués depuis 2018 et nombre de projets"
+    unite: "euros ; projets"
+    sources: ["S209"]
+    maille_min: "Collectivité bénéficiaire"
+    agregation: "Somme"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["SUB", "PF", "RDV"]
+    phrase_type: "{valeur} euros de subventions d'investissement de l'État reçus depuis 2018 pour {projets} projets."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "C01"
+    theme: "Contexte territorial"
+    libelle: "Typologie du territoire"
+    definition: "Niveau de la grille communale de densité, aire d'attraction des villes, appartenance à un programme (PVD, ACV, Villages d'avenir, FRR, QPV)"
+    unite: "catégories"
+    sources: ["S015", "S017", "S018"]
+    maille_min: "Commune"
+    agregation: "Non agrégeable (catégorie)"
+    comparaison: "—"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["POR", "PF", "RDV"]
+    phrase_type: "{territoire} est une commune {densite} de l'aire d'attraction de {aav}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null
+  - id: "C02"
+    theme: "Contexte territorial"
+    libelle: "Obligations applicables et échéances"
+    definition: "Obligations dont les conditions sont réunies (seuils, zonages, documents), avec base légale et prochaine échéance"
+    unite: "liste"
+    sources: ["S024", "S016", "S017", "S020", "S117"]
+    maille_min: "Commune ; EPCI"
+    agregation: "Non agrégeable (liste)"
+    comparaison: "—"
+    sens: "Neutre (contexte)"
+    vigilance: "V-SEUIL (échéance à moins de 6 mois)"
+    fiabilite_base: "B"
+    usages: ["POR", "PF", "RDV"]
+    phrase_type: "{n} obligations s'appliquent à {territoire} ; la prochaine échéance est {obligation} le {date}."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null

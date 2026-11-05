@@ -1,0 +1,9 @@
+# Fins de ligne « \n » dans le dépôt et sur disque, y compris sous Windows :
+# mêmes octets, donc mêmes empreintes, sur tous les systèmes (H1).
+* text=auto eol=lf
+*.xlsx binary
+*.png binary
+*.tgz binary
+*.zip binary
+*.woff2 binary
+*.duckdb binary

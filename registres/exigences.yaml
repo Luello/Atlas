@@ -1,0 +1,78 @@
+# Exigences non fonctionnelles ENF
+registre: exigences
+genere_depuis: catalogue de conception, 4 novembre 2026
+elements:
+- id: ENF01
+  domaine: Performance
+  exigence: 'Indicateurs web essentiels au niveau « bon » sur mobile : LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1 ; budget de poids
+    par fiche fixé après le prototype'
+  mesure: Mesures de terrain et de laboratoire ; prototype
+  controle: Budget de performance vérifié à chaque modification dans l'intégration continue
+  portes: C D
+- id: ENF02
+  domaine: Disponibilité
+  exigence: 'Fiches publiques : 99,9 % ; espace agent : 99,5 % en heures ouvrées'
+  mesure: Supervision externe
+  controle: Sonde de disponibilité avec alerte
+  portes: E
+- id: ENF03
+  domaine: Fraîcheur
+  exigence: Toute nouvelle livraison d'un producteur intégrée sous 10 jours ouvrés ; date de mise à jour affichée sur chaque
+    indicateur
+  mesure: Journal des livraisons
+  controle: Alerte quand une livraison repérée n'est pas publiée après 10 jours ouvrés
+  portes: D
+- id: ENF04
+  domaine: Exactitude
+  exigence: Aucun écart avec les valeurs publiées par les producteurs sur un échantillon de contrôle ; non-régression à chaque
+    livraison
+  mesure: Tests automatiques
+  controle: Comparaison automatique aux valeurs des producteurs à chaque livraison
+  portes: C D E
+- id: ENF05
+  domaine: Accessibilité
+  exigence: Conformité totale visée au RGAA 4.1 (RGAA 5 dès sa publication) ; audit externe avant ouverture ; déclaration
+    d'accessibilité ; tableau et description pour chaque graphique
+  mesure: Audit
+  controle: Contrôle automatique à chaque modification ; contrôle manuel des parcours à la porte D
+  portes: C D E
+- id: ENF06
+  domaine: Écoconception
+  exigence: Déclaration selon le RGESN ; aucun traceur tiers ; ressources mises en cache
+  mesure: Déclaration publiée
+  controle: Budget de poids ; test d'absence de requête vers un domaine tiers
+  portes: C D
+- id: ENF07
+  domaine: Compatibilité
+  exigence: Deux dernières versions des navigateurs courants et navigateurs des postes administratifs ; mobile ; impression
+    A4 lisible
+  mesure: Tests
+  controle: Tests de bout en bout sur plusieurs navigateurs
+  portes: D
+- id: ENF08
+  domaine: Sécurité
+  exigence: Homologation de sécurité avant ouverture, fondée sur une analyse de risques EBIOS Risk Manager ; journalisation
+    ; séparation stricte entre partie publique statique et espace agent
+  mesure: Dossier d'homologation
+  controle: Analyse des dépendances ; tests d'autorisation par rôle ; contrôle des en-têtes de sécurité
+  portes: C D E
+- id: ENF09
+  domaine: Continuité
+  exigence: 'Espace agent : perte de données maximale 24 h, remise en service en 4 h ; fiches publiques reconstructibles à
+    tout moment depuis les livraisons'
+  mesure: Exercice de restauration
+  controle: Reconstruction complète des fiches à chaque cycle ; restauration de l'espace agent testée chaque trimestre
+  portes: E
+- id: ENF10
+  domaine: Données personnelles
+  exigence: Minimisation (identité ProConnect, annotations) ; mesure d'audience exemptée de consentement ; registre des traitements
+    ; analyse d'impact avant toute collecte de délibérations nominatives
+  mesure: Registre et analyse d'impact
+  controle: Test d'absence de cookie de traçage ; revue des champs collectés à la porte C
+  portes: C E
+- id: ENF11
+  domaine: Réversibilité
+  exigence: Formats ouverts ; API documentée (OpenAPI) ; export complet des données et du code
+  mesure: Revue
+  controle: Export complet généré et vérifié à chaque version
+  portes: E

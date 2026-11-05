@@ -1,0 +1,255 @@
+# Règles de gestion RG
+registre: regles
+genere_depuis: catalogue de conception, 4 novembre 2026
+elements:
+- id: RG01
+  domaine: Géographie
+  regle: Un millésime géographique cible par an (code officiel géographique au 1er janvier) ; toute valeur y est rattachée
+    ; la géographie d'origine est conservée
+  exemple: Une série 2015-2024 est exprimée dans les communes de 2026
+  source: Spécifications, § 4
+- id: RG02
+  domaine: Géographie
+  regle: 'Fusion : effectifs additionnés, ratios recalculés ; médianes non reconstituées, d''où une rupture de série'
+  exemple: 'Revenu médian d''une commune nouvelle : pas de série avant la fusion'
+  source: Spécifications, § 4
+- id: RG03
+  domaine: Géographie
+  regle: 'Scission : répartition au prorata de la population quand l''INSEE la fournit ; sinon rupture'
+  exemple: ''
+  source: Spécifications, § 4
+- id: RG04
+  domaine: Géographie
+  regle: 'Identifiants toujours stockés et exportés en texte : commune sur 5 caractères, IRIS sur 9, SIREN sur 9, SIRET sur
+    14'
+  exemple: Codes 2A et 2B de la Corse ; zéros initiaux des départements 01 à 09
+  source: Onglet principal, § 4.2
+- id: RG05
+  domaine: Géographie
+  regle: Paris, Lyon et Marseille ont une fiche de commune ; leurs arrondissements municipaux sont traités comme un niveau
+    infra-communal
+  exemple: « Lyon 3e » ouvre la fiche de Lyon, arrondissement mis en évidence
+  source: Code officiel géographique
+- id: RG06
+  domaine: Géographie
+  regle: 'Anciennes communes et communes déléguées : recherchables, sans fiche propre en V1 ; renvoi vers la commune nouvelle
+    avec un bandeau'
+  exemple: ''
+  source: À valider
+- id: RG07
+  domaine: Géographie
+  regle: Appartenances (EPCI, département, région, zone d'emploi, grille de densité) lues dans le millésime cible ; une commune
+    peut n'appartenir à aucun EPCI (îles mono-communales dispensées par la loi)
+  exemple: Pas de comparaison à l'EPCI pour ces communes
+  source: Code général des collectivités territoriales
+- id: RG08
+  domaine: Population
+  regle: Pour les seuils réglementaires, population totale en vigueur, sauf si le texte en dispose autrement ; chaque obligation
+    déclare le concept de population et le millésime qu'elle exige
+  exemple: Le décret annuel d'authentification prévoit que, sauf disposition contraire, le chiffre de la population totale
+    s'applique aux lois et règlements
+  source: Décret annuel, art. 3
+- id: RG09
+  domaine: Population
+  regle: Dans les fiches et les ratios, population municipale, sans doubles comptes, toujours nommée
+  exemple: La fiche affiche « population municipale 2023 » ; la justification d'une obligation cite « population totale »
+  source: Définitions de l'INSEE
+- id: RG10
+  domaine: Calcul
+  regle: Effectifs additionnés ; taux recalculés à partir du numérateur et du dénominateur ; moyennes pondérées par leur poids
+    ; médianes, indices et catégories jamais agrégés
+  exemple: 'Revenu médian d''un EPCI : valeur diffusée par l''INSEE, jamais une moyenne des médianes'
+  source: Onglet principal, § 4.2
+- id: RG11
+  domaine: Calcul
+  regle: Calculs en pleine précision ; arrondi à l'affichage seulement ; une règle d'arrondi par unité
+  exemple: Un total affiché n'est jamais la somme de valeurs arrondies
+  source: À fixer par unité
+- id: RG12
+  domaine: Calcul
+  regle: 'Évolution sur la période de référence propre à chaque indicateur : en points pour un taux, en taux annuel moyen
+    pour un effectif'
+  exemple: « +0,8 point en 5 ans » ; « +0,4 % par an »
+  source: Registre des indicateurs
+- id: RG13
+  domaine: Affichage
+  regle: 'Écriture française des nombres : espace insécable entre les milliers, virgule décimale, espace insécable avant %'
+  exemple: « 12 345 » ; « 12,5 % »
+  source: Usage typographique
+- id: RG14
+  domaine: Secret
+  regle: Les règles de diffusion de chaque producteur sont inscrites dans son contrat de données et appliquées telles quelles
+  exemple: 'Filosofi : rien sous 50 ménages et 100 personnes ; taux de pauvreté seulement au-delà de 1 000 ménages ou 2 000
+    personnes, avec des effectifs minimaux'
+  source: INSEE, politique de confidentialité de Filosofi
+- id: RG15
+  domaine: Secret
+  regle: Aucun agrégat calculé par le service ne doit permettre de retrouver une valeur masquée par soustraction ; un agrégat
+    recalculé exige que toutes ses composantes soient diffusables
+  exemple: 'EPCI connu et une commune secrétisée : sa valeur se déduirait de l''EPCI moins les autres communes. On utilise
+    alors la valeur EPCI du producteur, sans recalcul'
+  source: INSEE ; DGFiP (règle des 11 unités et de la dominance à 85 %)
+- id: RG16
+  domaine: Secret
+  regle: 'Seuils propres au service : non-diffusion si le dénominateur est inférieur à 20 ; déclassement de fiabilité s''il
+    est inférieur à 100'
+  exemple: ''
+  source: Spécifications, § 3
+- id: RG17
+  domaine: États
+  regle: 'Sept états de donnée : valeur, zéro vrai, secret statistique, non diffusé à cette maille, hors couverture, pas encore
+    disponible, sans objet'
+  exemple: Jamais de case vide ni de zéro à la place d'un secret
+  source: § 5.3
+- id: RG18
+  domaine: Comparaison
+  regle: Groupe standard G (grille de densité, tranche de population, région) ; élargissement national sous 30 membres ; strate
+    pour les finances, zone d'emploi pour le chômage
+  exemple: ''
+  source: Spécifications, § 3
+- id: RG19
+  domaine: Comparaison
+  regle: 'Vocabulaire fixe : « proche » (moitié centrale), « plus élevée », « plus faible »'
+  exemple: ''
+  source: Spécifications, § 3
+- id: RG20
+  domaine: Comparaison
+  regle: Aucun classement public de communes ; aucune liste triée par valeur dans la partie publique
+  exemple: Tableau des communes d'un EPCI par ordre alphabétique
+  source: Spécifications, § 3
+- id: RG21
+  domaine: Vigilance
+  regle: Règles V-POS, V-EVO, V-SEUIL ; trois points d'attention et trois points forts au plus ; ordre déterministe
+  exemple: ''
+  source: Spécifications, § 3 ; § 5.2
+- id: RG22
+  domaine: Fiabilité
+  regle: Niveaux A, B, C et déclassements ; affichage en trois mots
+  exemple: ''
+  source: Spécifications, § 3
+- id: RG23
+  domaine: Temps
+  regle: Millésime affiché sur chaque valeur ; date de mise à jour sur chaque fiche ; un ratio qui mêle deux millésimes le
+    signale
+  exemple: Logements de 2022 rapportés à la population de 2021
+  source: À valider
+- id: RG24
+  domaine: Temps
+  regle: Une série exige deux points comparables ; une rupture interrompt la courbe et masque l'évolution résumée
+  exemple: ''
+  source: Spécifications, § 4
+- id: RG25
+  domaine: Obligations
+  regle: Une obligation n'est publiée que si sa base légale et son seuil ont été vérifiés, avec une date de vérification
+  exemple: 11 obligations sur 43 publiables à ce jour
+  source: Méthode, PR03
+- id: RG26
+  domaine: Obligations
+  regle: 'Trois résultats : s''applique, ne s''applique pas, à vérifier localement'
+  exemple: 'Compétence inconnue : « à vérifier localement »'
+  source: § 5.5
+- id: RG27
+  domaine: Obligations
+  regle: Échéances calculées à partir de la périodicité et d'un événement déclencheur ; « date à confirmer » si l'événement
+    est inconnu ; jamais « en retard »
+  exemple: 'Analyse des besoins sociaux : année civile suivant les élections municipales'
+  source: § 5.5
+- id: RG28
+  domaine: Obligations
+  regle: Mention « information indicative, seul le texte officiel fait foi » et lien vers Légifrance
+  exemple: ''
+  source: Prudence juridique
+- id: RG29
+  domaine: Documents
+  regle: Un document généré fige les livraisons utilisées et peut être reproduit à l'identique
+  exemple: ''
+  source: Spécifications, § 4
+- id: RG30
+  domaine: Documents
+  regle: Textes produits par gabarits, jamais par un modèle de langage ; formats ODT, DOCX et PDF balisé
+  exemple: ''
+  source: Onglet principal, § 9
+- id: RG31
+  domaine: Droits
+  regle: La fiche publique ne collecte aucune donnée personnelle, et rien n'y est mémorisé côté visiteur
+  exemple: ''
+  source: Minimisation
+- id: RG32
+  domaine: Droits
+  regle: Identité fournie par ProConnect (dont le SIRET) ; organisation déduite du SIRET ; rôles lecteur, contributeur, gestionnaire
+    ; premier gestionnaire validé par l'équipe
+  exemple: ''
+  source: Spécifications, § 4
+- id: RG33
+  domaine: Droits
+  regle: Un portefeuille est proposé d'office selon le type d'organisation
+  exemple: § 5.7
+  source: À valider (H12)
+- id: RG34
+  domaine: Droits
+  regle: En V1, un portefeuille est privé ou partagé dans l'organisation ; le partage entre organisations vient en V2
+  exemple: ''
+  source: Spécifications, § 2
+- id: RG35
+  domaine: Droits
+  regle: Tri par valeur et rang réservés à l'espace agent
+  exemple: ''
+  source: Spécifications, § 3
+- id: RG36
+  domaine: Réutilisation
+  regle: CSV conforme à la RFC 4180 avec son schéma ; exports tableur en conventions françaises ; GeoPackage pour les contours
+  exemple: ''
+  source: § 5.9
+- id: RG37
+  domaine: Réutilisation
+  regle: Toute valeur affichée, copiée ou téléchargée porte sa source et la date de sa dernière mise à jour, sans altération
+    de son sens
+  exemple: Bouton « copier avec la source »
+  source: Code des relations entre le public et l'administration, art. L322-1 ; Licence Ouverte 2.0
+- id: RG38
+  domaine: Mesure
+  regle: Mesure d'audience configurée pour être exemptée de consentement ; aucun traceur tiers
+  exemple: ''
+  source: CNIL, conditions d'exemption
+- id: RG39
+  domaine: Retours
+  regle: 'Signalement et avis : message seul, courriel facultatif pour la réponse'
+  exemple: ''
+  source: Minimisation
+- id: RG40
+  domaine: Sécurité
+  regle: Journalisation des accès à l'espace agent et à l'administration ; conservation de six mois à un an
+  exemple: ''
+  source: Recommandation de la CNIL sur la journalisation (2021), à confirmer
+- id: RG41
+  domaine: Fiabilité
+  regle: 'Données du recensement : fiabilité A si l''effectif concerné atteint 500, B de 200 à 499, C sous 200 ; pas de comparaison
+    entre petits territoires sur ces effectifs ; données de l''exploitation complémentaire non affichées pour les territoires
+    de moins de 2 000 habitants (état « non diffusé à cette maille », lien vers l''intercommunalité)'
+  exemple: 'Part des familles monoparentales d''une commune de 600 habitants : non affichée, renvoi vers la CC'
+  source: Conseils d'utilisation des bases de tableaux détaillés du recensement (INSEE)
+- id: RG42
+  domaine: Secret
+  regle: 'Revenus (Filosofi) : le secret de l''INSEE est repris tel quel, jamais recalculé ni contourné ; rien sous 100 personnes
+    ; taux de pauvreté seulement avec au moins 11 ménages pauvres et 11 non pauvres ; arrondis de l''INSEE conservés'
+  exemple: 'Taux de pauvreté blanchi : état « secret statistique », valeur de l''intercommunalité proposée'
+  source: Filosofi 2023, règles de confidentialité (INSEE)
+- id: RG43
+  domaine: Calcul
+  regle: 'Densité : population municipale divisée par la superficie officielle publiée, une seule superficie de référence
+    par millésime ; jamais une surface calculée à l''écran ni sur des contours simplifiés'
+  exemple: 'Dijon : 4 005 hab./km² avec la superficie officielle (40,4 km²), 3 884 si l''on mesure les contours IGN'
+  source: Banatic et INSEE ; écart mesuré sur la chaîne de démonstration
+- id: RG44
+  domaine: Affichage
+  regle: 'Cartes : classes fixées par indicateur dans le catalogue, communes à toutes ses cartes ; bornes rondes, borne inférieure
+    incluse ; effectif de chaque classe dans la légende ; secret en hachures, absence en gris uni ; territoire étudié en terre
+    cuite avec liseré blanc'
+  exemple: « 100 et plus » contient Montbard (100,04 hab./km²)
+  source: Onglet « UX, UI et direction artistique », règles cartographiques
+- id: RG45
+  domaine: Comparaison
+  regle: Repère de position masqué quand le groupe compte moins de 30 valeurs diffusables ; la raison est affichée et le groupe
+    élargi selon RG18
+  exemple: ''
+  source: Système de design Atlas, composant RepereDePosition

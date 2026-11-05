@@ -1,0 +1,99 @@
+<script>
+	import BadgeFiabilite from './BadgeFiabilite.svelte';
+	import RepereDePosition from './RepereDePosition.svelte';
+
+	let { bloc } = $props();
+	const AVEC_VALEUR = ['valeur', 'zero'];
+	const TITRES_ETAT = {
+		secret: 'Secret statistique',
+		non_diffuse_maille: 'Non diffusé à cette échelle',
+		hors_couverture: 'Hors du champ de la source',
+		pas_encore_disponible: 'Pas encore disponible',
+		sans_objet: 'Sans objet'
+	};
+	const aValeur = $derived(AVEC_VALEUR.includes(bloc.etat));
+</script>
+
+<article class="at-indic" class:at-indic--secret={!aValeur} id={bloc.id} aria-labelledby="titre-{bloc.id}">
+	<div class="at-indic__tete">
+		<h3 class="at-indic__titre" id="titre-{bloc.id}">{bloc.libelle}</h3>
+		{#if aValeur}<BadgeFiabilite niveau={bloc.fiabilite} mot={bloc.fiabilite_mot} />{/if}
+	</div>
+
+	{#if aValeur}
+		<p class="at-indic__valeur num">
+			{bloc.valeur_texte}<span class="at-indic__unite">{bloc.unite}</span>
+		</p>
+		<p class="at-indic__phrase">{bloc.phrase ?? bloc.phrase_etat}</p>
+		{#if bloc.comparaison}
+			<RepereDePosition valeur={bloc.valeur} comparaison={bloc.comparaison} />
+		{:else if bloc.comparaison_masquee}
+			<p class="legende">{bloc.comparaison_masquee}</p>
+		{/if}
+		{#if bloc.references.length}
+			<dl class="references">
+				{#each bloc.references as r (r.niveau)}
+					<div><dt>{r.nom}</dt><dd class="num">{r.valeur_texte ?? '—'}</dd></div>
+				{/each}
+			</dl>
+		{/if}
+		{#if bloc.raisons.length}
+			<ul class="notes legende">
+				{#each bloc.raisons as raison, i (i)}<li>{raison}</li>{/each}
+			</ul>
+		{/if}
+	{:else}
+		<p class="at-indic__valeur">{TITRES_ETAT[bloc.etat] ?? bloc.etat}</p>
+		{#if bloc.phrase_etat && bloc.etat !== 'pas_encore_disponible'}
+			<p class={bloc.etat === 'secret' ? 'at-secret' : 'at-indic__phrase'}>{bloc.phrase_etat}</p>
+		{/if}
+		{#if bloc.raisons.length}
+			<details class="legende">
+				<summary>Pourquoi ?</summary>
+				<ul class="notes">
+					{#each bloc.raisons as raison, i (i)}<li>{raison}</li>{/each}
+				</ul>
+			</details>
+		{/if}
+	{/if}
+
+	<p class="at-indic__pied">
+		<span>Source : {bloc.source.producteur}</span>
+		{#if bloc.periode}<span class="num">{bloc.periode}</span>{/if}
+	</p>
+</article>
+
+<style>
+	.at-indic p {
+		margin: 0;
+	}
+	.references {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 14px;
+		margin: 0;
+		font-size: 13px;
+		color: var(--encre-2);
+	}
+	.references div {
+		display: flex;
+		gap: 4px;
+	}
+	.references dt::after {
+		content: ' :';
+	}
+	.references dd {
+		margin: 0;
+		color: var(--encre);
+		font-weight: 600;
+	}
+	.notes {
+		margin: 4px 0 0;
+		padding-left: 18px;
+	}
+	details summary {
+		cursor: pointer;
+		color: var(--action);
+		min-height: 24px;
+	}
+</style>

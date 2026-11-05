@@ -1,0 +1,155 @@
+# Territoires : prototype du cycle 0 (Côte-d'Or)
+
+Chaîne de calcul reproductible et fiches statiques pour les 698 communes et les 19 intercommunalités de la
+Côte-d'Or. Le prototype sert à tester quatre hypothèses avant de construire le service (cycle 1) :
+
+| Hypothèse | Critère | Comment la mesurer |
+|---|---|---|
+| H1 La chaîne est reproductible | Mêmes empreintes de résultats ; aucune étape manuelle ; durée documentée | `python taches.py h1` |
+| H2 Les fiches statiques sont légères et rapides | LCP ≤ 2,5 s ; INP ≤ 200 ms ; CLS ≤ 0,1 sur mobile ; poids et temps de génération relevés | `python taches.py site` puis `python taches.py mesurer` |
+| H3 La géographie versionnée tient | Série de population recalculée dans le millésime 2026, communes nouvelles comprises : totaux identiques aux populations publiées par l'INSEE | `donnees/sorties/controles.yaml` |
+| H4 Les comparaisons et les points d'attention sont pertinents | Au moins 95 % des communes ont un groupe de 30 membres ; taux d'acceptation des points relevé par un expert de la Côte-d'Or sur 20 communes | `donnees/sorties/controles.yaml`, puis relecture écrite par l'expert |
+
+Ce n'est pas le service : pas de compte, pas d'espace agent, pas de carte interactive, une seule région.
+
+## Prérequis
+
+- Python 3.11 ou plus récent ; Node 22.17 ou plus récent (pour le site).
+- Un accès Internet à `api.insee.fr`, `www.insee.fr`, `www.data.gouv.fr`, `static.data.gouv.fr`,
+  `data.ofgl.fr` et `registry.npmjs.org`. L'API Melodi de l'INSEE est gratuite, sans compte ni clé
+  (30 requêtes par minute).
+- Environ 2 Go d'espace disque pour les fichiers bruts.
+
+## Démarrage
+
+```bash
+python taches.py installer   # pip install -e ".[dev]" et npm ci dans site/
+python taches.py tout        # télécharge les 12 sources, calcule et publie les fiches JSON
+python taches.py verifier    # À LIRE : contrats confrontés aux fichiers réels (voir ci-dessous)
+python taches.py site        # fiches HTML dans site/build, plus le poids mesuré dans site/mesure.json
+python taches.py relecture   # classeur de relecture experte des points signalés (H4), sur données réelles
+```
+
+`taches.py` fonctionne à l'identique sous Windows, macOS et Linux ; plusieurs tâches s'enchaînent
+(`python taches.py tout verifier`) et `python taches.py --liste` les présente toutes. Sous Linux et macOS,
+`make <tâche>` fait la même chose.
+
+**Sous Windows.** Activer un environnement Python 3.11 ou plus récent (par exemple
+`conda create -n territoires python=3.12` puis `conda activate territoires`) et installer Node.js 22.17 ou plus
+récent. Les fichiers produits sont en UTF-8 avec des fins de ligne « \n » sur tous les systèmes : les empreintes
+(H1) sont donc comparables d'un poste à l'autre. Si le dépôt est versionné avec git, `.gitattributes` empêche la
+conversion des fins de ligne.
+
+Ouvrir les fiches : `cd site` puis `npm run preview`, ou servir `site/build` avec n'importe quel serveur statique
+(les pages sont des dossiers avec `index.html`).
+La commande `python -m proto --help` liste les étapes.
+
+## Première exécution : vérifier les contrats
+
+Les codes des producteurs (dimensions et modalités de Melodi, noms de colonnes des fichiers de data.gouv.fr et de
+l'OFGL) n'ont pas pu être confirmés depuis l'environnement où le prototype a été écrit. Chaque code non confirmé
+porte `a_verifier: true` dans `contrats/sources.yaml`. **Aucune valeur n'est devinée** : tant qu'une mesure n'est pas
+vérifiée, l'indicateur est publié à l'état « pas encore disponible », avec sa raison.
+
+1. Lancer `python taches.py tout`, puis `python taches.py verifier`. Chaque ligne donne `ok`, `ambigu` ou `absent`, avec les valeurs
+   réellement présentes dans le fichier (dimensions, modalités, colonnes).
+2. Corriger le contrat d'après ces valeurs. Exemple : si `AGE=Y_GE75` est absente et que la liste propose `Y75T999`,
+   remplacer la modalité. Le détail complet est dans `donnees/verification.yaml`.
+3. Si un jeu Melodi est introuvable (le cas de Filosofi, `DS_FILOSOFI_CC` est une hypothèse), le chercher :
+   `python -m proto sources --chercher FILOSOFI`, puis reporter l'identifiant dans `acquisition.jeu`.
+4. Relancer `python taches.py hors-ligne` (sans retélécharger). Quand toutes les lignes sont `ok`, retirer `a_verifier: true`
+   et mettre à jour `verifie_le`.
+5. Lancer `python taches.py h1` : deux exécutions verrouillées et la comparaison de leurs manifestes.
+
+Les erreurs de téléchargement sont dans `donnees/rapport_acquisition.yaml`. Une source en erreur n'arrête pas
+la chaîne : ses indicateurs restent « pas encore disponibles ».
+
+## Organisation du dépôt
+
+```
+contrats/sources.yaml        contrat de chaque source : mode d'acquisition, mesures, colonnes, secret, licence
+contrats/sources.lock.yaml   verrou : URL et empreinte sha256 de chaque fichier téléchargé (généré, versionné)
+registres/                   registres de conception (fonctions, règles, décisions, hypothèses, modules)
+registres/indicateurs_prototype.yaml   les 17 indicateurs du prototype et leur calcul
+proto/                       la chaîne : acquisition, chargement, vérification, calcul, comparaison,
+                             points signalés, contrôles H3 et H4, publication, empreintes (H1)
+tests/                       tests sur sources SYNTHÉTIQUES (forme réelle, valeurs tirées au hasard)
+orchestration/               actifs Dagster, facultatif (ADR-03)
+site/                        SvelteKit 3 et adapter-static : une page HTML par fiche (ADR-06)
+scripts/                     cohérence des registres
+taches.py                    tâches (installer, tout, verifier, tests, h1, site, mesurer, relecture…), tous systèmes
+CLAUDE.md                    consignes pour Claude Code : contexte, règles à respecter, première exécution
+donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non versionné)
+```
+
+## Sources
+
+| Id | Source | Producteur | Mode |
+|---|---|---|---|
+| S001 | Référentiel géographique (COG 2026, EPCI, populations de référence 2023) | INSEE, DGCL ; paquet Etalab | npm, intégrité vérifiée |
+| S015 | Grille communale de densité à 7 niveaux, 2026 | INSEE | fichier |
+| S023 | Recensement 2023, population | INSEE | Melodi `DS_RP_POPULATION_PRINC` |
+| S024 | Populations de référence (séries) | INSEE | Melodi `DS_POPULATIONS_REFERENCE` |
+| S033 | Revenus localisés (Filosofi) | INSEE | Melodi, identifiant à confirmer |
+| S065 | Recensement 2023, logement | INSEE | Melodi `DS_RP_LOGEMENT_PRINC` |
+| S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | data.gouv.fr |
+| S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | data.gouv.fr |
+| S085 | Base permanente des équipements | INSEE | Melodi `DS_BPE` |
+| S096 | Accessibilité potentielle localisée aux médecins généralistes | DREES | data.gouv.fr |
+| S151 | Comptes des communes (agrégats) | OFGL | data.ofgl.fr |
+| S209 | Subventions DETR, DSIL, DPV, DSID | DGCL | data.gouv.fr |
+
+## Règles appliquées
+
+- **Sept états** d'une donnée (RG17) : valeur, zéro, secret, non diffusé à cette échelle, hors du champ,
+  pas encore disponible, sans objet. Un zéro n'est jamais un secret.
+- **Secret** du producteur repris tel quel (RG42). Absence dans LOVAC ou Filosofi = secret ; absence dans la BPE
+  ou dans les fichiers DETR = zéro.
+- **Petits effectifs** (RG16) : dénominateur sous 20, non publié ; sous 100, fiabilité abaissée. Recensement (RG41) :
+  « fiable » à partir de 500, « prudence » de 200 à 499, « indicatif » sous 200 ; exploitation complémentaire non
+  publiée sous 2 000 habitants.
+- **Fiabilité** en trois niveaux (RG22) ; la règle la plus prudente l'emporte.
+- **Géographie** au 1er janvier 2026 : les codes anciens sont rattachés par la table de passage (RG01) ; effectifs
+  additionnés, valeurs non additives non reconstituées (RG02).
+- **Intercommunalités** recalculées à partir des communes : somme, ou rapport des sommes pour un taux (RG10) ; la
+  fiche dit sur combien de communes la valeur repose. La population de l'EPCI est la somme de ses communes : le
+  fichier `epci.json` du paquet Etalab porte une population d'un millésime antérieur pour 1 246 EPCI sur 1 255.
+- **Comparaison** (RG18) : même niveau de grille de densité, même tranche de population, même région ; élargie à
+  la France sous 30 communes. Position : « proche », « plus élevée », « plus faible » par rapport à la moitié
+  centrale (RG19). Aucun classement publié (RG20).
+- **Points signalés** (V-POS) : 10 % les plus élevés ou les plus faibles du groupe, trois au plus par famille, jamais
+  pour un indicateur de contexte neutre.
+- **Phrases de lecture** sans date écrite en dur : les années viennent de la période réelle des données.
+- **Raisons en clair** sous chaque valeur (petit effectif, secret, source pas encore intégrée) ; les codes de règle
+  restent dans le code et la documentation, jamais sur la fiche.
+- **Anciennes communes** (RG06) : recherchables, elles mènent à leur commune actuelle, qui affiche un bandeau et
+  les cite dans son cartouche. Par code (postal ou officiel), seules les communes actuelles répondent.
+- **Portrait** : socle fixe de neuf cartes (Spécifications, § 3), puis deux cartes au plus tirées des points
+  d'attention. Les indicateurs du socle que le prototype ne calcule pas encore sont « pas encore disponibles ».
+- **Groupe de comparaison** : une page par groupe liste ses communes, par ordre alphabétique et sans valeur.
+- **Date de mise à jour** (RG23) : date de la dernière acquisition d'un contenu nouveau, lue dans le verrou ; elle
+  ne change pas tant que les empreintes ne changent pas, ce qui garde H1.
+
+## Résultats de la première exécution (4 novembre 2026, sans accès aux producteurs)
+
+L'environnement d'écriture n'atteignait que npm, PyPI et GitHub. Seul le référentiel (S001) était donc réel ;
+les autres indicateurs sont « pas encore disponibles ».
+
+- **H1** : deux exécutions complètes donnent les mêmes 719 fichiers, même empreinte globale. Durée : 8 s pour
+  la France entière (chargement 0,7 s, calcul 6,6 s, publication 0,4 s). À refaire avec toutes les sources.
+- **H2** (laboratoire, Lighthouse 13, profil mobile, serveur sans compression) : LCP 2,0 à 2,1 s ; CLS 0 à 0,003 ;
+  TBT 10 à 70 ms ; accessibilité 100. Sur des fiches complètes (valeurs synthétiques) : LCP 2,0 à 2,3 s, CLS au plus
+  0,039. INP mesuré sur recherche et navigation, processeur ralenti 4 fois : 72 ms au plus. Construction de 720
+  pages : 7 à 9 s. Premier chargement d'une fiche : 131 Ko compressés, polices comprises. Restent les mesures de
+  terrain.
+- **H3** : région Bourgogne-Franche-Comté, 2 802 670 habitants publiés = recalculés. La série 2017 rattachée au
+  millésime 2026 et les totaux départementaux seront contrôlés quand S024 sera chargée.
+- **H4** : non mesurable sans les sources (aucun indicateur comparable disponible). La relecture des points
+  signalés par un expert se fait par écrit, sur 20 communes.
+- **Tests** : 31 tests sur sources synthétiques, dont la chaîne complète de bout en bout. Les sources synthétiques
+  reprennent la forme supposée des fichiers : elles testent le code, pas les contrats.
+
+## Licence
+
+Code sous EUPL 1.2. Données : licences des producteurs (Licence Ouverte 2.0 pour toutes les sources publiques
+citées ; MIT pour le paquet npm d'Etalab).

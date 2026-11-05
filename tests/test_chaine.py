@@ -1,0 +1,170 @@
+"""Tests de bout en bout sur les sources synthétiques (voir tests/synthetique.py)."""
+
+import json
+
+from proto import empreintes, publication
+from proto.config import CONFIG
+
+
+def etat(con, ind, code):
+    return con.execute("SELECT etat, valeur, fiabilite, raisons FROM valeurs WHERE type = 'commune' "
+                       "AND indicateur = ? AND code = ?", [ind, code]).fetchone()
+
+
+def test_verification_tout_au_vert(chaine):
+    pas_ok = chaine.execute("SELECT source, cle, detail FROM verif WHERE statut <> 'ok'").fetchall()
+    assert pas_ok == []
+
+
+def test_population_reelle_de_montbard(chaine):
+    assert etat(chaine, "D01", "21425")[1] == 4639
+
+
+def test_secret_filosofi_repris_tel_quel(chaine):
+    petite = chaine.execute("SELECT code FROM ref_communes WHERE population < 100 LIMIT 1").fetchone()[0]
+    assert etat(chaine, "R01", petite)[0] == "secret"
+    moyenne = chaine.execute("SELECT code FROM ref_communes WHERE population BETWEEN 200 AND 900 LIMIT 1").fetchone()[0]
+    assert etat(chaine, "R02", moyenne)[0] == "secret"
+    assert etat(chaine, "R01", moyenne)[0] == "valeur"
+
+
+def test_absence_lovac_signifie_secret_et_absence_bpe_signifie_zero(chaine):
+    absent_lovac = chaine.execute("""SELECT code FROM ref_communes WHERE population < 20 LIMIT 1""").fetchone()[0]
+    assert etat(chaine, "L02", absent_lovac)[0] == "secret"
+    sans_bpe = chaine.execute("SELECT code FROM ref_communes WHERE population < 60 LIMIT 1").fetchone()[0]
+    assert etat(chaine, "Q01", sans_bpe)[0] == "zero"
+
+
+def test_rg41_petits_effectifs_declasses(chaine):
+    n = chaine.execute("""SELECT count(*) FROM valeurs WHERE indicateur = 'D04' AND effectif < 200
+                          AND etat = 'valeur' AND fiabilite <> 'C'""").fetchone()[0]
+    assert n == 0
+
+
+def test_reference_epci_recalculee_et_couverture_dite(chaine):
+    # L02 : les communes sous le seuil de secret manquent ; la valeur d'EPCI le dit.
+    r = chaine.execute("""SELECT raisons FROM valeurs WHERE type = 'epci' AND indicateur = 'L02'
+                          AND raisons LIKE '%calculée sur%' LIMIT 1""").fetchone()
+    assert r is not None
+    # Ratio recalculé : somme des numérateurs / somme des dénominateurs (RG10), pas une moyenne de taux.
+    num, den, val = chaine.execute("""SELECT num, den, valeur FROM references_terr
+                                      WHERE indicateur = 'D04' AND niveau = 'departement' AND code = '21'""").fetchone()
+    assert abs(val - num / den * 100) < 1e-9
+
+
+def test_table_de_passage_rattache_les_anciens_codes(chaine):
+    n, _ = chaine.execute("SELECT non_rattaches, exemples FROM controle_passage_S209").fetchone()
+    assert n == 0
+
+
+def test_h4_groupes_de_30(chaine):
+    from proto.controles import controle_h4
+    rapport = controle_h4(chaine)
+    assert rapport["detail"], "aucun indicateur comparable"
+    for d in rapport["detail"]:
+        assert d["part"] >= 0.95, d
+
+
+def test_points_signales_trois_au_plus_et_jamais_pour_un_indicateur_neutre(chaine):
+    par_famille = "SELECT max(n) FROM (SELECT code, famille, count(*) n FROM points GROUP BY ALL)"
+    assert chaine.execute(par_famille).fetchone()[0] <= 3
+    neutres = chaine.execute("SELECT count(*) FROM points WHERE indicateur IN ('D01', 'D02', 'D04', 'D05')").fetchone()[0]
+    assert neutres == 0
+    textes = [t for (t,) in chaine.execute("SELECT texte FROM points").fetchall()]
+    assert not any("alerte" in t.lower() for t in textes)
+
+
+def test_fiche_publiee_de_montbard(chaine):
+    fiche = json.loads((CONFIG.sorties / "site" / "communes" / "21425-montbard.json").read_text(encoding="utf-8"))
+    assert fiche["cartouche"]["population_texte"] == "4 639"
+    assert [e["niveau"] for e in fiche["fil"]] == ["france", "region", "departement", "epci", "commune"]
+    assert fiche["epci"]["nom"] == "CC du Montbardois"
+    ids = [b["id"] for b in fiche["indicateurs"]]
+    assert ids[0] == "D01" and len(ids) == len(set(ids))
+    for b in fiche["indicateurs"]:
+        assert b["etat"] in ("valeur", "zero", "secret", "non_diffuse_maille", "hors_couverture",
+                             "pas_encore_disponible", "sans_objet")
+        if b["etat"] not in ("valeur", "zero"):
+            assert b["valeur"] is None and b["phrase_etat"]
+
+
+def test_liste_epci_par_ordre_alphabetique(chaine):
+    fiche = json.loads((CONFIG.sorties / "site" / "intercommunalites" / "242101491-cc-du-montbardois.json")
+                       .read_text(encoding="utf-8"))
+    noms = [c["nom"] for c in fiche["communes"]]
+    assert noms == sorted(noms)
+
+
+def test_h1_deux_publications_identiques(chaine):
+    avant = empreintes.empreintes(CONFIG.sorties / "site")
+    publication.publier(chaine)
+    apres = empreintes.empreintes(CONFIG.sorties / "site")
+    assert avant == apres
+
+
+def test_population_epci_du_meme_millesime_que_les_communes(chaine):
+    """Le paquet Etalab porte des populations d'EPCI d'un millésime antérieur ; on recalcule (RG10)."""
+    ecarts = chaine.execute("""SELECT count(*) FROM ref_epci e
+        JOIN (SELECT epci, sum(population) p FROM ref_communes GROUP BY 1) c ON c.epci = e.code
+        WHERE e.population <> c.p""").fetchone()[0]
+    assert ecarts == 0
+    fiche = json.loads((CONFIG.sorties / "site" / "intercommunalites" / "242101491-cc-du-montbardois.json")
+                       .read_text(encoding="utf-8"))
+    d01 = next(b for b in fiche["indicateurs"] if b["id"] == "D01")
+    assert fiche["cartouche"]["population"] == d01["valeur"]
+
+
+def test_classeur_de_relecture_experte(chaine, tmp_path):
+    from openpyxl import load_workbook
+
+    from proto import relecture
+    chemin = relecture.produire(chaine, tmp_path / "relecture.xlsx")
+    wb = load_workbook(chemin)
+    assert wb.sheetnames == ["Consignes", "Points", "Points manquants", "Communes"]
+    assert wb["Communes"].max_row == 21  # en-tête + 20 communes de l'échantillon
+    points = wb["Points"]
+    assert [c.value for c in points[1]][-2:] == ["Avis", "Commentaire"]
+    assert points.data_validations.dataValidation, "la colonne Avis propose une liste"
+    assert all("alerte" not in str(r[5]).lower() for r in points.iter_rows(min_row=2, values_only=True))
+
+
+def test_anciennes_communes_recherchables_et_renvoyees(chaine):
+    """RG06 : Crimolois, commune déléguée, mène à Neuilly-Crimolois, qui la mentionne."""
+    index = json.loads((CONFIG.sorties / "site" / "index.json").read_text(encoding="utf-8"))
+    crimolois = next(e for e in index if e["t"] == "ancienne" and e["n"] == "Crimolois")
+    assert crimolois["s"] == "21452-neuilly-crimolois" and crimolois["a"] == "Neuilly-Crimolois"
+    fiche = json.loads((CONFIG.sorties / "site" / "communes" / "21452-neuilly-crimolois.json").read_text(encoding="utf-8"))
+    assert "Crimolois" in [a["nom"] for a in fiche["cartouche"]["anciennes"]]
+
+
+def test_portrait_socle_fixe(chaine):
+    from proto.publication import SOCLE_PORTRAIT
+    fiche = json.loads((CONFIG.sorties / "site" / "communes" / "21425-montbard.json").read_text(encoding="utf-8"))
+    ids = [c["id"] for c in fiche["portrait"]]
+    assert ids[:len(SOCLE_PORTRAIT)] == SOCLE_PORTRAIT and len(ids) <= len(SOCLE_PORTRAIT) + 2
+    population = fiche["portrait"][0]
+    assert population["evolution_texte"], "la population porte son évolution"
+    hors_prototype = [c for c in fiche["portrait"] if not c["ancre"]]
+    assert all(c["etat"] == "pas_encore_disponible" for c in hors_prototype)
+
+
+def test_groupe_publie_alphabetique_sans_valeur(chaine):
+    fiche = json.loads((CONFIG.sorties / "site" / "communes" / "21425-montbard.json").read_text(encoding="utf-8"))
+    groupe = json.loads((CONFIG.sorties / "site" / "groupes" / f"{fiche['groupe_lien']}.json").read_text(encoding="utf-8"))
+    noms = [m["nom"] for m in groupe["membres"]]
+    assert "Montbard" in noms and noms == sorted(noms) and groupe["taille"] == fiche["groupe_taille"] >= 30
+    assert all(set(m) == {"code", "nom", "departement", "slug"} for m in groupe["membres"]), "aucune valeur publiée"
+
+
+def test_date_de_mise_a_jour_tiree_du_verrou(chaine):
+    meta = json.loads((CONFIG.sorties / "site" / "meta.json").read_text(encoding="utf-8"))
+    fiche = json.loads((CONFIG.sorties / "site" / "communes" / "21425-montbard.json").read_text(encoding="utf-8"))
+    assert fiche["cartouche"]["mise_a_jour"] == meta["mise_a_jour"]
+    assert meta["mise_a_jour"] is None or len(meta["mise_a_jour"]) == 10
+
+
+def test_raisons_en_clair_sans_code_de_regle(chaine):
+    import re
+    for f in (CONFIG.sorties / "site" / "communes").glob("*.json"):
+        for b in json.loads(f.read_text(encoding="utf-8"))["indicateurs"]:
+            assert not any(re.search(r"\(RG\d+\)", r) for r in b["raisons"]), (f.name, b["id"], b["raisons"])
