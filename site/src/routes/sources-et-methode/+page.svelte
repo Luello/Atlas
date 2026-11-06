@@ -53,9 +53,6 @@
 		effectifs. Un secret ou une valeur non diffusée n’a jamais la couleur d’une valeur. Une carte montre une répartition :
 		elle ne classe aucune commune. Contours : data.gouv.fr, d’après Admin Express (IGN), licence ODbL.
 	</p>
-</section>
-
-<section class="section">
 	<h2>Les sept états d’une donnée</h2>
 	<dl class="etats">
 		{#each ETATS as [nom, sens] (nom)}<dt>{nom}</dt><dd>{sens}</dd>{/each}
