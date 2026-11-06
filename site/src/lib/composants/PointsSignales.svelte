@@ -1,6 +1,7 @@
 <script>
 	// Points signalés (V-POS) : repérés automatiquement, au plus trois par famille ; jamais un classement (RG20).
-	let { points, groupe } = $props();
+	// `lien` donne l'adresse d'un indicateur : sa page thème depuis le portrait, son ancre dans une page thème.
+	let { points, groupe, lien = (id) => `#${id}` } = $props();
 	const vide = $derived(!points.attention.length && !points.forts.length);
 </script>
 
@@ -15,7 +16,7 @@
 			<section class="at-signal at-signal--attention" aria-labelledby="titre-attention">
 				<h3 id="titre-attention">Points d'attention</h3>
 				<ul>
-					{#each points.attention as p (p.indicateur)}<li><a href="#{p.indicateur}">{p.texte}</a></li>{/each}
+					{#each points.attention as p (p.indicateur)}<li><a href={lien(p.indicateur)}>{p.texte}</a></li>{/each}
 				</ul>
 			</section>
 		{/if}
@@ -23,7 +24,7 @@
 			<section class="at-signal at-signal--fort" aria-labelledby="titre-forts">
 				<h3 id="titre-forts">Points forts</h3>
 				<ul>
-					{#each points.forts as p (p.indicateur)}<li><a href="#{p.indicateur}">{p.texte}</a></li>{/each}
+					{#each points.forts as p (p.indicateur)}<li><a href={lien(p.indicateur)}>{p.texte}</a></li>{/each}
 				</ul>
 			</section>
 		{/if}
@@ -37,7 +38,7 @@
 <style>
 	.signaux {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
 		gap: 16px;
 	}
 	p.legende {

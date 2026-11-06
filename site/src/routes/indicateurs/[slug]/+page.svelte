@@ -1,0 +1,165 @@
+<script>
+	import { resolve } from '$app/paths';
+	import { lienApercu, lienCarte, lienCentreTheme, lienTerritoire, lienTheme } from '#lib/liens.js';
+	import { normaliser, telechargerCsv } from '#lib/texte.js';
+
+	let { data } = $props();
+	const f = $derived(data.f);
+	const PAS = 20;
+	let filtre = $state('');
+	let epci = $state('');
+	let tout = $state(false);
+	const q = $derived(normaliser(filtre));
+	const epcis = $derived([...new Set(f.valeurs.map((v) => v.e).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')));
+	const lignes = $derived(
+		f.valeurs
+			.filter((v) => (!q || normaliser(v.n).includes(q)) && (!epci || v.e === epci))
+			.sort((a, b) => a.n.localeCompare(b.n, 'fr'))
+	);
+	const montrees = $derived(tout || q || epci ? lignes : lignes.slice(0, PAS));
+	const maxH = $derived(Math.max(...f.histogramme.map((h) => h.n), 1));
+	function exporter() {
+		telechargerCsv(
+			`${f.slug}.csv`,
+			['Code', 'Commune', 'Intercommunalité', f.libelle + (f.unite ? ` (${f.unite})` : ''), 'Période', 'État', 'Fiabilité'],
+			[...f.valeurs].sort((a, b) => a.n.localeCompare(b.n, 'fr')).map((v) => [v.c, v.n, v.e, v.t, v.p, v.m ?? 'Valeur', v.f])
+		);
+	}
+	const lien = (v) => (f.calcule && f.theme_slug ? `${lienTheme('commune', v.s, f.theme_slug)}#${f.id}` : lienTerritoire('commune', v.s));
+</script>
+
+<svelte:head>
+	<title>{f.libelle} · indicateur · Territoires (prototype)</title>
+	<meta name="description" content="{f.libelle} : définition, calcul, sources et valeurs par commune." />
+</svelte:head>
+
+<nav aria-label="Fil d'Ariane">
+	<ol class="at-ariane ariane-page">
+		<li><a href={resolve('/indicateurs') + '/'}>Indicateurs</a></li>
+		<li><a href={lienCentreTheme(f.theme_slug)}>{f.theme}</a></li>
+		<li><span aria-current="page">{f.libelle}</span></li>
+	</ol>
+</nav>
+
+<header class="page-tete page-tete--seule">
+	<div>
+		<p class="surtitre">Indicateur · {f.theme}</p>
+		<h1 class="serif">{f.libelle}</h1>
+		{#if f.definition}<p class="chapo">{f.definition}</p>{/if}
+	</div>
+</header>
+
+{#if !f.calcule}
+	<p class="at-bandeau bandeau-seul">
+		{#if f.visible_dans}
+			Pas de calcul propre dans ce prototype, mais le détail se lit dans la
+			<a href={lienCentreTheme(f.visible_dans)}>page du thème</a>.
+		{:else}
+			Cet indicateur est défini, mais sa source n'est pas encore intégrée. Aucune valeur n'est affichée : rien n'est estimé.
+		{/if}
+	</p>
+	<section class="bloc" aria-labelledby="titre-fiche">
+		<h2 id="titre-fiche">Ce qui est prévu</h2>
+		<dl class="faits">
+			{#if f.unite}<div><dt>Unité</dt><dd>{f.unite}</dd></div>{/if}
+			{#if f.maille}<div><dt>Échelle la plus fine</dt><dd>{f.maille}</dd></div>{/if}
+			<div><dt>Sources attendues</dt><dd class="num">{f.sources_attendues}</dd></div>
+		</dl>
+	</section>
+{:else}
+	<section class="bloc" aria-labelledby="titre-fiche">
+		<h2 id="titre-fiche">Définition et calcul</h2>
+		<dl class="faits">
+			{#if f.unite}<div><dt>Unité</dt><dd>{f.unite}</dd></div>{/if}
+			<div><dt>Calcul dans ce prototype</dt><dd>{f.calcul_texte}</dd></div>
+			<div><dt>Source</dt><dd>{f.source.nom} ({f.source.producteur})</dd></div>
+			<div><dt>Licence</dt><dd>{f.source.licence}</dd></div>
+			{#if f.periode}<div><dt>Période</dt><dd class="num">{f.periode}</dd></div>{/if}
+			<div><dt>Fiabilité de base</dt><dd>{f.fiabilite_mot}</dd></div>
+			{#if f.maille}<div><dt>Échelle la plus fine prévue</dt><dd>{f.maille}</dd></div>{/if}
+		</dl>
+		{#if f.ecart_definition}
+			<p class="at-bandeau ecart"><b>Écart avec la définition cible.</b>&nbsp;{f.ecart_definition}</p>
+		{/if}
+	</section>
+
+	{#if f.histogramme.length}
+		<section class="bloc" aria-labelledby="titre-h">
+			<h2 id="titre-h">Comment les communes se répartissent</h2>
+			<p class="legende">Nombre de communes par tranche de valeur. La forme d'ensemble, sans noms : aucun classement n'est publié.</p>
+			<div class="histogramme" aria-hidden="true">
+				{#each f.histogramme as h, i (i)}
+					<span class="histogramme__col" title="De {h.de} à {h.a} : {h.n} communes"><span style:height="{(h.n / maxH) * 100}%"></span></span>
+				{/each}
+			</div>
+			<p class="histogramme__axe legende num" aria-hidden="true"><span>{f.histogramme[0].de}</span><span>{f.histogramme[f.histogramme.length - 1].a} et plus</span></p>
+			<details class="vue__tableau">
+				<summary>Voir les données en tableau</summary>
+				<table class="at-tableau">
+					<caption class="sr-only">Nombre de communes par tranche de valeur</caption>
+					<thead><tr><th scope="col">Tranche</th><th scope="col" class="n">Communes</th></tr></thead>
+					<tbody>
+						{#each f.histogramme as h, i (i)}<tr><th scope="row" class="num">De {h.de} à {h.a}</th><td class="n num">{h.n}</td></tr>{/each}
+					</tbody>
+				</table>
+			</details>
+			{#if f.references.length}
+				<dl class="reperes-ind">
+					{#each f.references as r (r.nom)}<div><dt>{r.nom}</dt><dd class="num">{r.texte} {f.unite}</dd></div>{/each}
+				</dl>
+			{/if}
+			<ul class="etats-ind">
+				{#each f.etats as e (e.mot)}<li><b class="num">{e.n}</b> {e.mot.toLowerCase()}</li>{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if data.carte}
+		<section class="bloc" aria-labelledby="titre-carte">
+			<h2 id="titre-carte">Sur la carte</h2>
+			<a class="apercu-carte" href={lienCarte(data.carte)}>
+				<img src={lienApercu(data.carte)} alt="" loading="lazy" width={data.dimensions.largeur} height={data.dimensions.hauteur} />
+				<span>Ouvrir la carte interactive</span>
+			</a>
+		</section>
+	{/if}
+
+	<section class="bloc" aria-labelledby="titre-v">
+		<h2 id="titre-v">Valeur dans chaque commune</h2>
+		<p class="legende">Par ordre alphabétique : le service ne publie aucun classement de communes.</p>
+		<div class="filtres">
+			<label class="filtre">
+				<span class="sr-only">Chercher une commune</span>
+				<input type="search" placeholder="Chercher une commune" bind:value={filtre} />
+			</label>
+			<label class="filtre">
+				<span class="sr-only">Intercommunalité</span>
+				<select bind:value={epci}>
+					<option value="">Toutes les intercommunalités</option>
+					{#each epcis as e (e)}<option value={e}>{e}</option>{/each}
+				</select>
+			</label>
+			<button class="at-btn at-btn--secondaire" type="button" onclick={exporter}>Télécharger le tableau (CSV)</button>
+		</div>
+		<div class="defile">
+			<table class="at-tableau">
+				<caption class="sr-only">{f.libelle} par commune, par ordre alphabétique</caption>
+				<thead><tr><th scope="col">Commune</th><th scope="col" class="n">Valeur</th><th scope="col">Fiabilité</th></tr></thead>
+				<tbody>
+					{#each montrees as v (v.c)}
+						<tr>
+							<th scope="row"><a href={lien(v)}>{v.n}</a></th>
+							<td class="n num">{#if v.t !== null}{v.t} <small>{f.unite}</small>{:else}<span class="legende">{v.m}</span>{/if}</td>
+							<td class="legende">{v.f ?? ''}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		{#if !q && !epci && lignes.length > PAS}
+			<button class="at-btn at-btn--discret" type="button" onclick={() => (tout = !tout)}>
+				{tout ? 'Réduire le tableau' : `Afficher les ${lignes.length} communes`}
+			</button>
+		{/if}
+	</section>
+{/if}

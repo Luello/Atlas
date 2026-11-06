@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const DOSSIER = resolve(process.env.PROTO_SITE ?? '../donnees/sorties/site');
+const memoire = new Map();
 
 function lire(chemin) {
 	const fichier = resolve(DOSSIER, chemin);
@@ -12,9 +13,30 @@ function lire(chemin) {
 	return JSON.parse(readFileSync(fichier, 'utf-8'));
 }
 
-export const lireIndex = () => lire('index.json');
-export const lireMeta = () => lire('meta.json');
+// Fichiers partagés par toutes les pages : lus une seule fois par construction.
+function lireUneFois(chemin) {
+	if (!memoire.has(chemin)) memoire.set(chemin, lire(chemin));
+	return memoire.get(chemin);
+}
+
+export const lireIndex = () => lireUneFois('index.json');
+export const lireMeta = () => lireUneFois('meta.json');
+export const lireCatalogue = () => lireUneFois('catalogue.json');
+export const lireRecherche = () => lire('recherche.json');
 export const lireFiche = (type, slug) => lire(`${type}/${slug}.json`);
+export const lireVues = (type, slug) => lire(`themes/${type}/${slug}.json`);
+export const lireVuesDepartement = () => lireUneFois('themes/departement.json');
+export const lireIndicateur = (slug) => lire(`indicateurs/${slug}.json`);
+
+export const lireFond = () => lireUneFois('cartes/fond.json');
+export const lireCouches = () => lireUneFois('cartes/couches.json');
+export const lireCouche = (slug) => lire(`cartes/couches/${slug}.json`);
+export const lireApercu = (nom) => readFileSync(resolve(DOSSIER, `cartes/apercus/${nom}.svg`), 'utf-8');
+export const listerApercus = () =>
+	readdirSync(resolve(DOSSIER, 'cartes/apercus'))
+		.filter((f) => f.endsWith('.svg'))
+		.map((f) => f.slice(0, -4))
+		.sort();
 
 export function listerSlugs(type) {
 	const dossier = resolve(DOSSIER, type);

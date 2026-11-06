@@ -39,6 +39,19 @@ sources:
       - 34 969 communes actuelles
       - total Bourgogne-Franche-Comté = 2 802 670 habitants (Insee Flash Bourgogne-Franche-Comté n° 231)
 
+  - id: S002
+    nom: Contours des communes au 1er janvier 2026 (généralisation 100 m)
+    producteur: data.gouv.fr, d'après Admin Express (IGN)
+    licence: ODbL 1.0
+    acquisition:
+      mode: url
+      # Jeu « Contours administratifs » de data.gouv.fr (683424e996857155175d4f68). ODbL pour l'ensemble du fichier :
+      # il couvre aussi des collectivités d'outre-mer issues d'OpenStreetMap ; la Côte-d'Or vient d'Admin Express.
+      url: https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2026/geojson/communes-100m.geojson.gz
+      format: geojson
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-06
+
   - id: S015
     nom: Grille communale de densité à 7 niveaux, au 1er janvier 2026
     producteur: INSEE

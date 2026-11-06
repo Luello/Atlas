@@ -1,0 +1,240 @@
+"""Cartes du département : fond en Lambert-93, couches d'indicateurs et aperçus SVG.
+
+Le fichier de contours porte des frontières exactement partagées entre communes voisines : un segment vu une seule
+fois appartient au contour du département, un segment entre deux intercommunalités à leur limite. Aucun autre fichier
+n'est nécessaire. Aucune bibliothèque cartographique n'est utilisée : le site reste léger (H2).
+
+Règles (F-CAR-02) : aplats par classes pour les taux, symboles proportionnels pour les effectifs, mêmes classes pour
+toutes les communes. Un secret ou une valeur non diffusée n'a jamais la couleur d'une valeur (RG17, RG42). Une carte
+montre une répartition sans publier de classement (RG20) : la liste équivalente reste alphabétique.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+import math
+import re
+from pathlib import Path
+
+import duckdb
+
+from .config import CONFIG
+from .entrepot import inserer
+from .formats import formater
+from .geographie import slug
+
+LARGEUR = 2000  # largeur du fond en unités SVG ; à cette échelle, une unité vaut environ 70 m
+LARGEUR_APERCU = 480  # les aperçus sont des vignettes : une précision moindre les rend bien plus légers
+MOTS_ETAT = {"secret": "Secret statistique", "non_diffuse_maille": "Non diffusé", "hors_couverture": "Hors du champ",
+             "pas_encore_disponible": "Pas encore disponible", "sans_objet": "Sans objet"}
+SEQUENTIELLE = ["--donnees-seq-1", "--donnees-seq-2", "--donnees-seq-3", "--donnees-seq-4", "--donnees-seq-5"]
+DIVERGENTE = ["--donnees-div-moins-2", "--donnees-div-moins-1", "--donnees-div-0", "--donnees-div-plus-1",
+              "--donnees-div-plus-2"]
+SEUILS_DENSITE = [10, 20, 40, 100]  # mêmes seuils que les maquettes de la conception
+
+
+def lambert93(lon: float, lat: float) -> tuple[float, float]:
+    """Coordonnées Lambert-93 (EPSG:2154), projection conique conforme sur l'ellipsoïde GRS80."""
+    e = 0.0818191910428158
+    n = 0.725607765053267
+    c = 11754255.4261
+    s = math.sin(math.radians(lat))
+    latitude_iso = math.atanh(s) - e * math.atanh(e * s)
+    r = c * math.exp(-n * latitude_iso)
+    gamma = n * (math.radians(lon) - math.radians(3.0))
+    return 700000 + r * math.sin(gamma), 12655612.0499 - r * math.cos(gamma)
+
+
+def lire_geojson(chemin: Path) -> dict:
+    with open(chemin, "rb") as f:
+        compresse = f.read(2) == b"\x1f\x8b"
+    ouvrir = gzip.open if compresse else open
+    with ouvrir(chemin, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def charger_contours(con: duckdb.DuckDBPyConnection, chemin: Path, cfg=CONFIG) -> int:
+    """Contours des communes du département pilote, gardés tels quels dans l'entrepôt."""
+    d = lire_geojson(chemin)
+    con.execute("DROP TABLE IF EXISTS brut_S002")
+    con.execute("CREATE TABLE brut_S002 (code VARCHAR, geometrie VARCHAR)")
+    lignes = [(x["properties"]["code"], json.dumps(x["geometry"], separators=(",", ":"))) for x in d["features"]
+              if x["properties"].get("departement") == cfg.departement_pilote]
+    inserer(con, "brut_S002", lignes)
+    return len(lignes)
+
+
+def anneaux(geometrie: dict) -> list[list[list[float]]]:
+    """Tous les anneaux d'un polygone ou multipolygone ; ceux d'une enclave comptent comme frontière."""
+    polygones = [geometrie["coordinates"]] if geometrie["type"] == "Polygon" else geometrie["coordinates"]
+    return [a for p in polygones for a in p]
+
+
+def _chemin(points: list[tuple[int, int]], ferme: bool = True) -> str:
+    """Chemin SVG compact en coordonnées relatives ; les points confondus après arrondi sont retirés."""
+    uniques = [p for i, p in enumerate(points) if i == 0 or p != points[i - 1]]
+    if len(uniques) < 2:
+        return ""
+    x, y = uniques[0]
+    morceaux = [f"M{x} {y}l"]
+    deltas = []
+    for a, b in zip(uniques, uniques[1:], strict=False):
+        deltas.append(f"{b[0] - a[0]} {b[1] - a[1]}")
+    morceaux.append(" ".join(deltas).replace(" -", "-"))
+    return "".join(morceaux) + ("z" if ferme else "")
+
+
+def _relier(segments: list[tuple[tuple[int, int], tuple[int, int]]]) -> list[list[tuple[int, int]]]:
+    """Assemble des segments en lignes continues, pour un tracé plus court qu'une suite de segments isolés."""
+    voisins: dict = {}
+    for a, b in segments:
+        voisins.setdefault(a, []).append(b)
+        voisins.setdefault(b, []).append(a)
+    faits, lignes = set(), []
+    for depart in sorted(voisins):
+        for suivant in sorted(voisins[depart]):
+            if (depart, suivant) in faits:
+                continue
+            ligne, courant, prochain = [depart], depart, suivant
+            while True:
+                faits |= {(courant, prochain), (prochain, courant)}
+                ligne.append(prochain)
+                libres = [p for p in sorted(voisins[prochain]) if (prochain, p) not in faits]
+                if len(voisins[prochain]) != 2 or not libres:
+                    break
+                courant, prochain = prochain, libres[0]
+            lignes.append(ligne)
+    return lignes
+
+
+def construire_fond(contours: dict[str, dict], epci_de: dict[str, str | None], largeur: int = LARGEUR) -> dict:
+    """Fond du département : {viewBox, communes: {code: {d, x, y}}, departement, epci}."""
+    projetes = {c: [[lambert93(*p[:2]) for p in a] for a in anneaux(g)] for c, g in contours.items()}
+    xs = [p[0] for rs in projetes.values() for a in rs for p in a]
+    ys = [p[1] for rs in projetes.values() for a in rs for p in a]
+    x0, y1 = min(xs), max(ys)
+    echelle = largeur / (max(xs) - x0)
+    hauteur = math.ceil((y1 - min(ys)) * echelle)
+
+    def point(p: tuple[float, float]) -> tuple[int, int]:
+        return round((p[0] - x0) * echelle), round((y1 - p[1]) * echelle)
+
+    communes, proprietaires = {}, {}
+    for code in sorted(projetes):
+        chemins, aire, cx, cy = [], 0.0, 0.0, 0.0
+        for a in projetes[code]:
+            pts = [point(p) for p in a]
+            chemins.append(_chemin(pts))
+            for m, n in zip(pts, pts[1:], strict=False):
+                if m != n:
+                    proprietaires.setdefault(tuple(sorted((m, n))), []).append(code)
+            for (xa, ya), (xb, yb) in zip(pts, pts[1:], strict=False):
+                t = xa * yb - xb * ya
+                aire, cx, cy = aire + t, cx + (xa + xb) * t, cy + (ya + yb) * t
+        centre = (cx / (3 * aire), cy / (3 * aire)) if aire else point(projetes[code][0][0])
+        communes[code] = {"d": "".join(chemins), "x": round(centre[0]), "y": round(centre[1])}
+    exterieur = [s for s, p in proprietaires.items() if len(p) == 1]
+    entre_epci = [s for s, p in proprietaires.items() if len(p) == 2 and epci_de.get(p[0]) != epci_de.get(p[1])]
+    tracer = lambda segs: "".join(_chemin(ligne, False) for ligne in _relier(segs))  # noqa: E731
+    return {"viewBox": f"0 0 {largeur} {hauteur}", "largeur": largeur, "hauteur": hauteur, "communes": communes,
+            "departement": tracer(exterieur), "epci": tracer(entre_epci)}
+
+
+# ------------------------------------------------------------------------- classes
+
+
+def seuils_quantiles(valeurs: list[float], decimales: int, classes: int = 5) -> list[float]:
+    """Seuils de classes à effectifs voisins, arrondis à la précision de l'indicateur, sans doublon."""
+    tri = sorted(valeurs)
+    seuils = []
+    for i in range(1, classes):
+        s = round(tri[min(len(tri) - 1, i * len(tri) // classes)], decimales)
+        if s > tri[0] and s not in seuils and s <= tri[-1]:
+            seuils.append(s)
+    return seuils
+
+
+def classer(v: float, seuils: list[float]) -> int:
+    return sum(v >= s for s in seuils)
+
+
+def libelles_classes(seuils: list[float], decimales: int, signe: bool) -> list[str]:
+    t = [formater(s, decimales, signe) for s in seuils]
+    if not t:
+        return ["Toutes les valeurs"]
+    return [f"Moins de {t[0]}", *[f"De {a} à moins de {b}" for a, b in zip(t, t[1:], strict=False)], f"{t[-1]} ou plus"]
+
+
+def couche(ident: str, titre: str, theme: str | None, unite: str, source: str, periode: str | None, decimales: int,
+           lignes: dict[str, tuple[float | None, str]], mode: str = "aplats", seuils: list[float] | None = None,
+           divergente: bool = False, fiche: str | None = None) -> dict:
+    """`lignes` : {code: (valeur ou None, état)}. Les valeurs non diffusées gardent leur état, jamais une classe."""
+    nums = [v for v, e in lignes.values() if v is not None and e in ("valeur", "zero")]
+    signe = divergente
+    seuils = seuils if seuils is not None else seuils_quantiles(nums, decimales) if mode == "aplats" else []
+    # Des seuils entiers se lisent sans décimale, quelle que soit la précision de l'indicateur.
+    noms = libelles_classes(seuils, 0 if all(float(x).is_integer() for x in seuils) else decimales, signe)
+    teintes = (DIVERGENTE if divergente else SEQUENTIELLE)
+    teintes = teintes if len(noms) == len(teintes) else [teintes[round(i * (len(teintes) - 1) / max(len(noms) - 1, 1))]
+                                                         for i in range(len(noms))]
+    valeurs, comptes, etats = {}, [0] * len(noms), {}
+    for code, (v, e) in lignes.items():
+        if v is not None and e in ("valeur", "zero"):
+            k = classer(v, seuils) if mode == "aplats" else 0
+            comptes[k] += 1
+            valeurs[code] = {"k": k, "t": formater(v, decimales, signe), "v": round(v, 3)}
+        else:
+            mot = MOTS_ETAT.get(e, e)
+            etats[mot] = etats.get(mot, 0) + 1
+            valeurs[code] = {"m": mot}
+    return {"id": ident, "slug": slug(ident), "titre": titre, "theme": theme, "unite": unite, "source": source,
+            "periode": periode,
+            "mode": mode, "fiche": fiche, "maximum": max(nums, default=0),
+            "classes": [{"libelle": n, "teinte": t, "n": c} for n, t, c in zip(noms, teintes, comptes, strict=True)],
+            "etats": [{"mot": m, "n": n} for m, n in sorted(etats.items(), key=lambda x: -x[1])], "valeurs": valeurs}
+
+
+# ------------------------------------------------------------------------- aperçus SVG
+
+
+def jetons_atlas(chemin: Path | None = None) -> dict[str, str]:
+    """Couleurs d'Atlas, lues dans sa feuille : un aperçu est un fichier autonome, sans variables CSS."""
+    chemin = chemin or CONFIG.racine / "site" / "src" / "lib" / "atlas.css"
+    if not chemin.exists():
+        return {}
+    return dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6})", chemin.read_text(encoding="utf-8")))
+
+
+def apercu(fond: dict, cou: dict | None, jetons: dict[str, str], titre: str) -> str:
+    """Carte autonome, sans interaction : pour les vignettes des pages et le repère de situation."""
+    teinte = lambda n, defaut="#cccccc": jetons.get(n, defaut)  # noqa: E731
+    neutre = teinte("--carte-fond", "#efece5")
+    morceaux = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{fond["viewBox"]}" role="img"><title>{titre}</title>']
+    pattern = teinte("--donnees-sans", "#d9d6cf")
+    groupes: dict[str, list[str]] = {}
+    if cou is None:  # carte de situation : le contour suffit, le fichier reste très léger
+        morceaux.append(f'<path fill="{neutre}" d="{fond["departement"]}"/>')
+    for code, c in (fond["communes"].items() if cou else ()):
+        v = (cou or {}).get("valeurs", {}).get(code)
+        if cou and cou["mode"] == "aplats" and v and "k" in v:
+            couleur = teinte(cou["classes"][v["k"]]["teinte"])
+        else:
+            couleur = pattern if cou and cou["mode"] == "aplats" else neutre
+        groupes.setdefault(couleur, []).append(c["d"])
+    for couleur in sorted(groupes):
+        morceaux.append(f'<path fill="{couleur}" d="{"".join(groupes[couleur])}"/>')
+    trait = teinte("--encre", "#14213d")
+    morceaux.append(f'<path fill="none" stroke="{trait}" stroke-opacity=".45" stroke-width="2.5" d="{fond["epci"]}"/>')
+    morceaux.append(f'<path fill="none" stroke="{trait}" stroke-width="4" d="{fond["departement"]}"/>')
+    if cou and cou["mode"] == "symboles" and cou["maximum"]:
+        rayon = fond["largeur"] * 0.04
+        ronds = sorted(((v["v"], c) for c, v in cou["valeurs"].items() if v.get("v") and c in fond["communes"]),
+                       reverse=True)
+        couleur = teinte("--donnees-seq-4", "#3b6399")
+        for v, c in ronds:
+            r = rayon * math.sqrt(v / cou["maximum"])
+            morceaux.append(f'<circle cx="{fond["communes"][c]["x"]}" cy="{fond["communes"][c]["y"]}" r="{r:.1f}" '
+                            f'fill="{couleur}" fill-opacity=".7" stroke="#fff" stroke-width="1.5"/>')
+    morceaux.append("</svg>")
+    return "".join(morceaux)

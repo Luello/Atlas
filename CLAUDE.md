@@ -7,7 +7,7 @@ Tout se fait en français : code, commentaires, messages, documentation, échang
 Service national qui aide les agents des collectivités territoriales à comprendre leur territoire. Le pilote porte
 sur Dijon et la Côte-d'Or. La conception (dossier, registres, récits utilisateurs, maquettes) vit dans un projet
 claude.ai, hors de ce dépôt. Ce dépôt est le prototype du cycle 0 : une chaîne reproductible (Python, DuckDB) qui
-télécharge 12 sources ouvertes, calcule 17 indicateurs et publie des fiches statiques (SvelteKit 3, 727 pages).
+télécharge 13 sources ouvertes, calcule 17 indicateurs et publie des fiches statiques (SvelteKit 3, près de 8 000 pages).
 Il sert à tester quatre hypothèses :
 
 - **H1** la chaîne est reproductible (mêmes empreintes d'une exécution à l'autre) ;
@@ -33,7 +33,7 @@ producteurs.
 
 1. Vérifier Python et Node ; `git init`, puis un premier commit de l'état reçu.
 2. `python taches.py installer`, puis `python taches.py tests` : tous les tests doivent passer.
-3. `python taches.py tout` : télécharge les 12 sources (quelques minutes, environ 2 Go). Les erreurs de
+3. `python taches.py tout` : télécharge les 13 sources (une dizaine de minutes, environ 3 Go). Les erreurs de
    téléchargement sont dans `donnees/rapport_acquisition.yaml` ; elles n'arrêtent pas la chaîne.
 4. `python taches.py verifier`, puis lire `donnees/verification.yaml`. Pour chaque ligne `ambigu` ou `absent`,
    corriger `contrats/sources.yaml` **d'après les valeurs réellement présentes dans le fichier**, jamais par
@@ -85,5 +85,7 @@ Ces points relèvent de T et des référents du projet : signaler, proposer, ne 
 | Points signalés | `proto/vigilance.py` |
 | Contrôles H3 et H4 | `proto/controles.py` |
 | Fiches JSON publiées | `proto/publication.py` |
+| Vues détaillées par thème | `proto/approfondissement.py` |
+| Cartes (fond, couches, aperçus) | `proto/cartographie.py` |
 | Pages du site | `site/src/routes/`, composants dans `site/src/lib/composants/` |
 | Système de design « Atlas » | `site/src/lib/atlas.css` (ne pas modifier sans le projet de conception) |

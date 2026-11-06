@@ -22,7 +22,7 @@ const ko = (n) => Math.round(n / 102.4) / 10;
 const somme = (l, f) => l.reduce((n, p) => n + f(p), 0);
 
 const html = fichiers.filter((p) => p.endsWith('.html'));
-const fiches = html.filter((p) => p.includes('/communes/') && !p.endsWith('communes/index.html'));
+const fiches = html.filter((p) => /\/communes\/[^/]+\/index\.html$/.test(p));
 const donnees = fichiers.filter((p) => p.endsWith('__data.json'));
 const js = fichiers.filter((p) => p.endsWith('.js'));
 const css = fichiers.filter((p) => p.endsWith('.css'));

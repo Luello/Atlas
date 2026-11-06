@@ -1,0 +1,131 @@
+<script>
+	import { lienApercu, lienCarte, lienComparaison, lienCentreTheme, lienSources, lienTerritoire, lienTheme } from '../liens.js';
+	import PointsSignales from './PointsSignales.svelte';
+
+	let { t, d } = $props();
+	const ETATS_COURTS = {
+		secret: 'Secret statistique',
+		non_diffuse_maille: 'Non diffusé',
+		hors_couverture: 'Hors champ',
+		pas_encore_disponible: 'Pas encore disponible',
+		sans_objet: 'Sans objet'
+	};
+	const lienInd = (id) => `${lienTheme(t.type, t.slug, d.themeDe[id])}#${id}`;
+	const disponibles = $derived(d.themes.filter((x) => x.disponible));
+	const aVenir = $derived(d.themes.filter((x) => !x.disponible));
+	const a = (n) => (n > 1 ? `${n} points d'attention` : "1 point d'attention");
+	const f = (n) => (n > 1 ? `${n} points forts` : '1 point fort');
+	const vides = $derived(d.non_dit.filter((n) => n.etat !== 'Pas encore disponible'));
+</script>
+
+<section class="bloc" aria-labelledby="titre-bref">
+	<h2 id="titre-bref" class="sr-only">En bref</h2>
+	<div class="bref">
+		<div>
+			<p class="resume serif">{d.resume.join(' ')}</p>
+			<p class="legende">Texte composé par des modèles de phrases à partir des indicateurs de cette fiche.</p>
+		</div>
+		{#if t.situation}
+			<a class="situation" href="{lienCarte('densite-de-population')}?commune={t.code}" aria-label="{t.nom} sur la carte du département">
+				<span class="situation__carte" style:aspect-ratio="{d.dimensions.largeur} / {d.dimensions.hauteur}">
+					<img src={lienApercu('situation')} alt="" width={d.dimensions.largeur} height={d.dimensions.hauteur} />
+					<i style:left="{t.situation.x}%" style:top="{t.situation.y}%"></i>
+				</span>
+				<span class="legende">{t.nom} dans le département</span>
+			</a>
+		{/if}
+	</div>
+</section>
+
+<section class="bloc" aria-labelledby="titre-portrait">
+	<h2 id="titre-portrait">L'essentiel</h2>
+	<ul class="en-bref">
+		{#each d.cartes as b (b.id)}
+			<li>
+				{#snippet contenu()}
+					<span class="legende">{b.libelle}</span>
+					{#if b.etat === 'valeur' || b.etat === 'zero'}
+						<span class="chiffre num">{b.valeur_texte} <small>{b.unite}</small></span>
+						{#if b.evolution_texte}<span class="legende num">Évolution : {b.evolution_texte}</span>{/if}
+					{:else}
+						<span class="etat">{ETATS_COURTS[b.etat] ?? b.etat}</span>
+					{/if}
+				{/snippet}
+				{#if b.ancre}<a href={lienInd(b.id)}>{@render contenu()}</a>{:else}<div class="sans-lien">{@render contenu()}</div>{/if}
+			</li>
+		{/each}
+	</ul>
+</section>
+
+{#if d.points}
+	<section class="bloc" aria-labelledby="titre-points">
+		<h2 id="titre-points">Ce qui distingue {t.nom}</h2>
+		<PointsSignales points={d.points} groupe={t.groupe} lien={lienInd} />
+	</section>
+{/if}
+
+<section class="bloc" aria-labelledby="titre-themes">
+	<h2 id="titre-themes">Approfondir par thème</h2>
+	<ul class="tuiles">
+		{#each disponibles as x (x.slug)}
+			<li>
+				<a class="tuile" href={lienTheme(t.type, t.slug, x.slug)}>
+					<span class="tuile__titre">{x.theme}</span>
+					<span class="tuile__question">{x.question}</span>
+					<span class="tuile__chiffres">
+						{#each x.cartes as c (c.id)}
+							<span>
+								<b class="num">{c.valeur_texte ?? ETATS_COURTS[c.etat]}</b>
+								{#if c.valeur_texte}<small>{c.unite}</small>{/if}
+								<small class="tuile__libelle">{c.libelle}</small>
+							</span>
+						{/each}
+					</span>
+					{#if x.attention || x.forts}
+						<span class="tuile__signaux">
+							{#if x.attention}<span class="at-etat at-etat--verifier">{a(x.attention)}</span>{/if}
+							{#if x.forts}<span class="at-etat at-etat--oui">{f(x.forts)}</span>{/if}
+						</span>
+					{/if}
+				</a>
+			</li>
+		{/each}
+	</ul>
+	<div class="avenir">
+		<p><b>{aVenir.length} thèmes à venir.</b> Leurs sources ne sont pas encore intégrées : aucun chiffre n'est affiché.</p>
+		<ul>
+			{#each aVenir as x (x.slug)}<li><a class="at-puce" href={lienCentreTheme(x.slug)}>{x.theme}</a></li>{/each}
+		</ul>
+	</div>
+</section>
+
+{#if d.communes}
+	<section class="bloc" aria-labelledby="titre-communes">
+		<h2 id="titre-communes">Communes membres</h2>
+		<p class="legende">Par ordre alphabétique : aucune liste publique n'est classée par valeur.</p>
+		<ul class="membres">
+			{#each d.communes as m (m.code)}
+				<li>
+					{#if m.slug}<a href={lienTerritoire('commune', m.slug)}>{m.nom}</a>{:else}{m.nom}{/if}
+					<span class="legende num">{m.population_texte} hab.</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if vides.length}
+	<section class="bloc" aria-labelledby="titre-non-dit">
+		<div class="non-dit">
+			<h2 id="titre-non-dit">Ce que la fiche ne dit pas</h2>
+			<ul>
+				{#each vides as n (n.id)}<li><b>{n.libelle}</b> : {n.raison}</li>{/each}
+			</ul>
+		</div>
+	</section>
+{/if}
+
+<p class="suite">
+	{#if t.type === 'commune'}<a href={lienComparaison(t.slug)}>Voir toute la comparaison</a>{/if}
+	<a href={lienSources(t.type, t.slug)}>Sources, texte pour un dossier et export</a>
+</p>

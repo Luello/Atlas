@@ -13,6 +13,8 @@ export default defineConfig({
 				handleHttpError: 'fail',
 				handleMissingId: 'fail'
 			},
+			// CSS commun intégré au HTML : plus de feuille bloquante, le premier affichage n'attend plus le réseau (H2).
+			inlineStyleThreshold: 50000,
 			// Site statique sans déploiement continu : pas d'interrogation périodique de version.
 			version: { pollInterval: 0 }
 		})

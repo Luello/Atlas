@@ -9,7 +9,9 @@ ils ne doivent jamais être publiés ni lus comme des données réelles.
 from __future__ import annotations
 
 import csv
+import gzip
 import json
+import math
 import random
 import zipfile
 from pathlib import Path
@@ -143,6 +145,19 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         for code, _pop, _ in communes:
             ws.append([code, "x", round(r.uniform(0.5, 6), 1) if titre == "APL 2024" else 99, 88])
     wb.save(brutes / "S096" / "apl_generalistes.xlsx")
+
+    # S002 contours : un damier de carrés pour le département pilote, frontières exactement partagées comme le fichier réel.
+    pilote = sorted(c for c, _, d in communes if d == "21")
+    cote = math.ceil(math.sqrt(len(pilote)))
+    entites = []
+    for i, code in enumerate(pilote):
+        x, y = 4.0 + (i % cote) * 0.02, 47.0 + (i // cote) * 0.02
+        anneau = [[x, y], [x + 0.02, y], [x + 0.02, y + 0.02], [x, y + 0.02], [x, y]]
+        entites.append({"type": "Feature", "properties": {"code": code, "departement": "21"},
+                        "geometry": {"type": "Polygon", "coordinates": [[[round(a, 6), round(b, 6)] for a, b in anneau]]}})
+    (brutes / "S002").mkdir(parents=True, exist_ok=True)
+    with gzip.open(brutes / "S002" / "communes-100m.geojson.gz", "wt", encoding="utf-8") as f:
+        json.dump({"type": "FeatureCollection", "features": entites}, f)
 
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)

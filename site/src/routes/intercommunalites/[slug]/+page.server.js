@@ -1,7 +1,4 @@
-import { lireFiche, listerSlugs } from '#lib/server/donnees.js';
+import { entreesTerritoire, portrait } from '#lib/server/territoire.js';
 
-export const entries = () => listerSlugs('intercommunalites').map((slug) => ({ slug }));
-
-export function load({ params }) {
-	return { fiche: lireFiche('intercommunalites', params.slug) };
-}
+export const entries = () => entreesTerritoire('intercommunalites');
+export const load = ({ params }) => ({ d: portrait('intercommunalites', params.slug) });

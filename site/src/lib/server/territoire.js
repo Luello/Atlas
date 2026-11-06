@@ -1,0 +1,108 @@
+// Ce que chaque page d'un territoire reçoit : seulement ses données, pour garder des pages légères (H2).
+import { lireCatalogue, lireCouches, lireFiche, lireFond, lireMeta, lireVues, listerSlugs } from './donnees.js';
+
+const themesDisponibles = () => lireMeta().themes.filter((t) => t.disponible);
+
+export const entreesTerritoire = (dossier) => listerSlugs(dossier).map((slug) => ({ slug }));
+
+export const entreesThemes = (dossier) =>
+	listerSlugs(dossier).flatMap((slug) => themesDisponibles().map((t) => ({ slug, theme: t.slug })));
+
+/** En-tête commun : identité du territoire et navigation entre ses pages. */
+export function coquille(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	return {
+		territoire: {
+			type: f.type,
+			code: f.code,
+			nom: f.nom,
+			slug: f.slug,
+			cartouche: f.cartouche,
+			fil: f.fil,
+			epci: f.epci ?? null,
+			groupe: f.groupe ?? null,
+			groupe_lien: f.groupe_lien ?? null,
+			groupe_taille: f.groupe_taille ?? null,
+			situation: f.situation ?? null,
+			themes: f.themes.map(({ theme, slug: s, disponible, attention, forts }) => ({ theme, slug: s, disponible, attention, forts }))
+		}
+	};
+}
+
+export function portrait(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	const themeDe = Object.fromEntries(f.indicateurs.map((b) => [b.id, b.theme_slug]));
+	const cartes =
+		f.portrait ??
+		f.indicateurs.filter((b) => b.portrait).map(({ id, libelle, unite, etat, valeur_texte }) => ({ id, libelle, unite, etat, valeur_texte, ancre: true }));
+	const { largeur, hauteur } = lireFond();
+	return {
+		resume: f.resume,
+		cartes,
+		dimensions: { largeur, hauteur },
+		points: f.points ?? null,
+		themes: f.themes,
+		non_dit: f.non_dit,
+		communes: f.communes ?? null,
+		themeDe
+	};
+}
+
+export function pageTheme(dossier, slug, themeSlug) {
+	const f = lireFiche(dossier, slug);
+	const meta = lireMeta();
+	const liste = themesDisponibles();
+	const i = liste.findIndex((t) => t.slug === themeSlug);
+	const blocs = f.indicateurs.filter((b) => b.theme_slug === themeSlug);
+	const ids = new Set(blocs.map((b) => b.id));
+	const garder = (l) => (l ?? []).filter((p) => ids.has(p.indicateur));
+	const vues = lireVues(dossier, slug)[themeSlug] ?? [];
+	const utiles = new Set(vues.map((v) => v.source));
+	return {
+		theme: liste[i],
+		blocs,
+		points: f.points ? { attention: garder(f.points.attention), forts: garder(f.points.forts) } : null,
+		vues,
+		sources: Object.fromEntries([...utiles].map((s) => [s, { nom: meta.sources[s].nom, producteur: meta.sources[s].producteur }])),
+		cartes: lireCouches().filter((c) => c.theme === liste[i].theme).map(({ slug: s2, titre }) => ({ slug: s2, titre })),
+		precedent: liste[i - 1] ?? null,
+		suivant: liste[i + 1] ?? null,
+		departement: meta.departement
+	};
+}
+
+export function pageComparaison(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	return {
+		blocs: f.indicateurs
+			.filter((b) => b.comparaison)
+			.map(({ id, libelle, unite, theme, theme_slug, valeur, valeur_texte, comparaison }) => ({ id, libelle, unite, theme, theme_slug, valeur, valeur_texte, comparaison })),
+		masques: f.indicateurs.filter((b) => b.comparaison_masquee).map((b) => b.libelle)
+	};
+}
+
+export function pageSources(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	const vus = new Map();
+	for (const b of f.indicateurs) {
+		const s = vus.get(b.source.id) ?? { ...b.source, indicateurs: [] };
+		s.indicateurs.push(b.libelle);
+		vus.set(b.source.id, s);
+	}
+	return {
+		resume: f.resume,
+		sources: [...vus.values()],
+		lignes: f.indicateurs.map((b) => ({
+			theme: b.theme,
+			libelle: b.libelle,
+			valeur: b.valeur_texte,
+			unite: b.unite,
+			periode: b.periode,
+			etat: b.etat,
+			fiabilite: b.fiabilite_mot,
+			source: b.source.producteur
+		}))
+	};
+}
+
+export { lireCatalogue };

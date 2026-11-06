@@ -17,6 +17,7 @@ def lire_texte(chemin: str | Path) -> str:
 
 
 def ecrire_texte(chemin: str | Path, texte: str) -> None:
+    Path(chemin).parent.mkdir(parents=True, exist_ok=True)
     with open(chemin, "w", encoding="utf-8", newline="\n") as f:
         f.write(texte)
 

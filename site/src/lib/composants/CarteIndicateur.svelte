@@ -1,4 +1,5 @@
 <script>
+	import { lienIndicateur } from '../liens.js';
 	import BadgeFiabilite from './BadgeFiabilite.svelte';
 	import RepereDePosition from './RepereDePosition.svelte';
 
@@ -16,7 +17,7 @@
 
 <article class="at-indic" class:at-indic--secret={!aValeur} id={bloc.id} aria-labelledby="titre-{bloc.id}">
 	<div class="at-indic__tete">
-		<h3 class="at-indic__titre" id="titre-{bloc.id}">{bloc.libelle}</h3>
+		<h3 class="at-indic__titre" id="titre-{bloc.id}"><a href={lienIndicateur(bloc.fiche)}>{bloc.libelle}</a></h3>
 		{#if aValeur}<BadgeFiabilite niveau={bloc.fiabilite} mot={bloc.fiabilite_mot} />{/if}
 	</div>
 
@@ -66,6 +67,14 @@
 <style>
 	.at-indic p {
 		margin: 0;
+	}
+	.at-indic__titre a {
+		color: var(--encre);
+		text-decoration: none;
+	}
+	.at-indic__titre a:hover {
+		color: var(--action);
+		text-decoration: underline;
 	}
 	.references {
 		display: flex;

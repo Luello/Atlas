@@ -15,27 +15,16 @@ from pathlib import Path
 import duckdb
 import yaml
 
+from . import approfondissement, cartographie
 from .acquisition import charger_contrats, lire_verrou
+from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
 from .config import CONFIG
 from .fichiers import ecrire_texte
+from .formats import formater
 from .geographie import slug
 from .indicateurs import NIVEAUX_GRILLE, definitions
 from .regles import MOTS_FIABILITE, PHRASES_ETAT
-
-ESPACE_FINE = " "
-
-
-def formater(v: float | None, decimales: int = 0, signe: bool = False) -> str | None:
-    """Nombre à la française : espace fine insécable, virgule décimale, vrai signe moins (U+2212) ;
-    `signe` ajoute « + » aux évolutions positives."""
-    if v is None:
-        return None
-    texte = f"{abs(v):,.{decimales}f}".replace(",", "X").replace(".", ",").replace("X", ESPACE_FINE)
-    nul = float(texte.replace(ESPACE_FINE, "").replace(",", ".")) == 0
-    if v < 0 and not nul:
-        return "\u2212" + texte
-    return ("+" + texte) if (signe and v > 0 and not nul) else texte
 
 
 def ecrire(chemin: Path, donnees) -> None:
@@ -113,6 +102,7 @@ def bloc_indicateur(d: dict, v: dict | None, comp: dict | None, refs: list[dict]
         valeur_texte = v["texte"] if d["agregation"] == "categorie" else formater(v["valeur"], d["decimales"], signe)
     bloc = {
         "id": d["id"], "theme": d["theme"], "libelle": d["libelle"], "unite": d["unite"],
+        "fiche": slug(f"{d['id']}-{d['libelle']}"), "theme_slug": approfondissement.slug_theme(d["theme"]),
         "portrait": bool(d.get("portrait")), "etat": etat,
         "valeur": v["valeur"] if v and etat in ("valeur", "zero") and d["agregation"] != "categorie" else None,
         "valeur_texte": valeur_texte, "periode": v["periode"] if v else None,
@@ -139,6 +129,228 @@ def bloc_indicateur(d: dict, v: dict | None, comp: dict | None, refs: list[dict]
         bloc["comparaison_masquee"] = (f"Moins de {CONFIG.taille_min_groupe} communes semblables ont une valeur "
                                        "diffusée : pas de repère de position.")
     return bloc
+
+
+# Indicateurs V1 sans calcul propre dans le prototype, mais lisibles dans une vue détaillée de la page thème.
+VISIBLES_DANS = {"L01": "logement", "M02": "logement"}
+# Écarts connus entre le calcul du prototype et la définition cible : ils sont dits, pas corrigés (décision de T).
+ECARTS_DEFINITION = {
+    "FI1": "La définition cible rapporte les dépenses à la population DGF ; ce prototype utilise la population municipale.",
+    "Q01": "La définition cible compte les types d'équipements par gamme ; "
+           "ce prototype compte les équipements pour 1 000 habitants.",
+    "L02": "Le fichier n'a pas de parc de la dernière année : les vacants sont rapportés au parc de l'année précédente.",
+}
+MOTS_ETAT = {"valeur": "Valeur", "zero": "Zéro", "secret": "Secret statistique", "non_diffuse_maille": "Non diffusé",
+             "hors_couverture": "Hors du champ", "pas_encore_disponible": "Pas encore disponible",
+             "sans_objet": "Sans objet"}
+
+
+def resume(blocs: list[dict], comparee: bool) -> list[str]:
+    """Présentation du territoire, en phrases par modèles (RG30) : d'abord ce qu'il est, puis ce qui le distingue."""
+    par_id = {b["id"]: b for b in blocs}
+    phrases = [par_id[i]["phrase"] for i in ("D01", "D02") if i in par_id and par_id[i]["phrase"]]
+    if comparee:
+        ecarts = [b for b in blocs if b.get("portrait") and b["comparaison"] and b["id"] != "D02"
+                  and b["comparaison"]["position"] != "proche"]
+        for b in ecarts[:3]:
+            sens = "au-dessus" if b["comparaison"]["position"] == "plus élevée" else "au-dessous"
+            phrases.append(f"{b['libelle']} : {b['valeur_texte']} {b['unite']}, {sens} de la moitié centrale "
+                           "des communes semblables.")
+    return phrases
+
+
+def synthese_themes(blocs: list[dict], points: dict | None, vues: dict[str, list[dict]], v1: dict) -> list[dict]:
+    """Une entrée par thème, pour orienter depuis le portrait : ses chiffres, ses points signalés, sa première lecture."""
+    attention = {p["indicateur"] for p in (points or {}).get("attention", [])}
+    forts = {p["indicateur"] for p in (points or {}).get("forts", [])}
+    sortie = []
+    for theme, question in approfondissement.THEMES:
+        s = approfondissement.slug_theme(theme)
+        liste = sorted((b for b in blocs if b["theme"] == theme), key=lambda b: not b["portrait"])
+        lecture = next((v["lecture"] for v in vues.get(s, []) if v.get("lecture")), None)
+        sortie.append({
+            "theme": theme, "slug": s, "question": question, "disponible": bool(liste),
+            "a_venir": sum(1 for d in v1.values() if d["theme"] == theme) if not liste else 0,
+            "cartes": [{k: b[k] for k in ("id", "libelle", "unite", "etat", "valeur_texte")} for b in liste[:2]],
+            "attention": sum(1 for b in liste if b["id"] in attention),
+            "forts": sum(1 for b in liste if b["id"] in forts),
+            "lecture": lecture,
+        })
+    return sortie
+
+
+def non_dit(blocs: list[dict]) -> list[dict]:
+    """Ce que la fiche ne dit pas : les indicateurs sans valeur publiée, avec leur raison, par état."""
+    return [{"id": b["id"], "libelle": b["libelle"], "etat": MOTS_ETAT.get(b["etat"], b["etat"]),
+             "raison": b["raisons"][0] if b["raisons"] else b["phrase_etat"]}
+            for b in blocs if b["etat"] not in ("valeur", "zero")]
+
+
+def texte_calcul(d: dict, defs: dict) -> str:
+    """Le calcul réellement appliqué par le prototype, écrit d'après son registre."""
+    c = d["calcul"]
+    t = c["type"]
+    if t == "ratio":
+        num, den = (c[k].replace("_", " ") for k in ("numerateur", "denominateur"))
+        return f"Rapport de deux mesures de la source : {num} sur {den}, multiplié par {c['facteur']}."
+    if t == "evolution":
+        return f"Taux annuel moyen entre deux années distantes de {c['ecart']} ans."
+    if t == "par_habitant":
+        return f"Mesure de la source rapportée à la population municipale, multipliée par {c['facteur']}."
+    return {"referentiel_population": "Population municipale du référentiel géographique.",
+            "valeur": "Valeur publiée par le producteur, reprise telle quelle.",
+            "colonne_valeur": "Valeur publiée par le producteur, reprise telle quelle.",
+            "colonnes_ratio": "Rapport de deux colonnes du fichier du producteur.",
+            "somme_colonnes": "Somme des flux annuels du fichier du producteur.",
+            "somme_subventions": "Somme des subventions attribuées, projet par projet.",
+            "categorie": "Catégorie attribuée par le producteur."}.get(t, "")
+
+
+def histogramme(valeurs: list[float], decimales: int, cases: int = 12) -> list[dict]:
+    """Répartition des communes par tranches de valeur : elle montre la forme, jamais qui est où (RG20)."""
+    if len(valeurs) < 2:
+        return []
+    tri = sorted(valeurs)
+    bas, haut = tri[0], tri[int(0.98 * (len(tri) - 1))]  # les valeurs extrêmes rejoignent la dernière tranche
+    if haut <= bas:
+        return []
+    pas = (haut - bas) / cases
+    compte = [0] * cases
+    for v in tri:
+        compte[min(int((v - bas) / pas), cases - 1)] += 1
+    return [{"de": formater(bas + i * pas, decimales), "a": formater(bas + (i + 1) * pas, decimales), "n": n}
+            for i, n in enumerate(compte)]
+
+
+def texte_valeur(d: dict, v: float | None, t: str | None) -> str | None:
+    if d["agregation"] == "categorie":
+        return t
+    return formater(v, d["decimales"], d["agregation"] == "evolution")
+
+
+def ligne_epci(d: dict, e: dict, valeur: tuple | None) -> dict:
+    diffusee = valeur is not None and valeur[1] in ("valeur", "zero")
+    return {"n": e["nom"], "s": e["slug"], "t": texte_valeur(d, valeur[0], None) if diffusee else None,
+            "m": None if diffusee else MOTS_ETAT.get(valeur[1] if valeur else "hors_couverture", "")}
+
+
+def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, epci_noms: dict, communes: list[dict],
+                      cfg=CONFIG) -> list[dict]:
+    """Catalogue des indicateurs (calculés et attendus) et fiche de chacun : définition, calcul, valeurs par commune."""
+    entrees = []
+    references = dict(con.execute("SELECT indicateur || '|' || niveau, valeur FROM references_terr "
+                                  "WHERE niveau IN ('departement', 'france') AND (niveau = 'france' OR code = ?)",
+                                  [cfg.departement_pilote]).fetchall())
+    ids = list(dict.fromkeys([*v1, *defs]))
+    ordre_themes = [t for t, _ in approfondissement.THEMES]
+    ids.sort(key=lambda i: ordre_themes.index((v1.get(i) or defs[i])["theme"]))
+    for ind in ids:
+        d, cible = defs.get(ind), v1.get(ind)
+        base = d or cible
+        id_slug = slug(f"{ind}-{base['libelle']}")
+        theme = base["theme"]
+        usages = (cible or {}).get("usages") or []
+        entree = {"id": ind, "slug": id_slug, "libelle": base["libelle"], "theme": theme,
+                  "theme_slug": approfondissement.slug_theme(theme), "unite": base.get("unite"),
+                  "calcule": d is not None, "usages": usages if isinstance(usages, list) else [usages],
+                  "definition": (cible or {}).get("definition"), "maille": (cible or {}).get("maille_min"),
+                  "visible_dans": VISIBLES_DANS.get(ind)}
+        entrees.append(entree)
+        fiche = entree | {"sources_attendues": len((cible or {}).get("sources") or []), "valeurs": [], "epci": [],
+                          "histogramme": [], "etats": [], "references": []}
+        if d:
+            source = sources[d["source"]]
+            lignes = {r[0]: r[1:] for r in con.execute(
+                "SELECT code, valeur, texte, etat, fiabilite, periode FROM valeurs "
+                "WHERE type = 'commune' AND indicateur = ?",
+                [ind]).fetchall()}
+            signe = d["agregation"] == "evolution"
+            valeurs, comptes, nums, periodes = [], {}, [], set()
+            for c in communes:
+                v, t, etat, fiab, periode = lignes.get(c["code"], (None, None, "hors_couverture", None, None))
+                diffusee = etat in ("valeur", "zero")
+                comptes[etat] = comptes.get(etat, 0) + 1
+                if diffusee and v is not None:
+                    nums.append(v)
+                if periode:
+                    periodes.add(periode)
+                valeurs.append({"c": c["code"], "n": c["nom"], "s": c["slug"], "e": epci_noms.get(c["epci"], {}).get("nom"),
+                                "t": texte_valeur(d, v, t) if diffusee else None, "p": periode if diffusee else None,
+                                "m": None if diffusee else MOTS_ETAT.get(etat, etat),
+                                "f": MOTS_FIABILITE.get(fiab) if diffusee and fiab else None})
+            epci = {r[0]: r[1:] for r in con.execute(
+                "SELECT code, valeur, etat FROM valeurs WHERE type = 'epci' AND indicateur = ?", [ind]).fetchall()}
+            fiche |= {
+                "source": source, "calcul_texte": texte_calcul(d, defs),
+                "fiabilite_mot": MOTS_FIABILITE.get(d["fiabilite_base"]),
+                "comparable": bool(d.get("comparable")), "sens": d.get("sens"),
+                "periode": max(periodes) if len(periodes) == 1 else None,
+                "ecart_definition": ECARTS_DEFINITION.get(ind),
+                "valeurs": valeurs,
+                "etats": [{"mot": MOTS_ETAT.get(k, k), "n": n} for k, n in sorted(comptes.items(), key=lambda x: -x[1])],
+                "histogramme": [] if d["agregation"] == "categorie" else histogramme(nums, d["decimales"]),
+                "references": [{"nom": nom, "texte": formater(references[f"{ind}|{niv}"], d["decimales"], signe)}
+                               for niv, nom in (("departement", "Côte-d'Or"), ("france", "France"))
+                               if references.get(f"{ind}|{niv}") is not None],
+                "epci": [ligne_epci(d, e, epci.get(c)) for c, e in sorted(epci_noms.items(), key=lambda x: x[1]["nom"])],
+            }
+        ecrire(sortie / "indicateurs" / f"{id_slug}.json", fiche)
+    ecrire(sortie / "catalogue.json", entrees)
+    return entrees
+
+
+def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogue: list[dict], sources: dict) -> dict:
+    """Fond, couches et aperçus du département ; renvoie la position de chaque commune sur la carte de situation."""
+    if not existe(con, "brut_S002"):
+        return {}
+    contours = {c: json.loads(g) for c, g in con.execute("SELECT code, geometrie FROM brut_S002").fetchall()}
+    epci_de = {c["code"]: c["epci"] for c in communes}
+    fond = cartographie.construire_fond(contours, epci_de)
+    petit = cartographie.construire_fond(contours, epci_de, cartographie.LARGEUR_APERCU)
+    noms = {c["code"]: c for c in communes}
+    fiches = {e["id"]: e["slug"] for e in catalogue}
+    couches = []
+    for ind, d in defs.items():
+        if d["agregation"] == "categorie":
+            continue
+        lignes = {c: (v, e) for c, v, e in con.execute(
+            "SELECT code, valeur, etat FROM valeurs WHERE type = 'commune' AND indicateur = ?", [ind]).fetchall()
+            if c in noms}
+        periodes = [r[0] for r in con.execute(
+            "SELECT DISTINCT periode FROM valeurs WHERE type = 'commune' AND indicateur = ? "
+            "AND periode IS NOT NULL AND etat IN ('valeur', 'zero')", [ind]).fetchall()]
+        mode = "symboles" if d["agregation"] == "somme" else "aplats"
+        divergente = d["agregation"] == "evolution"
+        couches.append(cartographie.couche(
+            slug(d["libelle"]), d["libelle"], d["theme"], d["unite"], sources[d["source"]]["producteur"],
+            periodes[0] if len(periodes) == 1 else None, d["decimales"], lignes, mode,
+            [-1, -0.25, 0.25, 1] if divergente else None, divergente, fiches.get(ind)))
+    if existe(con, "brut_S077"):
+        surfaces = {}
+        if "surfcom2025" in colonnes(con, "brut_S077"):
+            surfaces = {str(c).zfill(5): s for c, s in con.execute(
+                "SELECT idcom, TRY_CAST(surfcom2025 AS DOUBLE) FROM brut_S077").fetchall()}
+        if surfaces:
+            densite = {c: ((n["population"] or 0) / (surfaces[c] / 1e6), "valeur")
+                       for c, n in noms.items() if surfaces.get(c)}
+            couches.insert(0, cartographie.couche(
+                "densite-de-population", "Densité de population", "Démographie", "habitants par km²",
+                f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", None, 1, densite,
+                seuils=cartographie.SEUILS_DENSITE))
+    jetons = cartographie.jetons_atlas()
+    communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "d": g["d"], "x": g["x"], "y": g["y"]}
+                     for c, g in fond["communes"].items() if c in noms]
+    ecrire(sortie / "cartes" / "fond.json", {k: fond[k] for k in ("viewBox", "largeur", "hauteur", "departement", "epci")}
+           | {"communes": communes_fond})
+    ecrire(sortie / "cartes" / "couches.json", [{k: v for k, v in c.items() if k != "valeurs"} for c in couches])
+    for c in couches:
+        ecrire(sortie / "cartes" / "couches" / f"{c['slug']}.json", c)
+        ecrire_texte(sortie / "cartes" / "apercus" / f"{c['slug']}.svg",
+                     cartographie.apercu(petit, c, jetons, c["titre"]))
+    ecrire_texte(sortie / "cartes" / "apercus" / "situation.svg",
+                 cartographie.apercu(petit, None, jetons, "Le département et ses intercommunalités"))
+    return {c["c"]: {"x": round(c["x"] / fond["largeur"] * 100, 1), "y": round(c["y"] / fond["hauteur"] * 100, 1)}
+            for c in communes_fond}
 
 
 def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
@@ -215,6 +427,11 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             etapes.append({"niveau": "commune", "nom": c["nom"], "slug": c["slug"]})
         return etapes
 
+    portee_vues = approfondissement.portee(con, cfg)
+    vues = approfondissement.calculer_vues(con, portee_vues)
+    catalogue = publier_catalogue(con, sortie, defs, v1, sources, {c: noms["epci"][c] for c in epci_codes}, communes, cfg)
+    situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
+
     index = []
     for c in communes:
         g = groupes.get(c["code"], {})
@@ -265,8 +482,13 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "indicateurs": blocs,
             "portrait": portrait(blocs, points.get(c["code"], {}).get("attention", []), v1),
             "points": points.get(c["code"], {"attention": [], "forts": []}),
+            "resume": resume(blocs, True),
+            "situation": situation.get(c["code"]),
+            "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
+            "non_dit": non_dit(blocs),
         }
         ecrire(sortie / "communes" / f"{c['slug']}.json", fiche)
+        ecrire(sortie / "themes" / "communes" / f"{c['slug']}.json", vues["commune", c["code"]])
         index.append({"t": "commune", "c": c["code"], "n": c["nom"], "s": c["slug"], "p": c["population"],
                       "e": e["nom"] if e else None, "cp": c["codes_postaux"]})
         for a in anciennes.get(c["code"], []):  # RG06 : recherchables, renvoyées vers la commune actuelle
@@ -295,8 +517,12 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             # Ordre alphabétique : aucune liste publique n'est classée par valeur (RG20).
             "communes": [{"code": m["code"], "nom": m["nom"], "slug": m["slug"] if m["departement"] == dep else None,
                           "population_texte": formater(m["population"])} for m in membres],
+            "resume": resume(blocs, False),
+            "themes": synthese_themes(blocs, None, vues["epci", code], v1),
+            "non_dit": non_dit(blocs),
         }
         ecrire(sortie / "intercommunalites" / f"{e['slug']}.json", fiche)
+        ecrire(sortie / "themes" / "intercommunalites" / f"{e['slug']}.json", vues["epci", code])
         index.append({"t": "epci", "c": code, "n": e["nom"], "s": e["slug"], "p": e["population"], "e": None, "cp": ""})
 
     for gslug, info in groupes_publies.items():
@@ -311,11 +537,23 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                          "slug": m["slug"] if m["departement"] == dep else None} for m in membres]})
 
     ecrire(sortie / "index.json", sorted(index, key=lambda x: (x["t"], x["n"])))
+    # Le département a ses pages de thème : c'est la porte d'entrée « par thème ».
+    ecrire(sortie / "themes" / "departement.json", vues[portee_vues.departement.cle])
+    themes_meta = [{"theme": t, "slug": approfondissement.slug_theme(t), "question": q,
+                    "disponible": any(d["theme"] == t for d in defs.values()),
+                    "indicateurs": sum(1 for e in catalogue if e["theme"] == t),
+                    "calcules": sum(1 for e in catalogue if e["theme"] == t and e["calcule"])}
+                   for t, q in approfondissement.THEMES]
+    recherche = sorted(index, key=lambda x: (x["t"], x["n"]))
+    recherche += [{"t": "theme", "c": t["slug"], "n": t["theme"], "s": t["slug"]} for t in themes_meta]
+    recherche += [{"t": "indicateur", "c": e["id"], "n": e["libelle"], "s": e["slug"], "e": e["theme"]} for e in catalogue]
+    ecrire(sortie / "recherche.json", recherche)
     ecrire(sortie / "meta.json", {
         "departement": {"code": dep, "nom": noms["departement"].get(dep)},
         "indicateurs": [{k: d[k] for k in ("id", "theme", "libelle", "unite", "source")} for d in defs.values()],
         "sources": sources,
         "geographie": f"COG au 1er janvier {cfg.millesime_geo}",
         "mise_a_jour": integre_le,
+        "themes": themes_meta,
     })
     return {"communes": len(communes), "intercommunalites": len(epci_codes)}

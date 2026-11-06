@@ -10,6 +10,15 @@ S001:
     url: https://registry.npmjs.org/@etalab/decoupage-administratif/-/decoupage-administratif-6.0.0.tgz
   nom: Référentiel géographique (code officiel géographique 2026, EPCI, populations
     de référence 2023)
+S002:
+  acquis_le: '2026-11-06T18:24:38Z'
+  fichiers:
+  - fichier: S002/communes-100m.geojson.gz
+    sha256: 4530cbf87a3af387c2da95935376f74b93eabd0a7595eacc5b7e0ed94a0b3778
+    taille: 8237354
+    titre: ''
+    url: https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2026/geojson/communes-100m.geojson.gz
+  nom: Contours des communes au 1er janvier 2026 (généralisation 100 m)
 S015:
   acquis_le: '2026-11-05T20:48:04Z'
   fichiers:

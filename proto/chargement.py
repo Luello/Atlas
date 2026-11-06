@@ -20,6 +20,7 @@ import yaml
 from openpyxl import load_workbook
 
 from .acquisition import charger_contrats
+from .cartographie import charger_contours
 from .config import CONFIG
 from .entrepot import q
 from .fichiers import chemin_sql, ecrire_texte, lire_texte
@@ -125,7 +126,9 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
         if sid == "S001" or not dossier.exists():
             continue
         try:
-            if mode == "melodi":
+            if sid == "S002":
+                rapport[sid] = {"lignes": charger_contours(con, next(dossier.glob("*.geojson*")))}
+            elif mode == "melodi":
                 archive = dossier / f"{c['acquisition']['jeu']}_CSV_FR.zip"  # le jeu du contrat, pas un ancien
                 if not archive.exists():
                     continue
@@ -240,6 +243,13 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
             ok = existe(con, "ref_communes")
             resultats.append({"source": sid, "cle": "referentiel", "statut": "ok" if ok else "absent",
                               "detail": "référentiel chargé" if ok else "lancer proto charger"})
+            continue
+        if sid == "S002" and existe(con, table):
+            attendues = con.execute("SELECT count(*) FROM ref_communes WHERE departement = ?",
+                                    [CONFIG.departement_pilote]).fetchone()[0]
+            trouvees = con.execute(f"SELECT count(*) FROM {table} t JOIN ref_communes r ON r.code = t.code").fetchone()[0]
+            resultats.append({"source": sid, "cle": "contours", "statut": "ok" if trouvees == attendues else "absent",
+                              "detail": f"{trouvees} contours pour {attendues} communes"})
             continue
         if not existe(con, table):
             resultats.append({"source": sid, "cle": "*", "statut": "absent",

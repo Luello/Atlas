@@ -10,7 +10,7 @@ Côte-d'Or. Le prototype sert à tester quatre hypothèses avant de construire l
 | H3 La géographie versionnée tient | Série de population recalculée dans le millésime 2026, communes nouvelles comprises : totaux identiques aux populations publiées par l'INSEE | `donnees/sorties/controles.yaml` |
 | H4 Les comparaisons et les points d'attention sont pertinents | Au moins 95 % des communes ont un groupe de 30 membres ; taux d'acceptation des points relevé par un expert de la Côte-d'Or sur 20 communes | `donnees/sorties/controles.yaml`, puis relecture écrite par l'expert |
 
-Ce n'est pas le service : pas de compte, pas d'espace agent, pas de carte interactive, une seule région.
+Ce n'est pas le service : pas de compte, pas d'espace agent, une seule région.
 
 ## Prérequis
 
@@ -24,7 +24,7 @@ Ce n'est pas le service : pas de compte, pas d'espace agent, pas de carte intera
 
 ```bash
 python taches.py installer   # pip install -e ".[dev]" et npm ci dans site/
-python taches.py tout        # télécharge les 12 sources, calcule et publie les fiches JSON
+python taches.py tout        # télécharge les 13 sources, calcule et publie les fiches JSON
 python taches.py verifier    # À LIRE : contrats confrontés aux fichiers réels (voir ci-dessous)
 python taches.py site        # fiches HTML dans site/build, plus le poids mesuré dans site/mesure.json
 python taches.py relecture   # classeur de relecture experte des points signalés (H4), sur données réelles
@@ -75,7 +75,7 @@ proto/                       la chaîne : acquisition, chargement, vérification
                              points signalés, contrôles H3 et H4, publication, empreintes (H1)
 tests/                       tests sur sources SYNTHÉTIQUES (forme réelle, valeurs tirées au hasard)
 orchestration/               actifs Dagster, facultatif (ADR-03)
-site/                        SvelteKit 3 et adapter-static : une page HTML par fiche (ADR-06)
+site/                        SvelteKit 3 et adapter-static : une page HTML par page du site (ADR-06)
 scripts/                     cohérence des registres
 taches.py                    tâches (installer, tout, verifier, tests, h1, site, mesurer, relecture…), tous systèmes
 CLAUDE.md                    consignes pour Claude Code : contexte, règles à respecter, première exécution
@@ -87,6 +87,7 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | Id | Source | Producteur | Mode |
 |---|---|---|---|
 | S001 | Référentiel géographique (COG 2026, EPCI, populations de référence 2023) | INSEE, DGCL ; paquet Etalab | npm, intégrité vérifiée |
+| S002 | Contours des communes 2026, d'après Admin Express (IGN) | data.gouv.fr | fichier (ODbL) |
 | S015 | Grille communale de densité à 7 niveaux, 2026 | INSEE | fichier |
 | S023 | Recensement 2023, population par sexe et âge | INSEE | Melodi `DS_RP_TD_POPULATION_AGESEX_PRINC` |
 | S024 | Populations municipales (séries, 1968 à 2023) | INSEE | Melodi `DS_POPULATIONS_HISTORIQUES` |
@@ -130,6 +131,32 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 - **Date de mise à jour** (RG23) : date de la dernière acquisition d'un contenu nouveau, lue dans le verrou ; elle
   ne change pas tant que les empreintes ne changent pas, ce qui garde H1.
 
+## Parcours de l'application
+
+- **Accueil** : recherche globale (territoire, thème, indicateur ; touche « / » depuis toute page), trois entrées, thèmes, cartes.
+- **Territoire** : portrait (résumé, carte de situation, chiffres clés, points signalés, thèmes à approfondir, ce que la fiche
+  ne dit pas), puis une page par thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
+- **Thème** : points signalés, chiffres clés, vues détaillées tirées des mêmes fichiers (`proto/approfondissement.py`), à
+  l'échelle de la commune, de l'intercommunalité ou du département. Sept thèmes sur quinze attendent leurs sources : ils sont
+  annoncés, sans aucun chiffre.
+- **Indicateurs** : catalogue des 57 indicateurs, fiche de chacun (définition, calcul, écart avec la cible, répartition, valeurs
+  par commune par ordre alphabétique, CSV).
+- **Cartes** : atlas et explorateur en SVG, sans bibliothèque (`proto/cartographie.py`) : aplats par classes pour les taux,
+  symboles proportionnels pour les effectifs, secret hachuré, liste équivalente alphabétique.
+
+Les vues détaillées n'ajoutent aucun indicateur au registre : elles appliquent les mêmes règles (secret repris tel quel,
+non-diffusion sous 20 cas, fiabilité selon l'effectif, phrases par modèles, aucune liste classée par valeur).
+
+## Résultats du 6 novembre 2026 (13 sources réelles)
+
+- **H1** : `reproductible: true`, 0 fichier différent sur 1 553. Chaîne verrouillée en 3 min 44 s.
+- **H2** (laboratoire, Lighthouse 13.6, profil mobile, serveur sans compression, sept pages) : LCP 1,5 à 1,7 s sur six pages,
+  **3,3 s sur l'explorateur de cartes** ; CLS au plus 0,001 ; TBT 240 à 340 ms ; accessibilité 100. **INP non mesuré.**
+  7 982 pages construites en 3 à 5 min. Premier chargement d'une fiche : 150 Ko compressés, polices comprises.
+- **H3** : 201 totaux sur 201 conformes.
+- **H4** : 99,8 % à 100 % des communes avec un groupe de 30 ; relecture experte à faire.
+- **Tests** : 64.
+
 ## Résultats de la première exécution (4 novembre 2026, sans accès aux producteurs)
 
 L'environnement d'écriture n'atteignait que npm, PyPI et GitHub. Seul le référentiel (S001) était donc réel ;
@@ -151,5 +178,5 @@ les autres indicateurs sont « pas encore disponibles ».
 
 ## Licence
 
-Code sous EUPL 1.2. Données : licences des producteurs (Licence Ouverte 2.0 pour toutes les sources publiques
-citées ; MIT pour le paquet npm d'Etalab).
+Code sous EUPL 1.2. Données : licences des producteurs (Licence Ouverte 2.0 pour les sources statistiques citées ;
+MIT pour le paquet npm d'Etalab ; ODbL 1.0 pour les contours, attribués sur chaque carte).

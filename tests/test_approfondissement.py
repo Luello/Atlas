@@ -1,0 +1,157 @@
+"""Vues détaillées par thème : mêmes règles que les indicateurs (secret, petits effectifs, aucun classement)."""
+
+import json
+
+from proto import approfondissement as a
+from proto import cartographie as k
+from proto.config import CONFIG
+from proto.publication import histogramme, resume, synthese_themes, texte_calcul
+
+
+def lire(chemin):
+    return json.loads((CONFIG.sorties / "site" / chemin).read_text(encoding="utf-8"))
+
+
+def test_quinze_themes_du_registre_avec_une_adresse_stable():
+    assert len(a.THEMES) == 15
+    assert a.slug_theme("Équipements et services") == "equipements-et-services"
+    assert a.slug_theme("Démographie") == "demographie"
+
+
+def test_repartition_non_publiee_sous_vingt_cas():
+    v = a.repartition("x", "X", "S065", "2023", [("a", "A"), ("b", "B")], {"a": 12, "b": 7}, [])
+    assert v["type"] == "etat" and v["etat"] == "non_diffuse_maille"
+
+
+def test_repartition_signale_les_petits_effectifs_et_compare_aux_references():
+    v = a.repartition(
+        "x", "X", "S065", "2023", [("a", "A"), ("b", "B")], {"a": 600, "b": 150}, [("Côte-d'Or", {"a": 500, "b": 500})]
+    )
+    assert [ligne["fiabilite"] for ligne in v["lignes"]] == ["A", "C"]
+    assert v["lignes"][0]["mesure"] == 80.0 and v["lignes"][0]["refs"][0]["mesure"] == 50.0
+    assert "moins de 200" in v["notes"][0]
+    assert v["lecture"].startswith("A : 80,0")
+
+
+def test_somme_de_communes_refusee_si_une_commune_manque():
+    assert a.additionner({"a": 1.0, "b": 2.0}, ["a", "b"]) == 3.0
+    assert a.additionner({"a": 1.0}, ["a", "b"]) is None
+
+
+def test_un_secret_reste_un_trou_dans_la_courbe():
+    v = a.courbe(
+        "x", "X", "S066", "logements", [{"nom": "N", "points": [(2024, 12.0), (2025, None)], "absent": "secret"}], "Lecture."
+    )
+    assert v["series"][0]["points"][1] == [2025, None, "secret"]
+
+
+def test_filosofi_distingue_le_secret_de_la_valeur_non_publiee():
+    assert a.absence_filosofi({("MED_SL",): (None, "secret")}, "x", "X", "MED_SL")["etat"] == "secret"
+    assert a.absence_filosofi({("MED_SL",): (None, None)}, "x", "X", "MED_SL")["etat"] == "non_diffuse_maille"
+
+
+def test_resume_compose_par_modeles_sans_repeter_l_evolution():
+    def bloc(i, position=None):
+        comp = {"position": position} if position else None
+        return {
+            "id": i,
+            "phrase": f"Phrase {i}.",
+            "portrait": True,
+            "comparaison": comp,
+            "libelle": i,
+            "valeur_texte": "1",
+            "unite": "%",
+        }
+
+    texte = resume([bloc("D01"), bloc("D02", "plus faible"), bloc("R01", "plus élevée")], True)
+    assert texte == ["Phrase D01.", "Phrase D02.", "R01 : 1 %, au-dessus de la moitié centrale des communes semblables."]
+
+
+def test_histogramme_compte_toutes_les_communes_sans_les_nommer():
+    h = histogramme([float(x) for x in range(100)], 0)
+    assert sum(c["n"] for c in h) == 100 and set(h[0]) == {"de", "a", "n"}
+    assert histogramme([1.0], 0) == []
+
+
+def test_synthese_annonce_les_themes_sans_donnees():
+    bloc = {
+        "id": "D01",
+        "theme": "Démographie",
+        "portrait": True,
+        "libelle": "P",
+        "unite": "h",
+        "etat": "valeur",
+        "valeur_texte": "1",
+    }
+    themes = {
+        t["slug"]: t
+        for t in synthese_themes(
+            [bloc], {"attention": [{"indicateur": "D01"}], "forts": []}, {}, {"E01": {"theme": "Emploi et économie"}}
+        )
+    }
+    assert themes["demographie"]["disponible"] and themes["demographie"]["attention"] == 1
+    assert not themes["emploi-et-economie"]["disponible"] and themes["emploi-et-economie"]["a_venir"] == 1
+
+
+def test_calcul_ecrit_d_apres_le_registre():
+    assert "6 ans" in texte_calcul({"calcul": {"type": "evolution", "ecart": 6}}, {})
+
+
+def test_publication_des_themes_et_du_catalogue(chaine):
+    meta = lire("meta.json")
+    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 8
+    catalogue = lire("catalogue.json")
+    assert len(catalogue) == 57 and sum(e["calcule"] for e in catalogue) == 17
+    vues = lire("themes/communes/21425-montbard.json")
+    assert "logement" in vues
+    assert "demographie" in lire("themes/departement.json")
+
+
+def test_fiche_indicateur_par_ordre_alphabetique_sans_classement(chaine):
+    fiche = next(e for e in lire("catalogue.json") if e["id"] == "R01")
+    valeurs = lire(f"indicateurs/{fiche['slug']}.json")["valeurs"]
+    assert len(valeurs) == 698
+    assert not any(k in valeurs[0] for k in ("rang", "classement"))
+
+
+def test_recherche_couvre_territoires_themes_et_indicateurs(chaine):
+    types = {e["t"] for e in lire("recherche.json")}
+    assert {"commune", "epci", "theme", "indicateur"} <= types
+
+
+def carre(x, y, c=0.1):
+    return {"type": "Polygon", "coordinates": [[[x, y], [x + c, y], [x + c, y + c], [x, y + c], [x, y]]]}
+
+
+def test_lambert93_retrouve_un_point_connu():
+    x, y = k.lambert93(3.0, 46.5)  # origine de la projection
+    assert round(x) == 700000 and round(y) == 6600000
+
+
+def test_fond_tire_contour_et_limites_des_frontieres_partagees():
+    fond = k.construire_fond({"a": carre(5.0, 47.0), "b": carre(5.1, 47.0), "c": carre(5.2, 47.0)},
+                             {"a": "e1", "b": "e1", "c": "e2"}, 300)
+    assert set(fond["communes"]) == {"a", "b", "c"} and fond["departement"]
+    assert fond["epci"].count("M") == 1  # une seule limite : entre b et c, pas entre a et b
+
+
+def test_un_secret_n_a_jamais_la_couleur_d_une_valeur():
+    c = k.couche("x", "X", "T", "%", "S", "2023", 1,
+                 {"a": (1.0, "valeur"), "b": (2.0, "valeur"), "c": (None, "secret"), "d": (0.0, "zero")})
+    assert "k" not in c["valeurs"]["c"] and c["valeurs"]["c"]["m"] == "Secret statistique"
+    assert "k" in c["valeurs"]["d"] and c["etats"] == [{"mot": "Secret statistique", "n": 1}]
+    assert sum(x["n"] for x in c["classes"]) == 3
+
+
+def test_classes_sans_seuil_en_double_et_seuils_imposes():
+    assert k.seuils_quantiles([1.0] * 50 + [2.0] * 50, 0) == [2.0]
+    c = k.couche("x", "X", "T", "h", "S", None, 1, {"a": (5.0, "valeur"), "b": (150.0, "valeur")}, seuils=[10, 20, 40, 100])
+    assert c["valeurs"]["a"]["k"] == 0 and c["valeurs"]["b"]["k"] == 4 and len(c["classes"]) == 5
+
+
+def test_cartes_publiees(chaine):
+    assert len(lire("cartes/fond.json")["communes"]) == 698
+    couches = lire("cartes/couches.json")
+    assert len(couches) >= 15 and not any("valeurs" in c for c in couches)
+    assert (CONFIG.sorties / "site" / "cartes" / "apercus" / "situation.svg").exists()
+    assert lire("communes/21425-montbard.json")["situation"]["x"] >= 0

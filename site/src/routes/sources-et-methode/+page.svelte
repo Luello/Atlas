@@ -42,6 +42,20 @@
 		</tbody>
 	</table>
 
+	<h2>Vues détaillées et cartes</h2>
+	<p>
+		Les pages de thème montrent ce que les mêmes fichiers disent de plus : l’évolution dans le temps et le détail
+		d’une valeur. Elles suivent les mêmes règles : valeur du producteur reprise telle quelle, secret repris tel quel, rien
+		sous 20 cas, fiabilité selon l’effectif.
+	</p>
+	<p>
+		Les cartes utilisent des classes établies sur les communes du département, ou des symboles proportionnels pour les
+		effectifs. Un secret ou une valeur non diffusée n’a jamais la couleur d’une valeur. Une carte montre une répartition :
+		elle ne classe aucune commune. Contours : data.gouv.fr, d’après Admin Express (IGN), licence ODbL.
+	</p>
+</section>
+
+<section class="section">
 	<h2>Les sept états d’une donnée</h2>
 	<dl class="etats">
 		{#each ETATS as [nom, sens] (nom)}<dt>{nom}</dt><dd>{sens}</dd>{/each}

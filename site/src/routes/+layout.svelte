@@ -3,23 +3,35 @@
 	import '#lib/site.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Recherche from '#lib/composants/Recherche.svelte';
 	// Les deux fichiers latins sont demandés dès l'en-tête, sans attendre la feuille de style.
 	import sansLatin from '@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url';
 	import serifLatin from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 
 	let { children } = $props();
 	const NAV = [
-		{ href: resolve('/'), libelle: 'Accueil' },
-		{ href: resolve('/communes'), libelle: 'Toutes les communes' },
-		{ href: resolve('/sources-et-methode'), libelle: 'Sources et méthode' }
+		{ href: resolve('/communes') + '/', libelle: 'Territoires', prefixes: ['/communes', '/intercommunalites', '/groupes'] },
+		{ href: resolve('/indicateurs') + '/', libelle: 'Indicateurs', prefixes: ['/indicateurs'] },
+		{ href: resolve('/cartes') + '/', libelle: 'Cartes', prefixes: ['/cartes'] },
+		{ href: resolve('/sources-et-methode') + '/', libelle: 'Sources et méthode', prefixes: ['/sources-et-methode'] }
 	];
-	const courant = (href) => page.url.pathname === href || page.url.pathname === href + '/';
+	// Les liens pré-rendus sont relatifs : la rubrique courante se lit dans la route.
+	const courant = (l) => l.prefixes.some((p) => page.route.id?.startsWith(p));
+	// « / » amène à la recherche depuis n'importe quelle page, comme sur la maquette.
+	function raccourci(ev) {
+		const cible = ev.target;
+		if (ev.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(cible?.tagName) && !cible?.isContentEditable) {
+			ev.preventDefault();
+			document.getElementById('recherche-entete')?.focus();
+		}
+	}
 </script>
 
 <svelte:head>
 	<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={sansLatin} />
 	<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={serifLatin} />
 </svelte:head>
+<svelte:window onkeydown={raccourci} />
 
 <div class="at at-page">
 	<a class="evitement" href="#contenu">Aller au contenu</a>
@@ -31,36 +43,27 @@
 			</a>
 			<nav class="at-nav" aria-label="Navigation principale">
 				{#each NAV as l (l.href)}
-					<a href={l.href} aria-current={courant(l.href) ? 'page' : undefined}>{l.libelle}</a>
+					<a href={l.href} aria-current={courant(l) ? 'page' : undefined}>{l.libelle}</a>
 				{/each}
 			</nav>
+			<Recherche ident="recherche-entete" compact />
 		</div>
 	</header>
 	<main id="contenu" tabindex="-1">
 		<div class="at-conteneur">
-			<p class="at-bandeau bandeau-proto">
-				<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>
-				<span
-					>Prototype : la géographie et les populations sont réelles ; une valeur « pas encore disponible »
-					signifie que la source n'a pas encore été téléchargée et vérifiée. Aucune valeur n'est estimée.</span
-				>
-			</p>
 			{@render children()}
 		</div>
 	</main>
 	<footer class="at-pied">
 		<div class="at-pied__in">
-			<span>Données publiques ouvertes, sous Licence Ouverte 2.0 sauf mention contraire.</span>
-			<a href={resolve('/sources-et-methode')}>Sources, méthode et limites</a>
+			<span>Prototype : données publiques réelles, aucune valeur estimée.</span>
+			<a href={resolve('/sources-et-methode') + '/'}>Sources, méthode et limites</a>
 			<span>Aucun classement public des communes.</span>
 		</div>
 	</footer>
 </div>
 
 <style>
-	.bandeau-proto {
-		margin: 16px 0 0;
-	}
 	main:focus {
 		outline: none;
 	}

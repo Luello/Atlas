@@ -1,12 +1,37 @@
 import { resolve } from '$app/paths';
 
+const DOSSIERS = { commune: 'communes', epci: 'intercommunalites' };
+
 /** Adresse de la fiche d'un territoire ; null pour les niveaux sans fiche dans le prototype. */
 export function lienTerritoire(niveau, slug) {
 	if (!slug) return null;
-	if (niveau === 'commune') return resolve('/communes/[slug]', { slug });
-	if (niveau === 'epci') return resolve('/intercommunalites/[slug]', { slug });
+	if (niveau === 'commune') return resolve('/communes/[slug]', { slug }) + '/';
+	if (niveau === 'epci') return resolve('/intercommunalites/[slug]', { slug }) + '/';
 	return null;
 }
+
+/** Page d'un thème pour un territoire. */
+export function lienTheme(niveau, slug, theme) {
+	return niveau === 'commune'
+		? resolve('/communes/[slug]/[theme]', { slug, theme }) + '/'
+		: resolve('/intercommunalites/[slug]/[theme]', { slug, theme }) + '/';
+}
+
+export function lienComparaison(slug) {
+	return resolve('/communes/[slug]/comparaison', { slug }) + '/';
+}
+
+export function lienSources(niveau, slug) {
+	return niveau === 'commune'
+		? resolve('/communes/[slug]/sources', { slug }) + '/'
+		: resolve('/intercommunalites/[slug]/sources', { slug }) + '/';
+}
+
+export const lienCentreTheme = (theme) => resolve('/indicateurs/themes/[theme]', { theme }) + '/';
+export const lienIndicateur = (slug) => resolve('/indicateurs/[slug]', { slug }) + '/';
+export const lienCarte = (couche) => resolve('/cartes/[couche]', { couche }) + '/';
+export const lienApercu = (nom) => resolve('/cartes/apercus/[nom].svg', { nom });
+export const dossierDe = (niveau) => DOSSIERS[niveau];
 
 export const NOMS_NIVEAUX = {
 	france: 'France',
@@ -15,17 +40,3 @@ export const NOMS_NIVEAUX = {
 	epci: 'Intercommunalité',
 	commune: 'Commune'
 };
-
-/** Thèmes dans l'ordre du registre des indicateurs. */
-export function parTheme(blocs) {
-	const themes = new Map();
-	for (const b of blocs) {
-		if (!themes.has(b.theme)) themes.set(b.theme, []);
-		themes.get(b.theme).push(b);
-	}
-	return [...themes].map(([theme, liste]) => ({ theme, ancre: ancre(theme), blocs: liste }));
-}
-
-export function ancre(texte) {
-	return 'theme-' + texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-}
