@@ -99,9 +99,9 @@ def test_calcul_ecrit_d_apres_le_registre():
 
 def test_publication_des_themes_et_du_catalogue(chaine):
     meta = lire("meta.json")
-    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 8
+    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 9
     catalogue = lire("catalogue.json")
-    assert len(catalogue) == 57 and sum(e["calcule"] for e in catalogue) == 17
+    assert len(catalogue) == 57 and sum(e["calcule"] for e in catalogue) == 21
     vues = lire("themes/communes/21425-montbard.json")
     assert "logement" in vues
     assert "demographie" in lire("themes/departement.json")
@@ -129,15 +129,24 @@ def test_lambert93_retrouve_un_point_connu():
 
 
 def test_fond_tire_contour_et_limites_des_frontieres_partagees():
-    fond = k.construire_fond({"a": carre(5.0, 47.0), "b": carre(5.1, 47.0), "c": carre(5.2, 47.0)},
-                             {"a": "e1", "b": "e1", "c": "e2"}, 300)
+    fond = k.construire_fond(
+        {"a": carre(5.0, 47.0), "b": carre(5.1, 47.0), "c": carre(5.2, 47.0)}, {"a": "e1", "b": "e1", "c": "e2"}, 300
+    )
     assert set(fond["communes"]) == {"a", "b", "c"} and fond["departement"]
     assert fond["epci"].count("M") == 1  # une seule limite : entre b et c, pas entre a et b
 
 
 def test_un_secret_n_a_jamais_la_couleur_d_une_valeur():
-    c = k.couche("x", "X", "T", "%", "S", "2023", 1,
-                 {"a": (1.0, "valeur"), "b": (2.0, "valeur"), "c": (None, "secret"), "d": (0.0, "zero")})
+    c = k.couche(
+        "x",
+        "X",
+        "T",
+        "%",
+        "S",
+        "2023",
+        1,
+        {"a": (1.0, "valeur"), "b": (2.0, "valeur"), "c": (None, "secret"), "d": (0.0, "zero")},
+    )
     assert "k" not in c["valeurs"]["c"] and c["valeurs"]["c"]["m"] == "Secret statistique"
     assert "k" in c["valeurs"]["d"] and c["etats"] == [{"mot": "Secret statistique", "n": 1}]
     assert sum(x["n"] for x in c["classes"]) == 3
@@ -163,3 +172,16 @@ def test_chaque_vue_et_chaque_carte_citent_leur_source(chaine):
         for vues in lire(fichier).values():
             assert all(v["source"] in sources for v in vues)
     assert all(c["source"] for c in lire("cartes/couches.json"))
+
+
+def test_emploi_rapport_entre_deux_jeux_a_la_meme_annee(chaine):
+    lt, lr = chaine.execute("""SELECT (SELECT OBS_VALUE FROM brut_S027 WHERE GEO = '21425'),
+                                      (SELECT OBS_VALUE FROM brut_S029 WHERE GEO = '21425')""").fetchone()
+    v = chaine.execute(
+        "SELECT valeur FROM valeurs WHERE type = 'commune' AND code = '21425' AND indicateur = 'E03'"
+    ).fetchone()[0]
+    assert abs(v - float(lt) / float(lr) * 100) < 1e-6
+    e04 = chaine.execute(
+        "SELECT valeur FROM valeurs WHERE type = 'commune' AND code = '21425' AND indicateur = 'E04'"
+    ).fetchone()[0]
+    assert e04 == float(chaine.execute("SELECT sum(OBS_VALUE::DOUBLE) FROM brut_S042 WHERE GEO = '21425'").fetchone()[0])

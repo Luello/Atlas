@@ -75,6 +75,30 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     _melodi(brutes / "S023", "DS_RP_TD_POPULATION_AGESEX_PRINC",
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "SEX", "AGE", "RP_MEASURE", "OBS_VALUE"], lignes)
 
+    # Emploi : emplois au lieu de travail (S027), actifs (S029), navettes (S026), établissements (S042), créations (S049).
+    lt, lr, nav, flo, side = [], [], [], [], []
+    for code, pop, _ in communes:
+        actifs = max(1, round(pop * r.uniform(0.38, 0.48)))
+        ailleurs = round(actifs * r.uniform(0.3, 0.8))
+        emplois = max(0, round(actifs * r.uniform(0.2, 1.6)))
+        lt.append([code, "COM", "2023", "NBEMP", "1", "Y_GE15", "_T", "_T", "_T", emplois])
+        lr.append([code, "COM", "2023", "POP", "1", "Y_GE15", "_T", "_T", actifs])
+        nav += [[code, "COM", "2023", "POP", "1", "Y_GE15", "20_30", "_T", ailleurs],
+                [code, "COM", "2023", "POP", "1", "Y_GE15", "_T", "_T", actifs]]
+        flo += [[code, "COM", "2024", "UNIT_LOC", "_T", "1T9X7", t, round(pop / r.uniform(40, 200)) if t == "E1T4" else 0]
+                for t in ("E1T4", "E5T9", "E10T19", "E20T49", "E50T99", "E100T199", "E200T499", "E_GE500")]
+        side.append([code, "COM", "2025", "BURE", "_T", "_T", round(pop / r.uniform(80, 300))])
+    _melodi(brutes / "S027", "DS_RP_EMPLOI_LT_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "EMPSTA_ENQ", "AGE",
+                                                       "SEX", "WKTIME", "EMPFORM", "OBS_VALUE"], lt)
+    _melodi(brutes / "S029", "DS_RP_EMPLOI_LR_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "EMPSTA_ENQ", "AGE",
+                                                       "SEX", "EDUC", "OBS_VALUE"], lr)
+    _melodi(brutes / "S026", "DS_RP_NAVETTES_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "EMPSTA_ENQ", "AGE",
+                                                      "WORK_AREA", "TRANS", "OBS_VALUE"], nav)
+    _melodi(brutes / "S042", "DS_FLORES_A17", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "FLORES_MEASURE", "ACTIVITY",
+                                              "LEGAL_FORM_WITH_PUBLIC", "NUMBER_EMPL", "OBS_VALUE"], flo)
+    _melodi(brutes / "S049", "DS_SIDE_CREA_COM",
+            ["GEO", "GEO_OBJECT", "TIME_PERIOD", "SIDE_MEASURE", "ACTIVITY", "LEGAL_FORM", "OBS_VALUE"], side)
+
     # S065 recensement, logements par catégorie.
     lignes = []
     for code, pop, _ in communes:

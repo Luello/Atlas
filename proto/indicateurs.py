@@ -177,8 +177,10 @@ def calc_ratio(con, d) -> dict[str, Brut]:
     if cal["source"] == "S151":
         num, den = ofgl(con, cal["numerateur"]), ofgl(con, cal["denominateur"])
     else:
+        # Le dénominateur peut venir d'un autre jeu (emplois au lieu de travail ÷ actifs résidents) : même année exigée.
         num = serie_melodi(con, cal["source"], cal["numerateur"])
-        den = serie_melodi(con, cal["source"], cal["denominateur"])
+        den = serie_melodi(con, cal.get("source_denominateur", cal["source"]), cal["denominateur"],
+                           next(iter(num.values())).periode if num and cal.get("source_denominateur") else None)
     sortie = {}
     for code, n in num.items():
         dd = den.get(code)
@@ -190,6 +192,15 @@ def calc_ratio(con, d) -> dict[str, Brut]:
         sortie[code] = Brut(valeur=v, numerateur=n.valeur, denominateur=dd.valeur, effectif=eff,
                             secret=secret, periode=n.periode)
     return sortie
+
+
+def calc_effectif(con, d) -> dict[str, Brut]:
+    """Effectif publié par le producteur (établissements, créations) : additionnable, donc rattaché par somme."""
+    cal = d["calcul"]
+    donnees = serie_melodi(con, cal["source"], cal["mesure"])
+    for b in donnees.values():
+        b.numerateur = b.valeur
+    return vers_2026(con, donnees, additif=True)
 
 
 def calc_valeur(con, d) -> dict[str, Brut]:
@@ -320,6 +331,7 @@ CALCULS = {
     "evolution": calc_evolution,
     "ratio": calc_ratio,
     "valeur": calc_valeur,
+    "effectif": calc_effectif,
     "par_habitant": calc_par_habitant,
     "colonnes_ratio": calc_colonnes_ratio,
     "somme_colonnes": calc_somme_colonnes,

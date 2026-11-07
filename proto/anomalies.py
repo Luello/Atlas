@@ -182,6 +182,11 @@ def detecter(con: duckdb.DuckDBPyConnection, definitions: dict[str, dict], cfg=C
                     f" Explication probable : petite commune ({formater(den)} habitants), où une dépense ou un "
                     "équipement pèse lourd rapporté à la population."
                 )
+            elif ind == "E03" and v > med:
+                texte += (
+                    " Explication probable : pôle d'emploi, qui accueille bien plus d'emplois que d'actifs résidents "
+                    "(zone d'activité, grand établissement) ; les actifs viennent d'autres communes."
+                )
             elif ind == "FI3" and num is not None and den:
                 texte += (
                     f" Explication probable : épargne brute faible ({formater(den)} €) au regard de la dette "

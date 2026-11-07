@@ -1189,54 +1189,297 @@ def vues_contexte(con, p: Portee) -> dict:
     return sortie
 
 
-RP = (f"Recensement : fiable à partir de {CONFIG.rp_confiance} personnes ou logements, à interpréter avec prudence de "
-      f"{CONFIG.rp_prudence} à {CONFIG.rp_confiance - 1}, indicatif en dessous ; rien sous "
-      f"{CONFIG.denominateur_non_diffusion} cas.")
+RP = (
+    f"Recensement : fiable à partir de {CONFIG.rp_confiance} personnes ou logements, à interpréter avec prudence de "
+    f"{CONFIG.rp_prudence} à {CONFIG.rp_confiance - 1}, indicatif en dessous ; rien sous "
+    f"{CONFIG.denominateur_non_diffusion} cas."
+)
 DECOUPE = "toutes les autres dimensions du fichier prises à leur total ; parts sur la somme des catégories montrées."
 METHODES_VUES = {
-    "population": ["Populations municipales historiques de l'INSEE, une valeur par recensement ; sans doubles comptes pour "
-                   "les premiers recensements.", "Intercommunalité : somme des communes, seulement si aucune ne manque."],
-    "ages": ["Effectifs par âge détaillé du recensement, additionnés en six tranches.", "Parts sur la "
-                                                                                        "population des six tranches.",
-             RP],
-    "niveaux": ["Déciles, quartiles et médiane du niveau de vie publiés par l'INSEE (Filosofi), repris tels quels.",
-                "Là où l'INSEE ne les publie pas, rien n'est estimé."],
+    "population": [
+        "Populations municipales historiques de l'INSEE, une valeur par recensement ; sans doubles comptes pour "
+        "les premiers recensements.",
+        "Intercommunalité : somme des communes, seulement si aucune ne manque.",
+    ],
+    "ages": [
+        "Effectifs par âge détaillé du recensement, additionnés en six tranches.",
+        "Parts sur la population des six tranches.",
+        RP,
+    ],
+    "niveaux": [
+        "Déciles, quartiles et médiane du niveau de vie publiés par l'INSEE (Filosofi), repris tels quels.",
+        "Là où l'INSEE ne les publie pas, rien n'est estimé.",
+    ],
     "composition": ["Parts du revenu disponible publiées par l'INSEE ; les impôts directs viennent en déduction."],
     "parc": ["Logements du recensement par catégorie, " + DECOUPE, "Années : celles des recensements du fichier."],
     "types": ["Tous les logements, par type ; " + DECOUPE, RP],
-    "vacance": ["Logements privés vacants depuis plus de deux ans (LOVAC), une colonne par année du fichier.",
-                "Moins de 11 logements : le producteur protège la valeur ; la courbe s'interrompt.",
-                "Pas de série intercommunale : le secret de petites communes empêche d'additionner."],
-    "flux": ["Colonnes de flux par destination du fichier du Cerema, converties de m² en hectares.",
-             "Le total de chaque année redonne le flux total du fichier."],
-    "destinations": ["Flux de toute la période additionnés par destination ; part de la superficie d'après la surface "
-                     "communale du même fichier."],
-    "quotidien": ["Présence des cinq types d'équipements retenus dans le contrat de la source (base "
-                  "permanente des équipements)."],
-    "domaines": ["Total par domaine de la base permanente des équipements, rapporté à la population municipale × 1 000.",
-                 "Département : même calcul sur ses totaux."],
+    "vacance": [
+        "Logements privés vacants depuis plus de deux ans (LOVAC), une colonne par année du fichier.",
+        "Moins de 11 logements : le producteur protège la valeur ; la courbe s'interrompt.",
+        "Pas de série intercommunale : le secret de petites communes empêche d'additionner.",
+    ],
+    "flux": [
+        "Colonnes de flux par destination du fichier du Cerema, converties de m² en hectares.",
+        "Le total de chaque année redonne le flux total du fichier.",
+    ],
+    "destinations": [
+        "Flux de toute la période additionnés par destination ; part de la superficie d'après la surface "
+        "communale du même fichier."
+    ],
+    "quotidien": [
+        "Présence des cinq types d'équipements retenus dans le contrat de la source (base permanente des équipements)."
+    ],
+    "domaines": [
+        "Total par domaine de la base permanente des équipements, rapporté à la population municipale × 1 000.",
+        "Département : même calcul sur ses totaux.",
+    ],
     "liste": ["Types d'équipements présents et leur nombre, libellés de la nomenclature de l'INSEE."],
     "soins": ["Équipements du domaine santé et action sociale, libellés de la nomenclature de l'INSEE."],
-    "apl": ["Accessibilité tous âges de médecins, une valeur par feuille du classeur de la DREES.",
-            "Intercommunalité, département et France : moyenne pondérée par la population standardisée, comme le recommande "
-            "la DREES."],
+    "apl": [
+        "Accessibilité tous âges de médecins, une valeur par feuille du classeur de la DREES.",
+        "Intercommunalité, département et France : moyenne pondérée par la population standardisée, comme le recommande "
+        "la DREES.",
+    ],
     "relais": ["Colonnes de la DREES qui ne comptent que les médecins de 65, 62 ou 60 ans ou moins, dernière feuille."],
-    "fonctionnement": ["Agrégats de l'OFGL, budget principal seul (choix provisoire), en euros courants.",
-                       "Intercommunalité et département : somme des budgets communaux."],
+    "fonctionnement": [
+        "Agrégats de l'OFGL, budget principal seul (choix provisoire), en euros courants.",
+        "Intercommunalité et département : somme des budgets communaux.",
+    ],
     "dette": ["Agrégat « Encours de dette » de l'OFGL, budget principal seul (choix provisoire)."],
-    "subventions": ["Projets du fichier de la DGCL rattachés au code commune actuel, additionnés par "
-                    "dispositif et par année."],
+    "subventions": [
+        "Projets du fichier de la DGCL rattachés au code commune actuel, additionnés par dispositif et par année."
+    ],
     "projets": ["Lignes du fichier de la DGCL pour cette commune, de la plus récente à la plus ancienne."],
-    "zonages": ["Colonnes du fichier du Cerema : schéma de cohérence territoriale, aire d'attraction, zone ABC, lois "
-                "littoral et montagne."],
+    "zonages": [
+        "Colonnes du fichier du Cerema : schéma de cohérence territoriale, aire d'attraction, zone ABC, lois "
+        "littoral et montagne."
+    ],
+}
+METHODES_VUES |= {
+    "emplois": [
+        "Emplois au lieu de travail et actifs occupés résidents, 15 ans ou plus, aux années de recensement du fichier.",
+        "Leur rapport est l'indicateur de concentration d'emploi.",
+    ],
+    "activite": [
+        "Population de 15 à 64 ans selon le statut d'activité du recensement ; parts sur la somme des statuts.",
+        RP,
+    ],
+    "lieu_travail": ["Actifs occupés de 15 ans ou plus selon le lieu de travail ; moyens de transport à leur total.", RP],
+    "transport": [
+        "Actifs occupés de 15 ans ou plus selon le moyen de transport principal ; lieu de travail à son total.",
+        RP,
+    ],
+    "secteurs": ["Effectifs salariés présents au 31 décembre, par grand secteur (Flores) ; employeurs publics compris."],
+    "taille": ["Établissements selon leur nombre de salariés, y compris ceux sans salarié (Flores)."],
+    "creations": [
+        "Nouvelles entreprises (unités légales) par secteur et par année (Sirene) ; plus de cinq secteurs : "
+        "les moins fournis sont regroupés dans le graphique, le tableau garde tout."
+    ],
 }
 for _cle in ("statut", "pieces", "anciennete", "chauffage", "emmenagement", "voitures"):
     METHODES_VUES[_cle] = ["Résidences principales ; " + DECOUPE, RP]
 
 
+def vues_emploi(con, p: Portee) -> dict:
+    sortie: dict = {}
+    fr_cle = ("france", "F")
+
+    def refs_de(t, d):
+        dep = {k[0]: x[0] for k, x in d.get(p.departement.cle, {}).items()}
+        fr = {k[0]: x[0] for k, x in d.get(fr_cle, {}).items()}
+        return [("France", fr)] if t.type == "departement" else [(p.departement.nom, dep), ("France", fr)]
+
+    if _a_colonnes(con, "brut_S027", "WKTIME") and _a_colonnes(con, "brut_S029", "EDUC"):
+        lt = melodi(
+            con,
+            "brut_S027",
+            p,
+            {"RP_MEASURE": "NBEMP", "EMPSTA_ENQ": "1", "AGE": "Y_GE15", "SEX": "_T", "WKTIME": "_T", "EMPFORM": "_T"},
+            ["TIME_PERIOD"],
+        )
+        lr = melodi(
+            con,
+            "brut_S029",
+            p,
+            {"RP_MEASURE": "POP", "EMPSTA_ENQ": "1", "AGE": "Y_GE15", "SEX": "_T", "EDUC": "_T"},
+            ["TIME_PERIOD"],
+        )
+        for t in p.tous:
+            a, b = lt.get(t.cle, {}), lr.get(t.cle, {})
+            annees = sorted({k[0] for k in a} & {k[0] for k in b})
+            if len(annees) < 2:
+                continue
+            series = [
+                {"nom": "Emplois sur place", "points": [(int(x), a[(x,)][0]) for x in annees]},
+                {"nom": "Actifs occupés résidents", "points": [(int(x), b[(x,)][0]) for x in annees]},
+            ]
+            e1, r1 = series[0]["points"][-1][1], series[1]["points"][-1][1]
+            lecture = (
+                f"{formater(e1)} emplois sur place pour {formater(r1)} actifs occupés résidents en {annees[-1]}."
+                if e1 is not None and r1 is not None
+                else ""
+            )
+            sortie.setdefault(t.cle, []).append(courbe("emplois", "Emplois et actifs", "S027", "personnes", series, lecture))
+        statuts = [
+            ("1", "Actifs occupés"),
+            ("2", "Chômeurs"),
+            ("31", "Retraités"),
+            ("33", "Élèves et étudiants"),
+            ("35T36", "Autres inactifs"),
+        ]
+        annee = derniere_periode(con, "brut_S029")
+        d = melodi(
+            con,
+            "brut_S029",
+            p,
+            {
+                "RP_MEASURE": "POP",
+                "AGE": "Y15T64",
+                "SEX": "_T",
+                "EDUC": "_T",
+                "EMPSTA_ENQ": [c for c, _ in statuts],
+                "TIME_PERIOD": annee,
+            },
+            ["EMPSTA_ENQ"],
+        )
+        for t in p.tous:
+            v = {k[0]: x[0] for k, x in d.get(t.cle, {}).items()}
+            if v:
+                sortie.setdefault(t.cle, []).append(
+                    repartition(
+                        "activite", "Activité des 15 à 64 ans", "S029", annee, statuts, v, refs_de(t, d), unite="personnes"
+                    )
+                )
+    if _a_colonnes(con, "brut_S026", "WORK_AREA", "TRANS"):
+        annee = derniere_periode(con, "brut_S026")
+        base = {"RP_MEASURE": "POP", "EMPSTA_ENQ": "1", "AGE": "Y_GE15", "TIME_PERIOD": annee}
+        lieux = [
+            ("10", "Dans la commune"),
+            ("21", "Ailleurs dans le département"),
+            ("22", "Dans un autre département de la région"),
+            ("23", "Dans une autre région de métropole"),
+            ("24T30", "Hors de métropole"),
+        ]
+        moyens = [
+            ("5", "Voiture, camion"),
+            ("6", "Transports en commun"),
+            ("2", "Marche à pied"),
+            ("3", "Vélo"),
+            ("4", "Deux-roues motorisé"),
+            ("1", "Pas de transport"),
+        ]
+        d1 = melodi(con, "brut_S026", p, base | {"TRANS": "_T", "WORK_AREA": [c for c, _ in lieux]}, ["WORK_AREA"])
+        d2 = melodi(con, "brut_S026", p, base | {"WORK_AREA": "_T", "TRANS": [c for c, _ in moyens]}, ["TRANS"])
+        for t in p.tous:
+            v1 = {k[0]: x[0] for k, x in d1.get(t.cle, {}).items()}
+            v2 = {k[0]: x[0] for k, x in d2.get(t.cle, {}).items()}
+            if v1:
+                sortie.setdefault(t.cle, []).append(
+                    repartition(
+                        "lieu_travail",
+                        "Où travaillent les actifs qui habitent ici",
+                        "S026",
+                        annee,
+                        lieux,
+                        v1,
+                        refs_de(t, d1),
+                        unite="actifs",
+                    )
+                )
+            if v2:
+                sortie.setdefault(t.cle, []).append(
+                    repartition(
+                        "transport", "Comment ils vont travailler", "S026", annee, moyens, v2, refs_de(t, d2), unite="actifs"
+                    )
+                )
+    if _a_colonnes(con, "brut_S042", "ACTIVITY", "NUMBER_EMPL"):
+        annee = derniere_periode(con, "brut_S042")
+        secteurs_lib = libelles_metadonnees("S042", "ACTIVITY")
+        tailles_lib = libelles_metadonnees("S042", "NUMBER_EMPL")
+        secteurs = sorted(k for k in secteurs_lib if k != "_T")
+        tailles = ["E0", "E1T4", "E5T9", "E10T19", "E20T49", "E50T99", "E100T199", "E200T499", "E_GE500"]
+        base = {"LEGAL_FORM_WITH_PUBLIC": "1T9X7", "TIME_PERIOD": annee}
+        d1 = melodi(
+            con,
+            "brut_S042",
+            p,
+            base | {"FLORES_MEASURE": "EMPL3112", "NUMBER_EMPL": "_T", "ACTIVITY": secteurs},
+            ["ACTIVITY"],
+        )
+        d2 = melodi(
+            con,
+            "brut_S042",
+            p,
+            base | {"FLORES_MEASURE": "UNIT_LOC", "ACTIVITY": "_T", "NUMBER_EMPL": tailles},
+            ["NUMBER_EMPL"],
+        )
+        for t in p.tous:
+            v1 = {k[0]: x[0] for k, x in d1.get(t.cle, {}).items() if x[0]}
+            v2 = {k[0]: x[0] for k, x in d2.get(t.cle, {}).items()}
+            if v1:
+                sortie.setdefault(t.cle, []).append(
+                    repartition(
+                        "secteurs",
+                        "Salariés par secteur d'activité",
+                        "S042",
+                        annee,
+                        [(k, secteurs_lib.get(k, k)) for k in secteurs if k in v1],
+                        v1,
+                        refs_de(t, d1),
+                        unite="salariés",
+                        recensement=False,
+                    )
+                )
+            if v2:
+                sortie.setdefault(t.cle, []).append(
+                    repartition(
+                        "taille",
+                        "Établissements selon leur nombre de salariés",
+                        "S042",
+                        annee,
+                        [(k, tailles_lib.get(k, k)) for k in tailles],
+                        v2,
+                        refs_de(t, d2),
+                        unite="établissements",
+                        recensement=False,
+                    )
+                )
+    if _a_colonnes(con, "brut_S049", "SIDE_MEASURE", "LEGAL_FORM"):
+        activites_lib = libelles_metadonnees("S049", "ACTIVITY")
+        activites = sorted(k for k in activites_lib if k != "_T")
+        d = melodi(
+            con,
+            "brut_S049",
+            p,
+            {"SIDE_MEASURE": "BURE", "LEGAL_FORM": "_T", "ACTIVITY": activites},
+            ["ACTIVITY", "TIME_PERIOD"],
+        )
+        for t in p.tous:
+            v = d.get(t.cle, {})
+            annees = sorted({k[1] for k in v})
+            if not annees:
+                continue
+            cats = [(activites_lib.get(a, a), [v.get((a, x), (0, None))[0] or 0 for x in annees]) for a in activites]
+            total = sum(sum(c[1]) for c in cats)
+            dernier = sum(c[1][-1] for c in cats)
+            sortie.setdefault(t.cle, []).append(
+                empilees(
+                    "creations",
+                    "Créations d'entreprises par secteur",
+                    "S049",
+                    "créations",
+                    annees,
+                    cats,
+                    f"{formater(dernier)} entreprises créées en {annees[-1]}, {formater(total)} depuis {annees[0]}.",
+                )
+            )
+    return sortie
+
+
 CONSTRUCTEURS = {
     "Démographie": vues_demographie,
     "Revenus et social": vues_revenus,
+    "Emploi et économie": vues_emploi,
     "Logement": vues_logement,
     "Foncier": vues_foncier,
     "Équipements et services": vues_equipements,
@@ -1249,8 +1492,11 @@ CONSTRUCTEURS = {
 def calculer_vues(con: duckdb.DuckDBPyConnection, p: Portee) -> dict[tuple[str, str], dict[str, list[dict]]]:
     """{(type, code): {slug du thème: [vues]}}, pour chaque territoire publié."""
     sortie: dict = {t.cle: {} for t in p.tous}
-    fusionnees = {r[0] for r in con.execute("SELECT DISTINCT code_actuel FROM ref_anciennes").fetchall()} \
-        if existe(con, "ref_anciennes") else set()
+    fusionnees = (
+        {r[0] for r in con.execute("SELECT DISTINCT code_actuel FROM ref_anciennes").fetchall()}
+        if existe(con, "ref_anciennes")
+        else set()
+    )
     for theme, construire in CONSTRUCTEURS.items():
         for cle, vues in construire(con, p).items():
             if cle in sortie:

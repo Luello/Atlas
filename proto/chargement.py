@@ -43,12 +43,14 @@ def colonnes(con: duckdb.DuckDBPyConnection, table: str) -> list[str]:
     return [r[0] for r in con.execute(f"DESCRIBE {table}").fetchall()]
 
 
-def charger_csv(con: duckdb.DuckDBPyConnection, table: str, chemins: list[Path]) -> int:
+def charger_csv(con: duckdb.DuckDBPyConnection, table: str, chemins: list[Path], seulement: dict | None = None) -> int:
+    """`seulement` : modalités à garder, déclarées au contrat, pour ne pas charger des croisements jamais lus."""
     liste = ", ".join(chemin_sql(p) for p in chemins)
+    ou = " AND ".join(condition(k, v) for k, v in (seulement or {}).items()) or "TRUE"
     con.execute(f"DROP TABLE IF EXISTS {table}")
     con.execute(
         f"CREATE TABLE {table} AS SELECT * FROM read_csv([{liste}], all_varchar = true, "
-        f"union_by_name = true, filename = 'fichier', sample_size = -1, ignore_errors = false)"
+        f"union_by_name = true, filename = 'fichier', sample_size = -1, ignore_errors = false) WHERE {ou}"
     )
     return con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
 
@@ -133,7 +135,8 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
                 if not archive.exists():
                     continue
                 donnees = extraire_melodi(archive)
-                rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), [donnees])}
+                rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), [donnees],
+                                                      c["acquisition"].get("charger_seulement"))}
             elif sid in ("S015", "S096") and not list(dossier.glob("*.xlsx")):
                 continue
             elif sid == "S015":

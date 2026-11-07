@@ -90,6 +90,21 @@ CHOIX = {
             "provisoire",
         ),
     ],
+    "E03": [("Emplois et actifs occupés de 15 ans ou plus, dans les deux jeux du recensement, à la même année.", "établi")],
+    "E04": [
+        (
+            "Établissements d'au moins un salarié, employeurs publics compris : le fichier ne sépare pas le privé, alors "
+            "que la définition cible dit « privés ». Les effectifs salariés sont dans la vue détaillée.",
+            "provisoire",
+        )
+    ],
+    "E05": [
+        (
+            "Total des créations d'entreprises de la dernière année, sans le « dont micro-entrepreneurs » : le fichier ne "
+            "distingue que les entrepreneurs individuels (décision de T).",
+            "établi",
+        )
+    ],
     "FI5": [
         (
             "Bénéficiaires communaux seulement : une subvention versée à une intercommunalité n'a pas de code commune.",
@@ -139,7 +154,10 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
     elif t == "ratio":
         lignes.append(f"Rapport : numérateur ÷ dénominateur × {c['facteur']}.")
         lignes.append("Numérateur : " + _mesure(src, c["numerateur"]) + ".")
-        lignes.append("Dénominateur : " + _mesure(src, c["denominateur"]) + ".")
+        src_den = contrats.get(c.get("source_denominateur", c.get("source", d["source"])), src)
+        lignes.append("Dénominateur : " + _mesure(src_den, c["denominateur"]) + ".")
+        if c.get("source_denominateur"):
+            lignes.append("Les deux jeux sont pris à la même année de recensement.")
     elif t == "par_habitant":
         lignes.append(f"Mesure ÷ population municipale × {c['facteur']}.")
         lignes.append("Mesure : " + _mesure(src, c["mesure"]) + ".")
@@ -160,11 +178,16 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
             f"Colonne « {lec.get('valeur_derniere', '?')} » de la feuille « {lec.get('feuille', '?')} », "
             "reprise telle quelle."
         )
+    elif t == "effectif":
+        lignes.append("Effectif publié par le producteur, dernière année du fichier : " + _mesure(src, c["mesure"]) + ".")
     elif t == "somme_subventions":
         lignes.append("Somme des subventions attribuées, projet par projet, toutes années du fichier.")
     elif t == "categorie":
         lec = resolu.get("lecture") or {}
         lignes.append(f"Niveau lu dans la colonne {lec.get('niveau7', 'du niveau à 7 postes')} de la grille de l'INSEE.")
+    seulement = src.get("acquisition", {}).get("charger_seulement")
+    if seulement:
+        lignes.append("Seules ces modalités du fichier sont chargées : " + _modalites(seulement) + ".")
     lignes.append(
         f"Communes dans leurs limites au 1er janvier {CONFIG.millesime_geo} : un code ancien est rattaché à la "
         "commune actuelle ; les effectifs sont additionnés, une médiane ou un indice n'est pas reconstitué."
@@ -236,6 +259,14 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
         for t, s in liste
         if s == "provisoire"
     ]
+    sortie.append(
+        {
+            "indicateur": "Sources de l'emploi",
+            "id": None,
+            "texte": "Identifiants S027 (emplois au lieu de travail) et S029 (actifs) créés faute de catalogue des sources "
+            "dans ce dépôt ; S026, S042 et S049 reprennent ceux du registre V1. À aligner sur le dossier de conception.",
+        }
+    )
     sortie.append(
         {
             "indicateur": "Détecteurs d'anomalies",

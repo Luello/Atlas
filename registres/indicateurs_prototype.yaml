@@ -110,6 +110,68 @@ indicateurs:
     absence: secret
     phrase: "{valeur} % des habitants vivent sous le seuil de pauvreté."
 
+  - id: E03
+    theme: Emploi et économie
+    libelle: Indicateur de concentration d'emploi
+    unite: "emplois pour 100 actifs occupés"
+    calcul: {type: ratio, source: S027, numerateur: emplois, source_denominateur: S029, denominateur: actifs_occupes, facteur: 100, effectif: denominateur}
+    source: S027
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    phrase: "{territoire} compte {valeur} emplois pour 100 actifs occupés qui y résident."
+
+  - id: E04
+    theme: Emploi et économie
+    libelle: Établissements employeurs
+    unite: établissements
+    calcul: {type: effectif, source: S042, mesure: etablissements_employeurs}
+    source: S042
+    agregation: somme
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: zero
+    phrase: "{territoire} compte {valeur} établissements employeurs."
+
+  - id: E05
+    theme: Emploi et économie
+    libelle: Créations d'entreprises
+    unite: créations
+    calcul: {type: effectif, source: S049, mesure: creations}
+    source: S049
+    agregation: somme
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: zero
+    phrase: "{valeur} entreprises ont été créées {periode_texte}."
+
+  - id: E06
+    theme: Emploi et économie
+    libelle: Part des actifs travaillant hors de leur commune de résidence
+    unite: "%"
+    calcul: {type: ratio, source: S026, numerateur: actifs_ailleurs, denominateur: actifs, facteur: 100, effectif: denominateur}
+    source: S026
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des actifs occupés qui habitent ici travaillent dans une autre commune."
+
   - id: L01S
     theme: Logement
     libelle: Part des résidences secondaires

@@ -110,6 +110,83 @@ sources:
           SEX: _T
           AGE: [Y0, Y1, Y2, Y3, Y4, Y5, Y6, Y7, Y8, Y9, Y10, Y11, Y12, Y13, Y14, Y15, Y16, Y17, Y18, Y19]
 
+  - id: S027
+    nom: Recensement de la population 2023, emploi au lieu de travail (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_EMPLOI_LT_PRINC
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-07
+    mesures:
+      # Emplois de 15 ans ou plus ; toutes les autres dimensions à leur total (AGE = _T redonne la même valeur).
+      emplois: {filtres: {RP_MEASURE: NBEMP, EMPSTA_ENQ: "1", AGE: Y_GE15, SEX: _T, WKTIME: _T, EMPFORM: _T}}
+
+  - id: S029
+    nom: Recensement de la population 2023, population active (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_EMPLOI_LR_PRINC
+      # Seules ces modalités sont lues (indicateur et vues) : les croisements par sexe et diplôme ne sont pas chargés.
+      charger_seulement: {SEX: _T, EDUC: _T}
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-07
+    mesures:
+      # Actifs occupés de 15 ans ou plus résidant dans la commune : même total que le jeu des navettes.
+      actifs_occupes: {filtres: {RP_MEASURE: POP, EMPSTA_ENQ: "1", AGE: Y_GE15, SEX: _T, EDUC: _T}}
+
+  - id: S026
+    nom: Recensement de la population 2023, déplacements domicile-travail (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_NAVETTES_PRINC
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-07
+    mesures:
+      actifs_ailleurs: {filtres: {RP_MEASURE: POP, EMPSTA_ENQ: "1", AGE: Y_GE15, WORK_AREA: "20_30", TRANS: _T}}
+      actifs: {filtres: {RP_MEASURE: POP, EMPSTA_ENQ: "1", AGE: Y_GE15, WORK_AREA: _T, TRANS: _T}}
+
+  - id: S042
+    nom: Établissements et effectifs salariés (Flores), 17 secteurs
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_FLORES_A17
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-07
+    mesures:
+      # Employeurs : au moins un salarié, soit toutes les tranches sauf « 0 salarié ».
+      etablissements_employeurs:
+        filtres:
+          FLORES_MEASURE: UNIT_LOC
+          ACTIVITY: _T
+          LEGAL_FORM_WITH_PUBLIC: 1T9X7
+          NUMBER_EMPL: [E1T4, E5T9, E10T19, E20T49, E50T99, E100T199, E200T499, E_GE500]
+
+  - id: S049
+    nom: Créations d'entreprises au niveau communal (Sirene, SIDE)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_SIDE_CREA_COM
+      # Seules les entreprises, toutes formes juridiques, sont lues : le reste du fichier n'est pas chargé.
+      charger_seulement: {SIDE_MEASURE: BURE, LEGAL_FORM: _T}
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-07
+    mesures:
+      # BURE : nouvelles unités légales, c'est-à-dire nouvelles entreprises (UNIT_LOC_BURE compte les établissements).
+      creations: {filtres: {SIDE_MEASURE: BURE, ACTIVITY: _T, LEGAL_FORM: _T}}
+
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)
     producteur: INSEE
