@@ -42,6 +42,13 @@
 		</tbody>
 	</table>
 
+	<h2>Contrôles</h2>
+	<p>
+		Des détecteurs repèrent les valeurs surprenantes et en donnent l’explication la plus probable ; les choix de calcul encore
+		provisoires sont rassemblés au même endroit : <a href="./controles/">contrôles et décisions en attente</a>. Sur chaque
+		chiffre, le bouton « ? » montre le calcul réellement fait.
+	</p>
+
 	<h2>Vues détaillées et cartes</h2>
 	<p>
 		Les pages de thème montrent ce que les mêmes fichiers disent de plus : l’évolution dans le temps et le détail

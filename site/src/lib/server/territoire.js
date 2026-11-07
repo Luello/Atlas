@@ -53,7 +53,8 @@ export function pageTheme(dossier, slug, themeSlug) {
 	const meta = lireMeta();
 	const liste = themesDisponibles();
 	const i = liste.findIndex((t) => t.slug === themeSlug);
-	const blocs = f.indicateurs.filter((b) => b.theme_slug === themeSlug);
+	const methodes = Object.fromEntries(lireCatalogue().map((e) => [e.id, e.methode]));
+	const blocs = f.indicateurs.filter((b) => b.theme_slug === themeSlug).map((b) => ({ ...b, methode: methodes[b.id] ?? null }));
 	const ids = new Set(blocs.map((b) => b.id));
 	const garder = (l) => (l ?? []).filter((p) => ids.has(p.indicateur));
 	const vues = lireVues(dossier, slug)[themeSlug] ?? [];

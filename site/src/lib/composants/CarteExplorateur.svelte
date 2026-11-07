@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import Methode from './Methode.svelte';
 	import { lienApercu, lienCarte, lienIndicateur, lienTerritoire, lienTheme } from '../liens.js';
 	import { formaterNombre, normaliser } from '../texte.js';
 
@@ -230,7 +231,10 @@
 			<p class="legende carte-consigne">Survolez une commune pour lire sa valeur, cliquez pour la choisir.</p>
 		{/if}
 		<div class="at-legende">
-			<p class="at-legende__titre">{couche.unite}</p>
+			<div class="vue__tete">
+				<p class="at-legende__titre">{couche.unite}</p>
+				{#if couche.methode}<Methode id="carte-{couche.slug}" titre={couche.titre} lignes={couche.methode} />{/if}
+			</div>
 			{#if couche.mode === 'aplats'}
 				{#each couche.classes as c (c.libelle)}
 					<div class="at-legende__ligne">

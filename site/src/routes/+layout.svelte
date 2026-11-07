@@ -58,6 +58,7 @@
 		<div class="at-pied__in">
 			<span>Prototype : données publiques réelles, aucune valeur estimée.</span>
 			<a href={resolve('/sources-et-methode') + '/'}>Sources, méthode et limites</a>
+			<a href={resolve('/sources-et-methode/controles') + '/'}>Contrôles et décisions en attente</a>
 			<span>Aucun classement public des communes.</span>
 		</div>
 	</footer>

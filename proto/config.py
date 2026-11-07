@@ -28,6 +28,12 @@ class Config:
     rp_complementaire_min_habitants: int = 2000
     # Points signalés : trois au plus de chaque famille (composant PointsSignales).
     max_points: int = 3
+    # Détecteurs d'anomalies : seuils PROVISOIRES, à valider par T (seuils statistiques). Ils ne changent aucune valeur ni
+    # aucun état ; ils décident seulement quand une explication est ajoutée.
+    anomalie_ecarts_mad: float = 6.0  # valeur isolée au-delà de 6 écarts absolus médians de la médiane départementale
+    anomalie_duree_max: int = 100  # capacité de désendettement au-delà d'un siècle
+    anomalie_ecart_sources_pct: float = 5.0  # écart entre population de référence et recensement détaillé
+    anomalie_rupture_pct: float = 30.0  # variation entre deux observations successives d'une série de population
     dossiers: dict = field(default_factory=dict)
 
     @property

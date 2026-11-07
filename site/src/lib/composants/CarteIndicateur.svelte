@@ -1,6 +1,7 @@
 <script>
 	import { lienIndicateur } from '../liens.js';
 	import BadgeFiabilite from './BadgeFiabilite.svelte';
+	import Methode from './Methode.svelte';
 	import RepereDePosition from './RepereDePosition.svelte';
 
 	let { bloc } = $props();
@@ -13,13 +14,22 @@
 		sans_objet: 'Sans objet'
 	};
 	const aValeur = $derived(AVEC_VALEUR.includes(bloc.etat));
+	const anomalies = $derived(bloc.anomalies ?? []);
+	// Une anomalie qui remplace déjà la raison affichée n'est pas répétée sous la valeur.
+	const visibles = $derived(anomalies.filter((a) => a.niveau === 'attention' && !bloc.raisons.includes(a.texte)));
 </script>
 
 <article class="at-indic" class:at-indic--secret={!aValeur} id={bloc.id} aria-labelledby="titre-{bloc.id}">
 	<div class="at-indic__tete">
 		<h3 class="at-indic__titre" id="titre-{bloc.id}"><a href={lienIndicateur(bloc.fiche)}>{bloc.libelle}</a></h3>
-		{#if aValeur}<BadgeFiabilite niveau={bloc.fiabilite} mot={bloc.fiabilite_mot} />{/if}
+		<span class="at-indic__outils">
+			{#if aValeur}<BadgeFiabilite niveau={bloc.fiabilite} mot={bloc.fiabilite_mot} />{/if}
+			{#if bloc.methode}
+				<Methode id={bloc.id} titre={bloc.libelle} calcul={bloc.methode.calcul} choix={bloc.methode.choix} regles={bloc.methode.regles} {anomalies} />
+			{/if}
+		</span>
 	</div>
+	{#each visibles as a, i (i)}<p class="anomalie" role="note"><span aria-hidden="true">!</span>{a.texte}</p>{/each}
 
 	{#if aValeur}
 		<p class="at-indic__valeur num">

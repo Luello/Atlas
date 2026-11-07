@@ -83,6 +83,20 @@
 			<div><dt>Fiabilité de base</dt><dd>{f.fiabilite_mot}</dd></div>
 			{#if f.maille}<div><dt>Échelle la plus fine prévue</dt><dd>{f.maille}</dd></div>{/if}
 		</dl>
+		{#if f.methode}
+			<div class="methode methode--ouverte">
+				<p class="methode__titre">Calcul</p>
+				<ul>{#each f.methode.calcul as l, i (i)}<li>{l}</li>{/each}</ul>
+				{#if f.methode.choix.length}
+					<p class="methode__titre">Choix faits</p>
+					<ul>
+						{#each f.methode.choix as c, i (i)}<li>{#if c.statut === 'provisoire'}<span class="a-decider">À décider</span>{/if}{c.texte}</li>{/each}
+					</ul>
+				{/if}
+				<p class="methode__titre">Règles appliquées</p>
+				<ul>{#each f.methode.regles as r, i (i)}<li>{r}</li>{/each}</ul>
+			</div>
+		{/if}
 		{#if f.ecart_definition}
 			<p class="at-bandeau ecart"><b>Écart avec la définition cible.</b>&nbsp;{f.ecart_definition}</p>
 		{/if}
@@ -128,6 +142,21 @@
 				<span>Ouvrir la carte interactive</span>
 			</a>
 			<p class="vue__source" title={f.source.nom}>Source : {f.source.producteur}. Contours : data.gouv.fr, d'après Admin Express (IGN), licence ODbL.</p>
+		</section>
+	{/if}
+
+	{#if f.anomalies?.length}
+		<section class="bloc" aria-labelledby="titre-anomalies">
+			<h2 id="titre-anomalies">Anomalies repérées ({f.anomalies.length})</h2>
+			<p class="legende">Par ordre alphabétique des communes. <a href={resolve('/sources-et-methode/controles') + '/'}>Comment elles sont détectées</a></p>
+			<details class="vue__tableau" open={f.anomalies.length <= 10}>
+				<summary>Voir les {f.anomalies.length} explications</summary>
+				<ul class="liste-anomalies">
+					{#each f.anomalies as a, i (i)}
+						<li class:fort={a.niveau === 'attention'}><a href={lienTerritoire('commune', a.s)}>{a.n}</a> : {a.texte}</li>
+					{/each}
+				</ul>
+			</details>
 		</section>
 	{/if}
 

@@ -1,0 +1,249 @@
+"""Ce qui est réellement calculé, avec quels choix et quelles règles : affiché derrière le « ? » de chaque chiffre.
+
+Tout est écrit d'après les registres, les contrats et la configuration : rien n'est recopié à la main, sauf les choix,
+listés ici parce qu'ils sont des décisions. Un choix « provisoire » attend la décision de T. Les codes de règle restent
+dans le code : l'application dit les règles en clair.
+"""
+
+from __future__ import annotations
+
+import json
+
+import duckdb
+
+from .config import CONFIG
+from .formats import formater
+
+# Décisions prises pour calculer : « établi » quand le fichier ne laisse pas le choix, « provisoire » quand T doit trancher.
+CHOIX = {
+    "D02": [
+        (
+            "Série des populations municipales historiques de l'INSEE : le jeu des populations de référence ne porte "
+            "qu'une année.",
+            "établi",
+        )
+    ],
+    "D04": [
+        (
+            "Jeu de l'INSEE détaillé par âge : le jeu des principaux indicateurs n'a pas de tranche des 75 ans ou plus.",
+            "établi",
+        )
+    ],
+    "D05": [
+        (
+            "Même jeu détaillé par âge que la part des 75 ans ou plus : il redonne exactement les tranches du "
+            "jeu principal.",
+            "établi",
+        )
+    ],
+    "R01": [
+        (
+            "Secret statistique de l'INSEE repris tel quel ; sans publication à cette échelle, rien n'est reconstitué.",
+            "établi",
+        )
+    ],
+    "R02": [
+        (
+            "Secret statistique de l'INSEE repris tel quel ; sans publication à cette échelle, rien n'est reconstitué.",
+            "établi",
+        )
+    ],
+    "L02": [
+        (
+            "Vacants de l'année la plus récente rapportés au parc privé de l'année précédente : le fichier n'a pas de parc "
+            "plus récent. Autre choix possible : tout prendre une année plus tôt.",
+            "provisoire",
+        )
+    ],
+    "F01": [
+        ("Flux annuels seuls : le fichier contient aussi des cumuls de même forme, qui doubleraient le total.", "établi")
+    ],
+    "Q01": [
+        (
+            "Équipements pour 1 000 habitants, alors que la définition cible compte les types d'équipements par gamme.",
+            "provisoire",
+        )
+    ],
+    "S01": [
+        (
+            "Accessibilité tous âges de médecins, dernière feuille du classeur : les colonnes suivantes la restreignent "
+            "aux médecins plus jeunes.",
+            "établi",
+        )
+    ],
+    "FI1": [
+        ("Population municipale, alors que la définition cible rapporte les dépenses à la population DGF.", "provisoire"),
+        ("Budget principal seul, sans les budgets annexes (eau, assainissement…).", "provisoire"),
+    ],
+    "FI2": [
+        ("Budget principal seul, comme les dépenses par habitant.", "provisoire"),
+        (
+            "Le seuil de 20 cas s'applique aussi à ce rapport de montants : sans effet ici, les recettes dépassant 20 €.",
+            "provisoire",
+        ),
+    ],
+    "FI3": [
+        ("Budget principal seul, comme les dépenses par habitant.", "provisoire"),
+        (
+            "Épargne brute négative : la valeur n'est pas publiée. L'état à afficher (« sans objet » ou "
+            "autre) reste à décider.",
+            "provisoire",
+        ),
+    ],
+    "FI5": [
+        (
+            "Bénéficiaires communaux seulement : une subvention versée à une intercommunalité n'a pas de code commune.",
+            "établi",
+        )
+    ],
+}
+
+
+def _modalites(filtres: dict) -> str:
+    morceaux = []
+    for dim, mod in filtres.items():
+        if isinstance(mod, list):
+            morceaux.append(f"{dim} de {mod[0]} à {mod[-1]} ({len(mod)} modalités additionnées)")
+        elif mod != "_T":
+            morceaux.append(f"{dim} = {mod}")
+    totaux = [d for d, m in filtres.items() if m == "_T"]
+    if totaux:
+        morceaux.append(f"total pour {', '.join(totaux)}")
+    return " ; ".join(morceaux)
+
+
+def _mesure(contrat: dict, cle: str) -> str:
+    acq = contrat["acquisition"]
+    if contrat["id"] == "S151":
+        filtres = acq.get("filtres") or {}
+        budget = f", {', '.join(str(v).lower() for v in filtres.values())}" if filtres else ""
+        return f"agrégat « {contrat['agregats'][cle]['libelle']} »{budget}, dernier exercice"
+    filtres = contrat["mesures"][cle]["filtres"]
+    return f"{cle.replace('_', ' ')} (jeu {acq['jeu']} : {_modalites(filtres)})"
+
+
+def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
+    """Le calcul réellement fait, étape par étape, d'après le registre du prototype et les contrats."""
+    c = d["calcul"]
+    t = c["type"]
+    src = contrats.get(c.get("source", d["source"]), {})
+    lignes = []
+    if t == "referentiel_population":
+        lignes.append("Population municipale du référentiel géographique (INSEE, empaqueté par Etalab).")
+    elif t == "evolution":
+        lignes.append(
+            f"Taux annuel moyen entre deux années distantes de {c['ecart']} ans : "
+            f"(population récente ÷ population ancienne) puissance 1/{c['ecart']}, moins 1."
+        )
+        lignes.append("Mesure : " + _mesure(src, c["mesure"]) + ".")
+    elif t == "ratio":
+        lignes.append(f"Rapport : numérateur ÷ dénominateur × {c['facteur']}.")
+        lignes.append("Numérateur : " + _mesure(src, c["numerateur"]) + ".")
+        lignes.append("Dénominateur : " + _mesure(src, c["denominateur"]) + ".")
+    elif t == "par_habitant":
+        lignes.append(f"Mesure ÷ population municipale × {c['facteur']}.")
+        lignes.append("Mesure : " + _mesure(src, c["mesure"]) + ".")
+    elif t == "colonnes_ratio":
+        num, den = resolu.get(c["numerateur"]), resolu.get(c["denominateur"])
+        lignes.append(
+            f"Colonne {num[0] if num else c['numerateur']} ÷ colonne {den[0] if den else c['denominateur']} "
+            f"× {c['facteur']}, dans le fichier du producteur."
+        )
+    elif t == "somme_colonnes":
+        cols = resolu.get(c["colonnes"]) or []
+        if cols:
+            lignes.append(f"Somme des {len(cols)} colonnes de flux annuels, de {cols[0]} à {cols[-1]}.")
+        lignes.append("Unité déduite du total national : un fichier en m² est converti en hectares.")
+    elif t == "colonne_valeur":
+        lec = resolu.get("lecture") or {}
+        lignes.append(
+            f"Colonne « {lec.get('valeur_derniere', '?')} » de la feuille « {lec.get('feuille', '?')} », "
+            "reprise telle quelle."
+        )
+    elif t == "somme_subventions":
+        lignes.append("Somme des subventions attribuées, projet par projet, toutes années du fichier.")
+    elif t == "categorie":
+        lec = resolu.get("lecture") or {}
+        lignes.append(f"Niveau lu dans la colonne {lec.get('niveau7', 'du niveau à 7 postes')} de la grille de l'INSEE.")
+    lignes.append(
+        f"Communes dans leurs limites au 1er janvier {CONFIG.millesime_geo} : un code ancien est rattaché à la "
+        "commune actuelle ; les effectifs sont additionnés, une médiane ou un indice n'est pas reconstitué."
+    )
+    return lignes
+
+
+def regles(d: dict, contrats: dict[str, dict], cfg=CONFIG) -> list[str]:
+    """Les règles appliquées à cet indicateur, en clair et avec leurs seuils effectifs."""
+    sortie = []
+    src = contrats.get(d["source"], {})
+    if "secret" in src:
+        sortie.append("Secret du producteur repris tel quel, jamais recalculé.")
+    if d.get("exploitation"):
+        sortie.append(
+            f"Recensement : fiable à partir de {cfg.rp_confiance} personnes ou logements, à interpréter avec "
+            f"prudence de {cfg.rp_prudence} à {cfg.rp_confiance - 1}, indicatif en dessous."
+        )
+    if d["agregation"] == "ratio" and d["calcul"]["type"] != "par_habitant":
+        sortie.append(
+            f"Non publié sous {cfg.denominateur_non_diffusion} au dénominateur ; fiabilité abaissée sous "
+            f"{cfg.denominateur_declassement}."
+        )
+    if d.get("comparable"):
+        sortie.append(
+            f"Comparé aux communes de même niveau de densité et de même tranche de population, dans la région ; "
+            f"dans toute la France si la région en compte moins de {cfg.taille_min_groupe}."
+        )
+        if d.get("sens") != "neutre":
+            sortie.append("Point signalé si la valeur est parmi les 10 % les plus élevées ou les plus faibles du groupe.")
+    epci = {
+        "somme": "Intercommunalité : somme des communes.",
+        "ratio": "Intercommunalité : rapport des sommes des communes, et non moyenne des taux.",
+        "evolution": "Intercommunalité : recalculée à partir des populations additionnées.",
+        "non_agregeable": "Intercommunalité : pas de valeur recalculée, elle viendra du producteur.",
+        "categorie": "Intercommunalité : sans objet.",
+    }
+    sortie.append(epci.get(d["agregation"], ""))
+    sortie.append(
+        "Fiabilité de base : "
+        + {"A": "fiable", "B": "à interpréter avec prudence", "C": "indicatif"}[d["fiabilite_base"]]
+        + "."
+    )
+    return [x for x in sortie if x]
+
+
+def methodes(con: duckdb.DuckDBPyConnection, definitions: dict[str, dict], contrats: dict) -> dict[str, dict]:
+    """{indicateur: {calcul, choix, regles}} pour le « ? » de chaque chiffre."""
+    par_source = {c["id"]: c for c in contrats["sources"]}
+    resolu: dict[str, dict] = {}
+    for src, cle, r in con.execute("SELECT source, cle, resolu FROM verif").fetchall():
+        resolu.setdefault(src, {})[cle] = json.loads(r) if r and r != "null" else None
+    sortie = {}
+    for ind, d in definitions.items():
+        sortie[ind] = {
+            "calcul": calcul(d, par_source, resolu.get(d["calcul"].get("source", d["source"]), {})),
+            "choix": [{"texte": t, "statut": s} for t, s in CHOIX.get(ind, [])],
+            "regles": regles(d, par_source),
+        }
+    return sortie
+
+
+def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]:
+    """Tout ce qui est provisoire, au même endroit : les choix de calcul et les seuils de détection."""
+    sortie = [
+        {"indicateur": definitions[i]["libelle"], "id": i, "texte": t}
+        for i, liste in CHOIX.items()
+        if i in definitions
+        for t, s in liste
+        if s == "provisoire"
+    ]
+    sortie.append(
+        {
+            "indicateur": "Détecteurs d'anomalies",
+            "id": None,
+            "texte": f"Seuils de détection : valeur isolée au-delà de {formater(cfg.anomalie_ecarts_mad, 0)} écarts absolus "
+            f"médians, durée de désendettement au-delà de {cfg.anomalie_duree_max} ans, écart entre sources au-delà "
+            f"de {formater(cfg.anomalie_ecart_sources_pct, 0)} %, rupture de série au-delà de "
+            f"{formater(cfg.anomalie_rupture_pct, 0)} %.",
+        }
+    )
+    return sortie

@@ -1,6 +1,13 @@
 <script>
 	import { resolve } from '$app/paths';
 	import { lienTheme } from '../liens.js';
+	import Methode from './Methode.svelte';
+	const METHODE_GROUPE = [
+		'Groupe : communes de la même région, de même niveau dans la grille communale de densité et de même tranche de population.',
+		'Moins de 30 communes avec une valeur diffusée dans la région : le groupe est élargi à toute la France.',
+		'Le rectangle couvre la moitié centrale du groupe (du premier au troisième quart), le trait marque la médiane.',
+		'« Plus élevée » ou « plus faible » : au-dessus ou au-dessous de cette moitié centrale ; aucun jugement.'
+	];
 
 	let { t, d } = $props();
 	const POSITIONS = { proche: 'Proche', 'plus élevée': 'Plus élevée', 'plus faible': 'Plus faible' };
@@ -29,7 +36,7 @@
 		<table class="at-tableau comparaison">
 			<caption class="sr-only">Position de {t.nom} par rapport à la moitié centrale des communes semblables, par thème</caption>
 			<thead>
-				<tr><th scope="col">Indicateur</th><th scope="col" class="n">Valeur</th><th scope="col">Dans le groupe</th><th scope="col">Position</th></tr>
+				<tr><th scope="col">Indicateur</th><th scope="col" class="n">Valeur</th><th scope="col"><span class="vue__tete">Dans le groupe <Methode id="groupe" titre="Position dans le groupe" lignes={METHODE_GROUPE} /></span></th><th scope="col">Position</th></tr>
 			</thead>
 			<tbody>
 				{#each d.blocs as b (b.id)}

@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import Counter
 from pathlib import Path
 
 import duckdb
 import yaml
 
-from . import approfondissement, cartographie
+from . import anomalies as detecteurs
+from . import approfondissement, cartographie, methode
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -235,7 +237,7 @@ def ligne_epci(d: dict, e: dict, valeur: tuple | None) -> dict:
 
 
 def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, epci_noms: dict, communes: list[dict],
-                      cfg=CONFIG) -> list[dict]:
+                      cfg=CONFIG, methodes: dict | None = None, alertes: dict | None = None) -> list[dict]:
     """Catalogue des indicateurs (calculés et attendus) et fiche de chacun : définition, calcul, valeurs par commune."""
     entrees = []
     references = dict(con.execute("SELECT indicateur || '|' || niveau, valeur FROM references_terr "
@@ -254,7 +256,7 @@ def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, ep
                   "theme_slug": approfondissement.slug_theme(theme), "unite": base.get("unite"),
                   "calcule": d is not None, "usages": usages if isinstance(usages, list) else [usages],
                   "definition": (cible or {}).get("definition"), "maille": (cible or {}).get("maille_min"),
-                  "visible_dans": VISIBLES_DANS.get(ind)}
+                  "visible_dans": VISIBLES_DANS.get(ind), "methode": (methodes or {}).get(ind)}
         entrees.append(entree)
         fiche = entree | {"sources_attendues": len((cible or {}).get("sources") or []), "valeurs": [], "epci": [],
                           "histogramme": [], "etats": [], "references": []}
@@ -293,6 +295,10 @@ def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, ep
                                for niv, nom in (("departement", "Côte-d'Or"), ("france", "France"))
                                if references.get(f"{ind}|{niv}") is not None],
                 "epci": [ligne_epci(d, e, epci.get(c)) for c, e in sorted(epci_noms.items(), key=lambda x: x[1]["nom"])],
+                # Anomalies par ordre alphabétique des communes : elles disent quoi vérifier, sans rien classer.
+                "anomalies": [{"c": c["code"], "n": c["nom"], "s": c["slug"], "niveau": a["niveau"], "texte": a["texte"]}
+                              for c in sorted(communes, key=lambda x: x["nom"])
+                              for a in (alertes or {}).get((c["code"], ind), [])],
             }
         ecrire(sortie / "indicateurs" / f"{id_slug}.json", fiche)
     ecrire(sortie / "catalogue.json", entrees)
@@ -325,6 +331,14 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
             slug(d["libelle"]), d["libelle"], d["theme"], d["unite"], sources[d["source"]]["producteur"],
             periodes[0] if len(periodes) == 1 else None, d["decimales"], lignes, mode,
             [-1, -0.25, 0.25, 1] if divergente else None, divergente, fiches.get(ind)))
+        if mode == "symboles":
+            classes = "Surface du cercle proportionnelle à la valeur, placé au centre de la commune."
+        elif divergente:
+            classes = "Seuils fixes, symétriques autour de zéro : une baisse et une hausse se lisent de la même façon."
+        else:
+            classes = ("Cinq classes à effectifs voisins, établies sur les communes du département : chaque teinte "
+                       "regroupe à peu près autant de communes.")
+        couches[-1]["methode"] = [classes, "Secret ou valeur non diffusée : hachures, jamais la couleur d'une valeur."]
     if existe(con, "brut_S077"):
         surfaces = {}
         if "surfcom2025" in colonnes(con, "brut_S077"):
@@ -337,6 +351,10 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
                 "densite-de-population", "Densité de population", "Démographie", "habitants par km²",
                 f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", None, 1, densite,
                 seuils=cartographie.SEUILS_DENSITE))
+            couches[0]["methode"] = ["Population municipale ÷ surface de la commune (fichier du Cerema), en "
+                                     "habitants par km².",
+                                     "Seuils fixes, repris des maquettes de la conception. Couche hors du registre des "
+                                     "indicateurs : à valider."]
     jetons = cartographie.jetons_atlas()
     communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "d": g["d"], "x": g["x"], "y": g["y"]}
                      for c, g in fond["communes"].items() if c in noms]
@@ -429,7 +447,24 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
 
     portee_vues = approfondissement.portee(con, cfg)
     vues = approfondissement.calculer_vues(con, portee_vues)
-    catalogue = publier_catalogue(con, sortie, defs, v1, sources, {c: noms["epci"][c] for c in epci_codes}, communes, cfg)
+    alertes: dict = {}
+    if existe(con, "anomalies"):
+        for code, ind, det, niveau, texte, remplace in con.execute(
+                "SELECT code, indicateur, detecteur, niveau, texte, remplace_raison FROM anomalies "
+                "ORDER BY 1, 2, 3").fetchall():
+            alertes.setdefault((code, ind), []).append(
+                {"detecteur": det, "niveau": niveau, "texte": texte, "remplace": remplace})
+    methodes = methode.methodes(con, defs, contrats)
+    catalogue = publier_catalogue(con, sortie, defs, v1, sources, {c: noms["epci"][c] for c in epci_codes}, communes, cfg,
+                                  methodes, alertes)
+    ecrire(sortie / "controles.json", {
+        "detecteurs": detecteurs.principes(cfg),
+        "decisions": methode.decisions_en_attente(defs, cfg),
+        "comptes": [{"indicateur": defs[i]["libelle"], "slug": next(e["slug"] for e in catalogue if e["id"] == i),
+                     "detecteur": next(x["nom"] for x in detecteurs.principes(cfg) if x["code"] == det), "n": n}
+                    for (i, det), n in sorted(Counter((k[1], a["detecteur"]) for k, liste in alertes.items()
+                                                      for a in liste).items())],
+    })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
 
     index = []
@@ -447,9 +482,15 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             comp = comps.get((c["code"], ind))
             portee = comp.get("portee") if comp else None
             gl = f"{groupe_libelle}, {region_nom if portee == 'région' else 'France entière'}" if groupe_libelle else None
-            blocs.append(bloc_indicateur(d, valeurs.get(("commune", c["code"], ind)), comp,
-                                         references_pour(ind, d, c["epci"], c["departement"], c["region"]),
-                                         c["nom"], sources.get(d["source"]), gl))
+            bloc = bloc_indicateur(d, valeurs.get(("commune", c["code"], ind)), comp,
+                                   references_pour(ind, d, c["epci"], c["departement"], c["region"]),
+                                   c["nom"], sources.get(d["source"]), gl)
+            bloc["anomalies"] = [{"niveau": a["niveau"], "texte": a["texte"]} for a in alertes.get((c["code"], ind), [])]
+            remplacantes = [a["texte"] for a in alertes.get((c["code"], ind), []) if a["remplace"]]
+            if remplacantes:  # la raison générique serait fausse : l'explication du détecteur la remplace
+                bloc["raisons"] = remplacantes
+                bloc["phrase_etat"] = None
+            blocs.append(bloc)
         e = noms["epci"].get(c["epci"]) if c["epci"] else None
         # Groupe dont on liste les membres : régional s'il compte au moins 30 communes, national sinon (RG18).
         groupe_lien = None

@@ -23,6 +23,7 @@ import yaml
 
 from . import (
     acquisition,
+    anomalies,
     chargement,
     comparaison,
     controles,
@@ -59,6 +60,7 @@ def etape_calculer(con) -> dict:
     comparaison.comparer(con)
     vigilance.points(con, indicateurs.definitions())
     controles.controler(con)
+    anomalies.detecter(con, indicateurs.definitions())
     return bilan
 
 

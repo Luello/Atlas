@@ -3,6 +3,7 @@
 	import Empilees from './graphiques/Empilees.svelte';
 	import Intervalles from './graphiques/Intervalles.svelte';
 	import Liste from './graphiques/Liste.svelte';
+	import Methode from './Methode.svelte';
 	import Projets from './graphiques/Projets.svelte';
 	import Repartition from './graphiques/Repartition.svelte';
 
@@ -18,7 +19,11 @@
 </script>
 
 <article class="vue" id="vue-{vue.id}" aria-labelledby="titre-vue-{vue.id}">
-	<h3 id="titre-vue-{vue.id}">{vue.titre}</h3>
+	<div class="vue__tete">
+		<h3 id="titre-vue-{vue.id}">{vue.titre}</h3>
+		{#if vue.methode?.length}<Methode id="vue-{vue.id}" titre={vue.titre} lignes={vue.methode} />{/if}
+	</div>
+	{#each vue.alertes ?? [] as a, i (i)}<p class="anomalie" role="note"><span aria-hidden="true">!</span>{a}</p>{/each}
 	{#if vue.type === 'etat'}
 		<p class={vue.etat === 'secret' ? 'at-secret' : 'vue__etat'}>
 			<b>{TITRES[vue.etat] ?? vue.etat}.</b>
