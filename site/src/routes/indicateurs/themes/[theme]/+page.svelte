@@ -59,10 +59,12 @@
 						<img src={lienApercu(c.slug)} alt="" loading="lazy" width={data.dimensions.largeur} height={data.dimensions.hauteur} />
 						<span class="atlas__titre">{c.titre}</span>
 						<span class="legende">{c.unite}</span>
+						<span class="source-ligne">Source : {c.source}</span>
 					</a>
 				</li>
 			{/each}
 		</ul>
+		<p class="legende attribution">Contours : data.gouv.fr, d'après Admin Express (IGN), licence ODbL.</p>
 	</section>
 {/if}
 

@@ -23,6 +23,7 @@
 						<img src={lienApercu(c.slug)} alt="" loading="lazy" width={data.dimensions.largeur} height={data.dimensions.hauteur} />
 						<span class="atlas__titre">{c.titre}</span>
 						<span class="legende">{c.unite}{c.periode ? ` · ${c.periode.replace('-', ' à ')}` : ''}</span>
+						<span class="source-ligne">Source : {c.source}</span>
 					</a>
 				</li>
 			{/each}

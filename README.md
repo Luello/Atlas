@@ -151,7 +151,9 @@ non-diffusion sous 20 cas, fiabilité selon l'effectif, phrases par modèles, au
 
 - **H1** : `reproductible: true`, 0 fichier différent sur 1 553. Chaîne verrouillée en 3 min 44 s.
 - **H2** (laboratoire, Lighthouse 13.6, profil mobile, serveur sans compression, sept pages) : LCP 1,5 à 1,7 s sur six pages,
-  **3,3 s sur l'explorateur de cartes** ; CLS au plus 0,001 ; TBT 240 à 340 ms ; accessibilité 100. **INP non mesuré.**
+  **3,3 s sur l'explorateur de cartes** ; CLS au plus 0,001 ; TBT 240 à 340 ms ; accessibilité 100. INP (vraie fenêtre
+  Chrome, processeur ralenti 4 fois, 18 gestes réels, 3 passages) : médiane du pire geste 112 à 176 ms selon le parcours ;
+  pire valeur observée 232 ms (saisie de recherche) et 216 ms (choix d'une commune sur la carte), une fois sur trois.
   7 982 pages construites en 3 à 5 min. Premier chargement d'une fiche : 150 Ko compressés, polices comprises.
 - **H3** : 201 totaux sur 201 conformes.
 - **H4** : 99,8 % à 100 % des communes avec un groupe de 30 ; relecture experte à faire.

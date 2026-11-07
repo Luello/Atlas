@@ -50,6 +50,6 @@
 		{#each vue.notes ?? [] as n, i (i)}<p class="legende vue__note">{n}</p>{/each}
 	{/if}
 	{#if source}
-		<p class="vue__source">Source : {source.producteur}{#if periode}{' · '}<span class="num">{periode}</span>{/if}</p>
+		<p class="vue__source" title={source.nom}>Source : {source.producteur}{#if periode}{' · '}<span class="num">{periode}</span>{/if}</p>
 	{/if}
 </article>

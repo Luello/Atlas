@@ -76,7 +76,19 @@ export function pageComparaison(dossier, slug) {
 	return {
 		blocs: f.indicateurs
 			.filter((b) => b.comparaison)
-			.map(({ id, libelle, unite, theme, theme_slug, valeur, valeur_texte, comparaison }) => ({ id, libelle, unite, theme, theme_slug, valeur, valeur_texte, comparaison })),
+			.map(({ id, libelle, unite, theme, theme_slug, valeur, valeur_texte, comparaison, source, periode }) => ({
+				id,
+				libelle,
+				unite,
+				theme,
+				theme_slug,
+				valeur,
+				valeur_texte,
+				comparaison,
+				periode,
+				source: source.producteur,
+				source_nom: source.nom
+			})),
 		masques: f.indicateurs.filter((b) => b.comparaison_masquee).map((b) => b.libelle)
 	};
 }

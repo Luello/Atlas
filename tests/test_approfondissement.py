@@ -155,3 +155,11 @@ def test_cartes_publiees(chaine):
     assert len(couches) >= 15 and not any("valeurs" in c for c in couches)
     assert (CONFIG.sorties / "site" / "cartes" / "apercus" / "situation.svg").exists()
     assert lire("communes/21425-montbard.json")["situation"]["x"] >= 0
+
+
+def test_chaque_vue_et_chaque_carte_citent_leur_source(chaine):
+    sources = lire("meta.json")["sources"]
+    for fichier in ("themes/communes/21425-montbard.json", "themes/departement.json"):
+        for vues in lire(fichier).values():
+            assert all(v["source"] in sources for v in vues)
+    assert all(c["source"] for c in lire("cartes/couches.json"))

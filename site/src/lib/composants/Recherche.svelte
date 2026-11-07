@@ -11,13 +11,22 @@
 
 	let { ident = 'recherche', compact = false, theme = null, etiquette = null } = $props();
 	const MAX = 8;
-	let index = $state([]);
+	// L'index est préparé dès son arrivée, hors de toute interaction : la première frappe n'a plus rien à calculer (INP).
+	let entrees = $state([]);
 	let demande = false;
 	async function charger() {
 		if (demande) return;
 		demande = true;
 		const r = await fetch(resolve('/recherche.json'));
-		index = await r.json();
+		const index = await r.json();
+		entrees = index
+			.filter((e) => !theme || e.t === 'commune' || e.t === 'epci')
+			.map((e) => ({
+				...e,
+				cle: normaliser(e.n),
+				mots: normaliser(e.n).split(' '),
+				cps: String(e.cp ?? '').split(/[\s,]+/).filter(Boolean)
+			}));
 	}
 
 	function adresse(e) {
@@ -28,17 +37,6 @@
 		if (e.t === 'indicateur') return lienIndicateur(e.s);
 		return lienTerritoire(e.t, e.s);
 	}
-	const entrees = $derived(
-		index
-			.filter((e) => !theme || e.t === 'commune' || e.t === 'epci')
-			.map((e) => ({
-				...e,
-				cle: normaliser(e.n),
-				mots: normaliser(e.n).split(' '),
-				cps: String(e.cp ?? '').split(/[\s,]+/).filter(Boolean),
-				href: adresse(e)
-			}))
-	);
 
 	let saisie = $state('');
 	let ouvert = $state(false);
@@ -114,7 +112,7 @@
 			const cible = resultats.liste[actif >= 0 ? actif : 0];
 			if (cible) {
 				ev.preventDefault();
-				aller(cible.href);
+				aller(adresse(cible));
 			}
 		} else if (ev.key === 'Escape') {
 			if (ouvert && n) ouvert = false;
@@ -169,7 +167,7 @@
 				role="option"
 				aria-selected={i === actif}
 				onmousedown={(ev) => ev.preventDefault()}
-				onclick={() => aller(e.href)}
+				onclick={() => aller(adresse(e))}
 			>
 				<span>{e.n}</span>
 				<small>

@@ -8,21 +8,26 @@
 	const PAS = 20;
 	let filtre = $state('');
 	let epci = $state('');
-	let tout = $state(false);
+	// Le tableau s'affiche par tranches : créer 698 lignes d'un coup dépassait 200 ms sur mobile (INP).
+	const TRANCHE = 100;
+	let limite = $state(PAS);
 	const q = $derived(normaliser(filtre));
 	const epcis = $derived([...new Set(f.valeurs.map((v) => v.e).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')));
-	const lignes = $derived(
-		f.valeurs
-			.filter((v) => (!q || normaliser(v.n).includes(q)) && (!epci || v.e === epci))
+	// Tri et noms normalisés une seule fois : le filtre ne retravaille pas 698 communes à chaque lettre.
+	const triees = $derived(
+		[...f.valeurs]
 			.sort((a, b) => a.n.localeCompare(b.n, 'fr'))
+			.map((v) => ({ ...v, cle: normaliser(v.n), href: lien(v) }))
 	);
-	const montrees = $derived(tout || q || epci ? lignes : lignes.slice(0, PAS));
+	const lignes = $derived(triees.filter((v) => (!q || v.cle.includes(q)) && (!epci || v.e === epci)));
+	const montrees = $derived(lignes.slice(0, limite));
+	const restantes = $derived(lignes.length - montrees.length);
 	const maxH = $derived(Math.max(...f.histogramme.map((h) => h.n), 1));
 	function exporter() {
 		telechargerCsv(
 			`${f.slug}.csv`,
 			['Code', 'Commune', 'Intercommunalité', f.libelle + (f.unite ? ` (${f.unite})` : ''), 'Période', 'État', 'Fiabilité'],
-			[...f.valeurs].sort((a, b) => a.n.localeCompare(b.n, 'fr')).map((v) => [v.c, v.n, v.e, v.t, v.p, v.m ?? 'Valeur', v.f])
+			triees.map((v) => [v.c, v.n, v.e, v.t, v.p, v.m ?? 'Valeur', v.f])
 		);
 	}
 	const lien = (v) => (f.calcule && f.theme_slug ? `${lienTheme('commune', v.s, f.theme_slug)}#${f.id}` : lienTerritoire('commune', v.s));
@@ -111,6 +116,7 @@
 			<ul class="etats-ind">
 				{#each f.etats as e (e.mot)}<li><b class="num">{e.n}</b> {e.mot.toLowerCase()}</li>{/each}
 			</ul>
+			<p class="vue__source" title={f.source.nom}>Source : {f.source.producteur}{#if f.periode}{' · '}<span class="num">{f.periode.replace('-', ' à ')}</span>{/if}</p>
 		</section>
 	{/if}
 
@@ -121,6 +127,7 @@
 				<img src={lienApercu(data.carte)} alt="" loading="lazy" width={data.dimensions.largeur} height={data.dimensions.hauteur} />
 				<span>Ouvrir la carte interactive</span>
 			</a>
+			<p class="vue__source" title={f.source.nom}>Source : {f.source.producteur}. Contours : data.gouv.fr, d'après Admin Express (IGN), licence ODbL.</p>
 		</section>
 	{/if}
 
@@ -130,11 +137,11 @@
 		<div class="filtres">
 			<label class="filtre">
 				<span class="sr-only">Chercher une commune</span>
-				<input type="search" placeholder="Chercher une commune" bind:value={filtre} />
+				<input type="search" placeholder="Chercher une commune" bind:value={filtre} oninput={() => (limite = PAS)} />
 			</label>
 			<label class="filtre">
 				<span class="sr-only">Intercommunalité</span>
-				<select bind:value={epci}>
+				<select bind:value={epci} onchange={() => (limite = PAS)}>
 					<option value="">Toutes les intercommunalités</option>
 					{#each epcis as e (e)}<option value={e}>{e}</option>{/each}
 				</select>
@@ -148,7 +155,7 @@
 				<tbody>
 					{#each montrees as v (v.c)}
 						<tr>
-							<th scope="row"><a href={lien(v)}>{v.n}</a></th>
+							<th scope="row"><a href={v.href}>{v.n}</a></th>
 							<td class="n num">{#if v.t !== null}{v.t} <small>{f.unite}</small>{:else}<span class="legende">{v.m}</span>{/if}</td>
 							<td class="legende">{v.f ?? ''}</td>
 						</tr>
@@ -156,9 +163,10 @@
 				</tbody>
 			</table>
 		</div>
-		{#if !q && !epci && lignes.length > PAS}
-			<button class="at-btn at-btn--discret" type="button" onclick={() => (tout = !tout)}>
-				{tout ? 'Réduire le tableau' : `Afficher les ${lignes.length} communes`}
+		<p class="legende" role="status">{montrees.length} commune{montrees.length > 1 ? 's' : ''} sur {lignes.length}</p>
+		{#if restantes > 0}
+			<button class="at-btn at-btn--discret" type="button" onclick={() => (limite += TRANCHE)}>
+				Afficher {Math.min(TRANCHE, restantes)} communes de plus
 			</button>
 		{/if}
 	</section>

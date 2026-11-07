@@ -15,7 +15,7 @@ export function load({ params }) {
 		vues,
 		sources: Object.fromEntries([...utiles].map((s) => [s, { nom: meta.sources[s].nom, producteur: meta.sources[s].producteur }])),
 		indicateurs: lireCatalogue().filter((e) => e.theme === theme.theme),
-		cartes: lireCouches().filter((c) => c.theme === theme.theme).map(({ slug, titre, unite }) => ({ slug, titre, unite })),
+		cartes: lireCouches().filter((c) => c.theme === theme.theme).map(({ slug, titre, unite, source }) => ({ slug, titre, unite, source })),
 		dimensions: { largeur: lireFond().largeur, hauteur: lireFond().hauteur },
 		precedent: i > 0 ? liste[i - 1] : null,
 		suivant: i >= 0 ? (liste[i + 1] ?? null) : null

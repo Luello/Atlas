@@ -10,7 +10,7 @@ export function load() {
 		cartes: ['densite-de-population', 'niveau-de-vie-median', 'espaces-naturels-agricoles-et-forestiers-consommes']
 			.map((slug) => lireCouches().find((c) => c.slug === slug))
 			.filter(Boolean)
-			.map(({ slug, titre, unite }) => ({ slug, titre, unite })),
+			.map(({ slug, titre, unite, source }) => ({ slug, titre, unite, source })),
 		dimensions: { largeur: lireFond().largeur, hauteur: lireFond().hauteur },
 		sources: Object.values(meta.sources).filter((s) => s.fichiers.length).length,
 		nbCommunes: index.filter((e) => e.t === 'commune').length,

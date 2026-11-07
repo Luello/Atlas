@@ -35,7 +35,10 @@
 				{#each d.blocs as b (b.id)}
 					{@const p = pct(b)}
 					<tr>
-						<th scope="row"><a href="{lienTheme(t.type, t.slug, b.theme_slug)}#{b.id}">{b.libelle}</a></th>
+						<th scope="row">
+							<a href="{lienTheme(t.type, t.slug, b.theme_slug)}#{b.id}">{b.libelle}</a>
+							<span class="source-ligne" title={b.source_nom}>Source : {b.source}{b.periode ? ` · ${b.periode.replace('-', ' à ')}` : ''}</span>
+						</th>
 						<td class="n num">{b.valeur_texte} <small>{b.unite}</small></td>
 						<td class="mini-repere">
 							<div class="at-repere" aria-hidden="true">

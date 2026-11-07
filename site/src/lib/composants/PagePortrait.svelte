@@ -32,6 +32,7 @@
 					<i style:left="{t.situation.x}%" style:top="{t.situation.y}%"></i>
 				</span>
 				<span class="legende">{t.nom} dans le département</span>
+				<span class="source-ligne">Contours : IGN, data.gouv.fr (ODbL)</span>
 			</a>
 		{/if}
 	</div>
