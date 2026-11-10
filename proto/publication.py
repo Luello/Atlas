@@ -429,7 +429,8 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         "AND code IN (SELECT unnest(?))", [codes]).fetchall()}
     groupes_publies = {}
     points = {}
-    for r in _dict(con, "SELECT * FROM points WHERE code IN (SELECT unnest(?)) ORDER BY code, famille, intensite DESC, indicateur",
+    for r in _dict(con, "SELECT * FROM points WHERE code IN (SELECT unnest(?)) "
+                        "ORDER BY code, famille, intensite DESC, indicateur",
                    [codes]):
         points.setdefault(r["code"], {"attention": [], "forts": []})[
             "attention" if r["famille"] == "attention" else "forts"].append(
