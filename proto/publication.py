@@ -29,9 +29,21 @@ from .indicateurs import NIVEAUX_GRILLE, definitions
 from .regles import MOTS_FIABILITE, PHRASES_ETAT
 
 
+def stabiliser(x):
+    """Arrondit les nombres décimaux à 9 décimales : une somme calculée en parallèle peut varier sur ses derniers
+    chiffres d'une exécution à l'autre, ce qui changerait les empreintes (H1) sans rien changer de lisible."""
+    if isinstance(x, float):
+        return round(x, 9) + 0.0
+    if isinstance(x, dict):
+        return {k: stabiliser(v) for k, v in x.items()}
+    if isinstance(x, list | tuple):
+        return [stabiliser(v) for v in x]
+    return x
+
+
 def ecrire(chemin: Path, donnees) -> None:
     chemin.parent.mkdir(parents=True, exist_ok=True)
-    ecrire_texte(chemin, json.dumps(donnees, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    ecrire_texte(chemin, json.dumps(stabiliser(donnees), ensure_ascii=False, sort_keys=True, separators=(",", ":")))
 
 
 def _dict(con, sql, params=None) -> list[dict]:
@@ -417,7 +429,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         "AND code IN (SELECT unnest(?))", [codes]).fetchall()}
     groupes_publies = {}
     points = {}
-    for r in _dict(con, "SELECT * FROM points WHERE code IN (SELECT unnest(?)) ORDER BY code, famille, intensite DESC",
+    for r in _dict(con, "SELECT * FROM points WHERE code IN (SELECT unnest(?)) ORDER BY code, famille, intensite DESC, indicateur",
                    [codes]):
         points.setdefault(r["code"], {"attention": [], "forts": []})[
             "attention" if r["famille"] == "attention" else "forts"].append(

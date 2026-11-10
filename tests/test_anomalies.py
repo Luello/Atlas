@@ -71,3 +71,10 @@ def test_methode_publiee_et_anomalies_sur_les_fiches(chaine):
     assert controles["detecteurs"] and controles["decisions"]
     fiche = json.loads((site / "communes" / "21425-montbard.json").read_text(encoding="utf-8"))
     assert all("anomalies" in b for b in fiche["indicateurs"])
+
+
+def test_nombres_publies_stables_aux_derniers_chiffres_pres():
+    from proto.publication import stabiliser
+
+    a, b = stabiliser({"v": [9.731202130025535]}), stabiliser({"v": [9.731202130025531]})
+    assert a == b and stabiliser(-0.0) == 0.0 and stabiliser(3) == 3

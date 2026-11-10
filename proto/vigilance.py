@@ -40,7 +40,8 @@ def points(con: duckdb.DuckDBPyConnection, definitions: dict[str, dict], cfg=CON
         groupe = "communes semblables de la région" if portee == "région" else "communes semblables de France"
         texte = f"{definitions[ind]['libelle']} : parmi les 10 % les plus {cote} des {groupe} ({taille} communes)"
         retenus.append((code, ind, famille, texte, "V-POS", abs(rang - 0.5)))
-    retenus.sort(key=lambda r: (r[0], r[2], -r[5]))
+    # À intensité égale, l'indicateur départage : la sélection ne dépend plus de l'ordre des lignes (H1).
+    retenus.sort(key=lambda r: (r[0], r[2], -r[5], r[1]))
     garde, compte = [], {}
     for r in retenus:
         cle = (r[0], r[2])
