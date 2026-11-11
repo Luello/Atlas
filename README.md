@@ -91,6 +91,7 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S015 | Grille communale de densité à 7 niveaux, 2026 | INSEE | fichier |
 | S023 | Recensement 2023, population par sexe et âge | INSEE | Melodi `DS_RP_TD_POPULATION_AGESEX_PRINC` |
 | S024 | Populations municipales (séries, 1968 à 2023) | INSEE | Melodi `DS_POPULATIONS_HISTORIQUES` |
+| S025 | Recensement, série historique (naissances et décès entre deux recensements) | INSEE | Melodi `DS_RP_SERIE_HISTORIQUE` |
 | S026 | Recensement 2023, déplacements domicile-travail | INSEE | Melodi `DS_RP_NAVETTES_PRINC` |
 | S027 | Recensement 2023, emploi au lieu de travail | INSEE | Melodi `DS_RP_EMPLOI_LT_PRINC` |
 | S028 | Naissances domiciliées par commune (état civil) | INSEE | Melodi `DS_ETAT_CIVIL_NAIS_COMMUNES` |
@@ -99,6 +100,8 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S032 | Recensement 2023, familles (exploitation complémentaire) | INSEE | Melodi `DS_RP_FAMILLE_COMP` |
 | S033 | Revenus localisés (Filosofi) | INSEE | Melodi `DS_FILOSOFI_CC` |
 | S065 | Recensement 2023, logement | INSEE | Melodi `DS_RP_LOGEMENT_PRINC` |
+| S068 | Logements autorisés et commencés, séries annuelles communales (Sitadel) | SDES | API DiDo, extraction filtrée |
+| S069 | Statistiques DVF (prix au m² et ventes) | Etalab, d'après la DGFiP | data.gouv.fr |
 | S075 | Communes et inventaire SRU | Ministère de la Transition écologique | data.gouv.fr (cp1252) |
 | S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | data.gouv.fr |
 | S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | data.gouv.fr |
@@ -109,6 +112,9 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S111 | Recensement 2023, diplômes et formation | INSEE | Melodi `DS_RP_DIPLOMES_PRINC` |
 | S112 | Délinquance enregistrée par la police et la gendarmerie, par commune | Ministère de l'Intérieur (SSMSI) | data.gouv.fr (csv.gz) |
 | S116 | Arrêtés de catastrophe naturelle (GASPAR) | Ministère de la Transition écologique | fichier zip, une table lue |
+| S133 | Consommation annuelle d'électricité et de gaz par commune | Agence ORE | data.gouv.fr (zip) |
+| S135 | Registre national des installations de production d'électricité | ODRÉ | export Opendatasoft |
+| S148 | Déploiements du haut et très haut débit fixe, par commune | Arcep | data.gouv.fr (couche, table .dbf lue) |
 | S151 | Comptes des communes (agrégats) | OFGL | data.ofgl.fr |
 | S209 | Subventions DETR, DSIL, DPV, DSID | DGCL | data.gouv.fr |
 
@@ -150,8 +156,8 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 - **Territoire** : portrait (résumé, carte de situation, chiffres clés, points signalés, thèmes à approfondir, ce que la fiche
   ne dit pas), puis une page par thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
 - **Thème** : points signalés, chiffres clés, vues détaillées tirées des mêmes fichiers (`proto/approfondissement.py`), à
-  l'échelle de la commune, de l'intercommunalité ou du département. Deux thèmes sur quinze (énergie, numérique) attendent
-  leurs sources : ils sont annoncés, sans aucun chiffre. Sécurité n'a que des vues détaillées, sans chiffre clé.
+  l'échelle de la commune, de l'intercommunalité ou du département. Les quinze thèmes ont des données ; certains
+  indicateurs restent à venir. Sécurité n'a que des vues détaillées, sans chiffre clé.
 - **Indicateurs** : catalogue des 57 indicateurs, fiche de chacun (définition, calcul, écart avec la cible, répartition, valeurs
   par commune par ordre alphabétique, CSV).
 - **Cartes** : atlas et explorateur en SVG, sans bibliothèque (`proto/cartographie.py`) : aplats par classes pour les taux,

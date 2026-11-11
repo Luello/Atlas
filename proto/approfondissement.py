@@ -1296,6 +1296,22 @@ METHODES_VUES |= {
         "Une intercommunalité additionne les reconnaissances de ses communes.",
     ],
     "sru": ["Inventaire SRU du ministère, repris tel quel. Une commune non soumise à la loi n'a pas d'inventaire."],
+    "secteurs_energie": [
+        "Consommations annuelles par secteur publiées par les gestionnaires de réseaux (Agence ORE), dernière année.",
+        "Une consommation secrète reste secrète ; une somme qui en contient une n'est pas calculée.",
+    ],
+    "residentiel": ["Électricité et gaz du secteur résidentiel, par année ; une année avec une ligne secrète est un trou."],
+    "filieres": [
+        "Puissance maximale installée des installations renouvelables du registre, pompage-turbinage exclu.",
+        "Les installations que le registre ne rattache à aucune commune ne sont pas comptées.",
+    ],
+    "fibre": ["Locaux à desservir et locaux raccordables en fibre jusqu'à l'abonné, dernier trimestre publié par l'Arcep."],
+    "construction": ["Logements autorisés et commencés en date réelle (Sitadel), par année, tous types de logements."],
+    "prix": ["Statistiques DVF d'Etalab : prix médian au m² et nombre de ventes sur toute la période disponible."],
+    "soldes": [
+        "Naissances et décès cumulés entre les deux derniers recensements, publiés par l'INSEE ; le solde migratoire "
+        "apparent est la variation de la population moins le solde naturel.",
+    ],
     "delinquance": [
         "Base communale du ministère de l'Intérieur, trois dernières années, selon le lieu de commission des faits.",
         "Les valeurs non diffusées par le ministère restent non diffusées ; une somme qui en contient une n'est pas "
@@ -1730,6 +1746,243 @@ def vues_securite(con, p: Portee) -> dict:
                                 entetes, rangs, lecture, notes)]
     return sortie
 
+# ------------------------------------------------------------------------- énergie, numérique, construction, prix,
+# soldes démographiques
+
+
+def _num(x) -> float | None:
+    return nombre(x) if x is not None else None
+
+
+def _par_commune(con, sql: str, params: list | None = None) -> dict:
+    """{code commune: [lignes]} pour une requête dont la première colonne est le code."""
+    sortie: dict = {}
+    for r in con.execute(sql, params or []).fetchall():
+        if r[0]:
+            sortie.setdefault(str(r[0]).strip().zfill(5), []).append(r[1:])
+    return sortie
+
+
+SECTEURS = [("RESIDENTIEL", "Résidentiel"), ("TERTIAIRE", "Tertiaire"), ("INDUSTRIE", "Industrie"),
+            ("AGRICULTURE", "Agriculture"), ("INCONNU", "Secteur non renseigné")]
+FILIERES = [("SOLAI", "Solaire"), ("EOLIE", "Éolien"), ("HYDLQ", "Hydraulique"), ("BIOEN", "Bioénergies"),
+            ("GEOTH", "Géothermie"), ("MARIN", "Énergies marines")]
+
+
+def vues_energie(con, p: Portee) -> dict:
+    sortie: dict = {}
+    if _a_colonnes(con, "brut_S133", "annee", "CODE GRAND SECTEUR"):
+        conso = '"Conso totale (MWh)"'
+        annees = [r[0] for r in con.execute(
+            f"SELECT DISTINCT annee FROM brut_S133 WHERE TRY_CAST({conso} AS DOUBLE) IS NOT NULL ORDER BY 1").fetchall()]
+        derniere = annees[-1]
+        # (code, année, filière, secteur) -> (somme publiée, lignes secrètes)
+        lignes = _par_commune(con, f"""SELECT "Code Commune", annee, FILIERE, "CODE GRAND SECTEUR",
+                                              sum(TRY_CAST({conso} AS DOUBLE)),
+                                              count(*) FILTER (WHERE TRY_CAST({conso} AS DOUBLE) IS NULL)
+                                       FROM brut_S133 GROUP BY 1, 2, 3, 4""")
+        for t in p.tous:
+            membres = p.communes_de(t)
+            if not any(c in lignes for c in membres):
+                continue
+            commune = t.type == "commune"
+            cumul: dict = {}
+            for c in membres:
+                for an, fil, sect, v, secrets in lignes.get(c, []):
+                    x = cumul.setdefault((an, fil, sect), [0.0, 0])
+                    x[0] += v or 0
+                    x[1] += secrets
+            rangs = []
+            for sect, lib in SECTEURS:
+                cells = []
+                for fil in ("Electricité", "Gaz"):
+                    x = cumul.get((derniere, fil, sect))
+                    if x is None:
+                        cells.append({"texte": "—", "etat": "absent"})
+                    elif x[1]:
+                        cells.append({"texte": "secret" if commune else "non calculable",
+                                      "etat": "secret" if commune else "incalculable"})
+                    else:
+                        cells.append(cellule(x[0]))
+                if any(c["etat"] == "valeur" for c in cells) or any(c["etat"] in ("secret", "incalculable") for c in cells):
+                    rangs.append({"libelle": lib, "cellules": cells})
+            notes = ["« Secret » : le gestionnaire de réseau ne publie pas une consommation qui porte sur trop peu de "
+                     "sites ; elle n'est pas nulle pour autant."]
+            if not commune:
+                notes.append("« Non calculable » : au moins une commune a une valeur secrète dans ce secteur.")
+            sortie.setdefault(t.cle, []).append(grille(
+                "secteurs_energie", "Consommation par secteur, en MWh", "S133", derniere,
+                ["Secteur", "Électricité", "Gaz"], rangs,
+                "Consommations relevées par les gestionnaires de réseaux, sans le fioul, le bois ni les autres énergies.",
+                notes))
+            depuis = str(contrat("S133").get("series_comparables_depuis") or annees[0])
+            pts = []
+            for an in [a for a in annees if a >= depuis]:
+                vals = [cumul.get((an, fil, "RESIDENTIEL")) for fil in ("Electricité", "Gaz")]
+                vals = [v for v in vals if v is not None]
+                pts.append((int(an), None if not vals or any(v[1] for v in vals) else sum(v[0] for v in vals)))
+            connus = [(a, v) for a, v in pts if v is not None]
+            if len(connus) >= 2:
+                sortie[t.cle].append(courbe(
+                    "residentiel", "Consommation des logements, électricité et gaz", "S133", "MWh",
+                    [{"nom": t.nom, "points": pts, "absent": "secret"}],
+                    f"{formater(connus[-1][1])} MWh en {connus[-1][0]}, contre {formater(connus[0][1])} en "
+                    f"{connus[0][0]}.",
+                    [f"La série commence en {depuis} : cette année-là, les gestionnaires de réseaux ont changé la "
+                     "répartition des sites entre secteurs, et les années antérieures ne se comparent pas."]))
+    if _a_colonnes(con, "brut_S135", "codefiliere", "puismaxinstallee"):
+        fin = con.execute("SELECT max(left(datemiseenservice_date, 4)) FROM brut_S135").fetchone()[0]
+        lignes = _par_commune(con, """SELECT codeinseecommune, codefiliere, sum(TRY_CAST(puismaxinstallee AS DOUBLE)),
+                                             sum(TRY_CAST(nbinstallations AS DOUBLE))
+                                      FROM brut_S135 WHERE coalesce(codetechnologie, '') <> 'PPG.T' GROUP BY 1, 2""")
+        dep = {}
+        for c in p.communes_de(p.departement):
+            for fil, kw, _ in lignes.get(c, []):
+                dep[fil] = dep.get(fil, 0) + (kw or 0) / 1000
+        for t in p.tous:
+            v: dict = {}
+            installations = 0.0
+            for c in p.communes_de(t):
+                for fil, kw, nb in lignes.get(c, []):
+                    if fil in dict(FILIERES):
+                        v[fil] = v.get(fil, 0) + (kw or 0) / 1000
+                        installations += nb or 0
+            if not any(v.values()):
+                sortie.setdefault(t.cle, []).append({
+                    "id": "filieres", "type": "faits", "titre": "Production d'électricité renouvelable par filière",
+                    "source": "S135", "periode": fin, "notes": [], "lignes": [],
+                    "lecture": f"Aucune installation de production d'électricité renouvelable raccordée fin {fin}."})
+                continue
+            vue = repartition("filieres", "Production d'électricité renouvelable par filière", "S135", fin,
+                              FILIERES, v, [] if t.type == "departement" else [(p.departement.nom, dep)],
+                              unite="MW", recensement=False)
+            if vue["type"] == "repartition":
+                for ligne in vue["lignes"]:
+                    ligne["valeur_texte"] = formater(ligne["valeur"], 2)
+                vue["total_texte"] = formater(sum(v.values()), 2)
+                vue["notes"].append(f"{formater(installations)} installations, petites installations de toiture "
+                                    "comprises (regroupées par commune par les gestionnaires).")
+            elif vue["type"] == "etat":  # sous 20 « cas » : ici des mégawatts, pas des cas ; on donne les faits
+                vue = {"id": "filieres", "type": "faits", "titre": "Production d'électricité renouvelable par filière",
+                       "source": "S135", "periode": fin, "notes": [], "lecture": None,
+                       "lignes": [{"libelle": lib, "valeur_texte": f"{formater(v[k], 2)} MW"}
+                                  for k, lib in FILIERES if v.get(k)]}
+            sortie.setdefault(t.cle, []).append(vue)
+    return sortie
+
+
+def vues_numerique(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S148", "INSEE_COM", "Locaux", "ftth"):
+        return {}
+    lignes = _par_commune(con, "SELECT INSEE_COM, Locaux, ftth, zone, oi FROM brut_S148")
+    zones = {"ZTD": "Zone très dense", "zipri": "Zone d'initiative privée",
+             "zipu": "Zone d'initiative publique (réseau des collectivités)"}
+    sortie: dict = {}
+    for t in p.tous:
+        loc = raccord = 0.0
+        vus = 0
+        zone = oi = None
+        for c in p.communes_de(t):
+            for lo, ft, zo, o in lignes.get(c, []):
+                loc += _num(lo) or 0
+                raccord += _num(ft) or 0
+                vus += 1
+                zone, oi = zo, o
+        if not vus:
+            continue
+        faits = [("Locaux à desservir", formater(loc)), ("Locaux raccordables à la fibre", formater(raccord)),
+                 ("Locaux restant à raccorder", formater(max(loc - raccord, 0)))]
+        if t.type == "commune":
+            faits += [("Zone de déploiement", zones.get(str(zone), zone)), ("Opérateurs d'infrastructure", oi)]
+        sortie[t.cle] = [{"id": "fibre", "type": "faits", "titre": "Raccordement à la fibre", "source": "S148",
+                          "periode": None, "notes": [], "lecture": None,
+                          "lignes": [{"libelle": a, "valeur_texte": str(b)} for a, b in faits if b]}]
+    return sortie
+
+
+def vues_construction(con, p: Portee) -> dict:
+    sortie: dict = {}
+    if _a_colonnes(con, "brut_S068", "COMM", "LOG_COM"):
+        lignes = _par_commune(con, """SELECT COMM, ANNEE, TRY_CAST(LOG_AUT AS DOUBLE), TRY_CAST(LOG_COM AS DOUBLE)
+                                      FROM brut_S068""")
+        passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall())
+        par: dict = {}
+        for c, ls in lignes.items():
+            par.setdefault(passage.get(c, c), []).extend(ls)
+        annees = sorted({a for ls in par.values() for a, *_ in ls})
+        for t in p.tous:
+            aut: dict = {}
+            com: dict = {}
+            for c in p.communes_de(t):
+                for an, la, lc in par.get(c, []):
+                    if la is not None:
+                        aut[an] = aut.get(an, 0) + la
+                    if lc is not None:
+                        com[an] = com.get(an, 0) + lc
+            if not aut:
+                continue
+            series = [{"nom": "Logements autorisés", "points": [(int(a), aut.get(a)) for a in annees],
+                       "absent": "pas encore connu"},
+                      {"nom": "Logements commencés", "points": [(int(a), com.get(a)) for a in annees],
+                       "absent": "pas encore connu"}]
+            dernier = max((a for a in annees if a in com), default=None)
+            lecture = (f"{formater(com[dernier])} logements commencés et {formater(aut.get(dernier, 0))} autorisés en "
+                       f"{dernier}." if dernier else "")
+            sortie.setdefault(t.cle, []).append(courbe(
+                "construction", "Logements autorisés et commencés", "S068", "logements", series, lecture,
+                ["La dernière année n'a pas encore ses mises en chantier : elles sont connues avec retard."]
+                if dernier and dernier != annees[-1] else []))
+    if _a_colonnes(con, "brut_S069", "code_geo", "med_prix_m2_whole_maison"):
+        d = {r[0]: r[1:] for r in con.execute(
+            """SELECT code_geo, med_prix_m2_whole_maison, nb_ventes_whole_maison, med_prix_m2_whole_appartement,
+                      nb_ventes_whole_appartement FROM brut_S069 WHERE echelle_geo = 'commune'""").fetchall()}
+        for t in p.communes:
+            x = d.get(t.code)
+            if not x:
+                continue
+            faits = []
+            for lib, ventes_lib, prix, ventes in (("maisons", "Ventes de maisons", x[0], x[1]),
+                                                  ("appartements", "Ventes d'appartements", x[2], x[3])):
+                n = _num(ventes) or 0
+                if n >= CONFIG.denominateur_non_diffusion and _num(prix) is not None:
+                    faits.append((f"Prix médian au m², {lib}", f"{formater(_num(prix))} €"))
+                faits.append((ventes_lib, formater(n) if n else "aucune"))
+            sortie.setdefault(t.cle, []).append({
+                "id": "prix", "type": "faits", "titre": "Prix des ventes de logements", "source": "S069",
+                "periode": None, "notes": [f"Prix médian non publié sous {CONFIG.denominateur_non_diffusion} ventes."],
+                "lecture": None, "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]})
+    return sortie
+
+
+def vues_soldes(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S025", "RP_MEASURE"):
+        return {}
+    periodes = [r[0] for r in con.execute("SELECT DISTINCT TIME_PERIOD FROM brut_S025 WHERE RP_MEASURE = 'POP' "
+                                          "ORDER BY 1 DESC LIMIT 2").fetchall()]
+    if len(periodes) < 2:
+        return {}
+    fin, debut = periodes
+    d = melodi(con, "brut_S025", p, {"RP_MEASURE": ["POP", "BRTH", "DEATH"], "OCS": "_T",
+                                     "TIME_PERIOD": [debut, fin]}, ["RP_MEASURE", "TIME_PERIOD"])
+    sortie: dict = {}
+    for t in p.tous:
+        v = {k: x[0] for k, x in d.get(t.cle, {}).items()}
+        p1, p2 = v.get(("POP", debut)), v.get(("POP", fin))
+        n, m = v.get(("BRTH", fin)), v.get(("DEATH", fin))
+        if None in (p1, p2, n, m):
+            continue
+        naturel, total = n - m, p2 - p1
+        faits = [(f"Population en {debut}", formater(p1)), (f"Population en {fin}", formater(p2)),
+                 ("Naissances", formater(n)), ("Décès", formater(m)),
+                 ("Solde naturel (naissances moins décès)", formater(naturel, 0, True)),
+                 ("Solde migratoire apparent (arrivées moins départs)", formater(total - naturel, 0, True))]
+        principal = "le solde naturel" if abs(naturel) >= abs(total - naturel) else "les arrivées et les départs"
+        sortie[t.cle] = [{"id": "soldes", "type": "faits", "titre": f"Naissances, décès et migrations de {debut} à {fin}",
+                          "source": "S025", "periode": f"{debut}-{fin}", "notes": [],
+                          "lecture": f"L'évolution de la population s'explique surtout par {principal}.",
+                          "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]}]
+    return sortie
+
 
 CONSTRUCTEURS = {
     "Démographie": vues_demographie,
@@ -1744,9 +1997,23 @@ CONSTRUCTEURS = {
     "Éducation": vues_education,
     "Sécurité": vues_securite,
     "Environnement et risques": vues_risques,
+    "Énergie": vues_energie,
+    "Numérique": vues_numerique,
 }
 # Vues ajoutées à un thème déjà construit, et vues déplacées d'un thème à l'autre (par identifiant).
-COMPLEMENTS = {"Démographie": vues_demographie_menages, "Logement": vues_logement_social}
+COMPLEMENTS = {
+    "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_soldes(con, p)),
+    "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
+}
+
+
+def _fusion(*dicts: dict) -> dict:
+    sortie: dict = {}
+    for d in dicts:
+        for k, v in d.items():
+            sortie.setdefault(k, []).extend(v)
+    return sortie
+
 DEPLACEES = {"voitures": "mobilites", "transport": "mobilites"}
 
 

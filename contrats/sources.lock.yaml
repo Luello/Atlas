@@ -46,6 +46,16 @@ S024:
     titre: Populations municipales de 1968 à 2023
     url: https://api.insee.fr/melodi/file/DS_POPULATIONS_HISTORIQUES/DS_POPULATIONS_HISTORIQUES_CSV_FR
   nom: Populations municipales (séries, 1968 à 2023)
+S025:
+  acquis_le: '2026-11-11T12:13:17Z'
+  fichiers:
+  - fichier: S025/DS_RP_SERIE_HISTORIQUE_CSV_FR.zip
+    sha256: 0a5e3e51a4068b31f4995d412a4e5ed0c985976825290055df5ab375d2609caa
+    taille: 18999257
+    titre: 'Série historique du recensement de la population '
+    url: https://api.insee.fr/melodi/file/DS_RP_SERIE_HISTORIQUE/DS_RP_SERIE_HISTORIQUE_2023_CSV_FR
+  nom: Série historique du recensement de la population (naissances et décès entre
+    deux recensements)
 S026:
   acquis_le: '2026-11-07T19:14:42Z'
   fichiers:
@@ -148,6 +158,25 @@ S066:
     titre: Lovac_opendata_Communes.csv
     url: https://static.data.gouv.fr/resources/logements-vacants-du-parc-prive-par-commune-departement-region-france/20260625-163627/lovac-opendata-communes26.csv
   nom: Logements vacants du parc privé (LOVAC open data), 2020 à 2026
+S068:
+  acquis_le: '2026-11-11T12:13:38Z'
+  fichiers:
+  - fichier: S068/sitadel_annuel_communes.csv
+    sha256: 7d67f5270c5943a2007d89e0de80cfeaf2637ebd037de552fd70f95b50b86fdb
+    taille: 7483962
+    titre: ''
+    url: https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/9c90a880-4ba0-49b4-b99d-d7dd6c810dd0/csv?withColumnName=true&withColumnDescription=false&withColumnUnit=false&TYPE_LGT=eq:Tous%20Logements&ANNEE=gte:2015&columns=ANNEE,COMM,LOG_AUT,LOG_COM
+  nom: Logements autorisés et commencés, séries annuelles communales en date réelle
+    (Sitadel)
+S069:
+  acquis_le: '2026-11-11T12:13:40Z'
+  fichiers:
+  - fichier: S069/Statistiques_totales_DVF.csv
+    sha256: eca12b1b1b45274e315859135d5f4ac15137f3e084712ea9b614b11c4a100722
+    taille: 30643518
+    titre: Statistiques totales DVF
+    url: https://data-pipeline-open.s3.sbg.io.cloud.ovh.net/dvf/stats_whole_period.csv
+  nom: Statistiques DVF (ventes et prix au m² par commune, sur la période disponible)
 S075:
   acquis_le: '2026-11-11T10:09:19Z'
   fichiers:
@@ -213,6 +242,34 @@ S116:
     titre: ''
     url: http://files.georisques.fr/GASPAR/gaspar.zip
   nom: Arrêtés de catastrophe naturelle (base GASPAR)
+S133:
+  acquis_le: '2026-11-11T12:13:48Z'
+  fichiers:
+  - fichier: S133/Fichier_zip.zip
+    sha256: a554e824b3e6425a3836aefceb58b2c66be9d8b3d116ecbf3f735b9eabc8b9b6
+    taille: 81685113
+    titre: Fichier zip
+    url: https://opendata.agenceore.fr/data-fair/api/v1/datasets/consommation-annuelle-d-electricite-et-gaz-par-commune/raw
+  nom: Consommation annuelle d'électricité et de gaz par commune
+S135:
+  acquis_le: '2026-11-11T12:13:59Z'
+  fichiers:
+  - fichier: S135/registre_installations.csv
+    sha256: 8e0447a052a3b61565f76d6fb6e3c53a615bb390c15c7a465d6b8375cf679b4b
+    taille: 40528377
+    titre: ''
+    url: https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/registre-national-installation-production-stockage-electricite-agrege-311225/exports/csv?delimiter=%3B
+  nom: Registre national des installations de production et de stockage d'électricité
+S148:
+  acquis_le: '2026-11-11T12:14:01Z'
+  fichiers:
+  - fichier: S148/2026T2-Commune.zip
+    sha256: 267604f9684d2cd04eba1f2b038ce2bda8c6077daed37f2a176e383d099eb468
+    taille: 32714735
+    titre: 2026T2-Commune
+    url: https://static.data.gouv.fr/resources/le-marche-du-haut-et-tres-haut-debit-fixe-deploiements/20260910-162103/2026t2-commune.zip
+  nom: Déploiements du haut et très haut débit fixe, par commune (dernier trimestre
+    publié)
 S151:
   acquis_le: '2026-11-05T20:52:24Z'
   fichiers:

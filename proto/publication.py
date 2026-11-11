@@ -146,7 +146,7 @@ def bloc_indicateur(d: dict, v: dict | None, comp: dict | None, refs: list[dict]
 
 
 # Indicateurs V1 sans calcul propre dans le prototype, mais lisibles dans une vue détaillée de la page thème.
-VISIBLES_DANS = {"L01": "logement"}
+VISIBLES_DANS = {"L01": "logement", "D03": "demographie"}
 # Écarts connus entre le calcul du prototype et la définition cible : ils sont dits, pas corrigés (décision de T).
 ECARTS_DEFINITION = {
     "FI1": "La définition cible rapporte les dépenses à la population DGF ; ce prototype utilise la population municipale.",

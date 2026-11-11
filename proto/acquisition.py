@@ -171,7 +171,8 @@ def acquerir_npm(c: dict, session: requests.Session) -> list[Fichier]:
 
 def acquerir_url(c: dict, session: requests.Session) -> list[Fichier]:
     a = c["acquisition"]
-    dest = CONFIG.brutes / c["id"] / Path(a["url"]).name
+    # Une adresse d'API (extraction filtrée) n'a pas de nom de fichier : le contrat en donne un.
+    dest = CONFIG.brutes / c["id"] / (a.get("fichier") or Path(a["url"]).name)
     empreinte, taille = telecharger(session, a["url"], dest)
     return [Fichier(c["id"], dest, a["url"], empreinte, taille)]
 
@@ -250,6 +251,9 @@ def choisir_ressources(ressources: list[dict], regle: dict) -> list[dict]:
     ]
     if regle.get("toutes"):
         return retenues
+    if regle.get("plus_recente") and retenues:
+        # Titres datés par trimestre ou par année (« 2026T2-Commune ») : le plus grand est le plus récent.
+        return [max(retenues, key=lambda r: r.get("title") or "")]
     if len(retenues) != 1:
         lignes = "\n".join(f"  - {r.get('title')} [{r.get('format')}] {r.get('url')}" for r in ressources)
         raise ErreurAcquisition(

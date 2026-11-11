@@ -12,6 +12,7 @@ import csv
 import json
 import re
 import shutil
+import struct
 import zipfile
 from pathlib import Path
 
@@ -44,15 +45,17 @@ def colonnes(con: duckdb.DuckDBPyConnection, table: str) -> list[str]:
 
 
 def charger_csv(con: duckdb.DuckDBPyConnection, table: str, chemins: list[Path], seulement: dict | None = None,
-                options: dict | None = None) -> int:
+                options: dict | None = None, garder: list[str] | None = None) -> int:
     """`seulement` : modalités à garder, déclarées au contrat, pour ne pas charger des croisements jamais lus.
     `options` : options de lecture déclarées au contrat (séparateur, lecture tolérante d'un fichier irrégulier)."""
     liste = ", ".join(chemin_sql(p) for p in chemins)
     ou = " AND ".join(condition(k, v) for k, v in (seulement or {}).items()) or "TRUE"
     extra = "".join(f", {k} = {repr(v) if isinstance(v, str) else str(v).lower()}" for k, v in (options or {}).items())
+    # `garder` : colonnes utiles d'un fichier très large (consommations d'énergie), pour alléger l'entrepôt.
+    choix = ", ".join(f'"{c}"' for c in garder) if garder else "*"
     con.execute(f"DROP TABLE IF EXISTS {table}")
     con.execute(
-        f"CREATE TABLE {table} AS SELECT * FROM read_csv([{liste}], all_varchar = true, "
+        f"CREATE TABLE {table} AS SELECT {choix} FROM read_csv([{liste}], all_varchar = true, "
         f"union_by_name = true, filename = 'fichier', sample_size = -1, ignore_errors = false{extra}) WHERE {ou}"
     )
     return con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
@@ -65,6 +68,35 @@ def extraire_melodi(archive: Path) -> Path:
             raise ValueError(f"{archive.name} : {len(noms)} fichier(s) *_data.csv (un seul attendu)")
         z.extractall(archive.parent)
         return archive.parent / noms[0]
+
+
+def dbf_vers_csv(chemin: Path) -> Path:
+    """Table attributaire d'une couche (fichier .dbf) copiée en CSV UTF-8, sans géométrie, à côté du fichier brut."""
+    cpg = chemin.with_suffix(".cpg")
+    encodage = lire_texte(cpg).strip() if cpg.exists() else "latin-1"
+    cible = chemin.parent / "csv" / (chemin.stem + ".csv")
+    cible.parent.mkdir(exist_ok=True)
+    with open(chemin, "rb") as f:
+        tete = f.read(32)
+        nombre, longueur_tete = struct.unpack("<I", tete[4:8])[0], struct.unpack("<H", tete[8:10])[0]
+        champs = []
+        while (b := f.read(32))[0] != 0x0D:
+            champs.append((b[:11].split(b"\0")[0].decode(encodage), b[16]))
+        f.seek(longueur_tete)
+        taille = sum(t for _, t in champs) + 1
+        with open(cible, "w", encoding="utf-8", newline="") as s:
+            w = csv.writer(s, delimiter=";")
+            w.writerow([n for n, _ in champs])
+            for _ in range(nombre):
+                r = f.read(taille)
+                if not r or r[:1] == b"*":  # enregistrement supprimé
+                    continue
+                pos, ligne = 1, []
+                for _, t in champs:
+                    ligne.append(r[pos:pos + t].decode(encodage, errors="replace").strip())
+                    pos += t
+                w.writerow(ligne)
+    return cible
 
 
 def transcoder(chemin: Path, encodage: str) -> Path:
@@ -170,8 +202,10 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
                                       if not p.name.startswith("resolution"))
                 if lecture.get("encodage"):
                     fichiers = [transcoder(p, lecture["encodage"]) for p in fichiers]
+                fichiers = [dbf_vers_csv(p) if p.suffix.lower() == ".dbf" else p for p in fichiers]
                 if fichiers:
-                    rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers, None, lecture.get("options"))}
+                    rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers, None, lecture.get("options"),
+                                                          lecture.get("garder"))}
         except Exception as e:  # le rapport dit quelle source a échoué, la chaîne continue sans elle
             rapport[sid] = {"erreur": str(e)}
     return rapport

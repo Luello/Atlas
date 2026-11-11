@@ -241,3 +241,37 @@ def test_lot_menages_risques_et_sru(chaine):
     raison = chaine.execute("SELECT raisons FROM valeurs WHERE indicateur = 'L04' AND etat = 'hors_couverture' "
                             "LIMIT 1").fetchone()[0]
     assert "SRU" in str(raison)
+
+
+def test_lot_energie_fibre_construction_soldes(chaine):
+    v = {(r[0], r[1]): r[2:] for r in chaine.execute(
+        "SELECT indicateur, code, valeur, etat, numerateur, denominateur, periode FROM valeurs "
+        "WHERE type = 'commune'").fetchall()}
+    # NR2 : solaire et éolien comptés, thermique et pompage-turbinage exclus, absence = zéro.
+    nr2 = [x for (i, _), x in v.items() if i == "NR2"]
+    assert any(x[1] == "zero" for x in nr2)
+    for (i, code), x in v.items():
+        if i == "NR2" and x[0]:
+            attendu = chaine.execute(
+                """SELECT sum(TRY_CAST(puismaxinstallee AS DOUBLE)) / 1000 FROM brut_S135 WHERE codeinseecommune = ?
+                   AND codefiliere IN ('SOLAI', 'EOLIE', 'HYDLQ', 'BIOEN', 'GEOTH', 'MARIN')
+                   AND codetechnologie <> 'PPG.T'""", [code]).fetchone()[0]
+            assert abs(x[0] - attendu) < 1e-9
+    # N01 : Paris additionne ses arrondissements (1 000 + 3 000 locaux).
+    paris = v.get(("N01", "75056"))
+    assert paris and paris[3] == 4000 and abs(paris[0] - 3890 / 4000 * 100) < 1e-9
+    # L03 : la dernière année sans mises en chantier est écartée.
+    assert {x[4] for (i, _), x in v.items() if i == "L03" and x[0] is not None} == {"2022-2024"}
+    # D03 : les deux composantes s'additionnent en variation totale.
+    for code in ("21425", "21231"):
+        n, m = v[("D03N", code)], v[("D03M", code)]
+        pop = dict(chaine.execute("SELECT TIME_PERIOD, TRY_CAST(OBS_VALUE AS DOUBLE) FROM brut_S025 WHERE GEO = ? "
+                                  "AND RP_MEASURE = 'POP'", [code]).fetchall())
+        assert abs(n[2] + m[2] - (pop["2023"] - pop["2017"])) < 1e-6
+    # NR1 : résidentiel seul ; la ligne agricole secrète ne rend pas la valeur secrète.
+    assert all(x[1] in ("valeur", "zero") for (i, c), x in v.items() if i == "NR1" and c.startswith("21"))
+    # L05 : Alsace-Moselle hors du champ, avec sa raison.
+    raison = chaine.execute("SELECT raisons FROM valeurs WHERE indicateur = 'L05' AND code LIKE '67%' LIMIT 1").fetchone()
+    assert raison is None or "Alsace-Moselle" in raison[0]
+    # Une commune sans vente de maison n'a pas un prix nul : elle est absente.
+    assert not chaine.execute("SELECT count(*) FROM valeurs WHERE indicateur = 'L05' AND etat = 'zero'").fetchone()[0]

@@ -307,6 +307,123 @@ sources:
       taux: {nom: taux_pour_mille}
       diffuse: {nom: est_diffuse}
 
+  - id: S025
+    nom: Série historique du recensement de la population (naissances et décès entre deux recensements)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_SERIE_HISTORIQUE
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    mesures:
+      # Les naissances et décès de l'année d'un recensement sont cumulés depuis le recensement précédent.
+      population: {filtres: {RP_MEASURE: POP, OCS: _T}}
+      naissances: {filtres: {RP_MEASURE: BRTH, OCS: _T}}
+      deces: {filtres: {RP_MEASURE: DEATH, OCS: _T}}
+
+  - id: S068
+    nom: Logements autorisés et commencés, séries annuelles communales en date réelle (Sitadel)
+    producteur: Ministère de la Transition écologique (SDES)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # Extraction filtrée par l'API DiDo : tous types de logements, depuis 2015, quatre colonnes.
+      url: "https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/9c90a880-4ba0-49b4-b99d-d7dd6c810dd0/csv?withColumnName=true&withColumnDescription=false&withColumnUnit=false&TYPE_LGT=eq:Tous%20Logements&ANNEE=gte:2015&columns=ANNEE,COMM,LOG_AUT,LOG_COM"
+      fichier: sitadel_annuel_communes.csv
+    geographie: codes en vigueur l'année des travaux, rattachés au COG 2026 par la table de passage
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: COMM}
+      annee: {nom: ANNEE}
+      commences: {nom: LOG_COM}
+      autorises: {nom: LOG_AUT}
+
+  - id: S069
+    nom: Statistiques DVF (ventes et prix au m² par commune, sur la période disponible)
+    producteur: Etalab, d'après la DGFiP (DVF)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 64998de5926530ebcecc7b15
+      ressource: {titre: "^Statistiques totales DVF$", format: csv}
+    geographie: COG du millésime DVF ; Alsace-Moselle et Mayotte absentes de DVF
+    verifie_le: 2026-11-11
+    colonnes:
+      code: {nom: code_geo}
+      echelle: {nom: echelle_geo}
+      prix_maison: {nom: med_prix_m2_whole_maison}
+      ventes_maison: {nom: nb_ventes_whole_maison}
+      prix_appartement: {nom: med_prix_m2_whole_appartement}
+      ventes_appartement: {nom: nb_ventes_whole_appartement}
+
+  - id: S133
+    nom: Consommation annuelle d'électricité et de gaz par commune
+    producteur: Agence ORE (gestionnaires de réseaux)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 65f1185fd7321d8e647ba548
+      ressource: {titre: "^Fichier zip$", format: zip}
+    geographie: COG de l'année de consommation, rattaché au COG 2026 par la table de passage
+    secret: Lignes sous le seuil de secret des gestionnaires de réseau, publiées sans consommation
+    verifie_le: 2026-11-11
+    lecture:
+      membre: "\\.csv$"
+      garder: [annee, FILIERE, Code Commune, CODE GRAND SECTEUR, Nb sites, Conso totale (MWh), OPERATEUR]
+    # Rupture constatée dans le fichier : en 2018, en Côte-d'Or, le résidentiel perd 29 % de sa consommation et
+    # 11 % de ses sites en un an, le tertiaire gagne 28 % et l'agriculture quadruple. Séries par secteur
+    # comparables à partir de cette année seulement.
+    series_comparables_depuis: "2018"
+    colonnes:
+      code_commune: {nom: Code Commune}
+      annee: {nom: annee}
+      filiere: {nom: FILIERE}
+      secteur: {nom: CODE GRAND SECTEUR}
+      consommation: {nom: Conso totale (MWh)}
+      sites: {nom: Nb sites}
+
+  - id: S135
+    nom: Registre national des installations de production et de stockage d'électricité
+    producteur: Open Data Réseaux Énergies (RTE, Enedis et autres gestionnaires)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/registre-national-installation-production-stockage-electricite-agrege-311225/exports/csv?delimiter=%3B"
+      fichier: registre_installations.csv
+    geographie: COG en vigueur à la date du registre
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: codeinseecommune}
+      filiere: {nom: codefiliere}
+      libelle_filiere: {nom: filiere}
+      technologie: {nom: codetechnologie}
+      puissance: {nom: puismaxinstallee}
+      mise_en_service: {nom: datemiseenservice_date}
+
+  - id: S148
+    nom: Déploiements du haut et très haut débit fixe, par commune (dernier trimestre publié)
+    producteur: Arcep
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 547d8d7ac751df405d090fcb
+      ressource: {titre: "^\\d{4}T\\d-Commune$", format: zip, plus_recente: true}
+    geographie: COG du trimestre ; Paris, Lyon et Marseille par arrondissement
+    verifie_le: 2026-11-11
+    lecture:
+      membre: "\\.dbf$"  # couche cartographique : seule la table attributaire est lue
+    colonnes:
+      code_commune: {nom: INSEE_COM}
+      locaux: {nom: Locaux}
+      raccordables: {nom: ftth}
+      zone: {nom: zone}
+      operateurs: {nom: oi}
+
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)
     producteur: INSEE

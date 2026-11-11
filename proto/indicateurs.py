@@ -257,6 +257,119 @@ def calc_colonne_taux(con, d) -> dict[str, Brut]:
     return vers_2026(con, brut, additif=False)
 
 
+ARRONDISSEMENTS = (("751", "75056"), ("6938", "69123"), ("132", "13055"))
+
+
+def commune_des_arrondissements(code: str) -> str:
+    """Paris, Lyon et Marseille publiés par arrondissement municipal : rattachés à la commune (valeurs additives)."""
+    for prefixe, commune in ARRONDISSEMENTS:
+        if code.startswith(prefixe) and code != commune and len(code) == 5:
+            return commune
+    return code
+
+
+def calc_agregat(con, d) -> dict[str, Brut]:
+    """Somme (ou rapport de deux sommes) d'une colonne par commune, dans un fichier tabulaire, avec filtres.
+
+    `annee` et `periodes` : dernières années où la colonne est renseignée ; au-delà d'une année, moyenne annuelle.
+    Une ligne sans valeur dans un fichier dont le contrat déclare un secret rend la commune secrète."""
+    cal = d["calcul"]
+    sid = cal["source"]
+    c = contrat(sid)
+    table = table_brute(sid)
+
+    def col(cle):
+        return q(verif(con, sid, cle)["resolu"][0])
+
+    code, val = col(cal["code"]), col(cal["valeur"])
+    nb = lambda x: f"TRY_CAST(replace({x}, ',', '.') AS DOUBLE)"  # noqa: E731
+    conds = [condition(verif(con, sid, k)["resolu"][0], v) for k, v in (cal.get("filtres") or {}).items()]
+    conds += [f"NOT {condition(verif(con, sid, k)['resolu'][0], v)}" for k, v in (cal.get("exclure") or {}).items()]
+    ou = " AND ".join(conds) or "TRUE"
+    annees: list[str] = []
+    if cal.get("annee"):
+        an = col(cal["annee"])
+        annees = [r[0] for r in con.execute(
+            f"SELECT DISTINCT {an} FROM {table} WHERE {ou} AND {nb(val)} IS NOT NULL ORDER BY 1 DESC "
+            f"LIMIT {cal.get('periodes', 1)}").fetchall()][::-1]
+        ou += f" AND {an} IN ({', '.join(repr(a) for a in annees)})"
+    periode = (f"{annees[0]}-{annees[-1]}" if len(annees) > 1 else annees[0]) if annees else None
+    if cal.get("periode_depuis"):
+        periode = con.execute(f"SELECT max(left({col(cal['periode_depuis'])}, 4)) FROM {table}").fetchone()[0]
+    den = f"sum({nb(col(cal['denominateur']))})" if cal.get("denominateur") else "NULL"
+    eff = f"sum({nb(col(cal['seuil_sur']))})" if cal.get("seuil_sur") else "NULL"
+    lignes = con.execute(
+        f"""SELECT {code}, {col(cal['annee']) if cal.get('annee') else 'NULL'}, sum({nb(val)}),
+                   count(*) FILTER (WHERE {nb(val)} IS NULL), {den}, {eff}
+            FROM {table} WHERE {ou} GROUP BY 1, 2"""
+    ).fetchall()
+    secret_possible = "secret" in c
+    additif = d["agregation"] in ("somme", "ratio")
+    par: dict[str, list] = {}
+    for cc, _an, v, vides, dn, ef in lignes:
+        if not cc:
+            continue
+        k = str(cc).strip().zfill(5)
+        k = commune_des_arrondissements(k) if additif else k
+        x = par.setdefault(k, [None, 0, None, None, set()])
+        x[0] = x[0] if v is None else (x[0] or 0) + v  # aucune valeur publiée : pas zéro, absence
+        x[1] += vides if secret_possible else 0
+        x[2] = (x[2] or 0) + dn if dn is not None else x[2]
+        x[3] = (x[3] or 0) + ef if ef is not None else x[3]
+        x[4].add(_an)
+    facteur = cal.get("facteur", 1)
+    brut = {}
+    for k, (v, vides, dn, ef, vues) in par.items():
+        if vides:
+            brut[k] = Brut(secret=True, periode=periode)
+            continue
+        if v is None:
+            continue
+        if annees and len(annees) > 1:
+            v = v / len(annees) if len(vues) == len(annees) else None  # une année manquante : pas de moyenne
+        if cal.get("denominateur"):
+            brut[k] = Brut(valeur=v / dn * facteur if v is not None and dn else None, numerateur=v, denominateur=dn,
+                           effectif=dn, periode=periode)
+        else:
+            brut[k] = Brut(valeur=None if v is None else v * facteur, numerateur=None if v is None else v * facteur,
+                           denominateur=ef, effectif=ef, periode=periode)
+    sortie = vers_2026(con, brut, additif=additif)
+    sortie["_periode"] = Brut(periode=periode)
+    return sortie
+
+
+def calc_soldes(con, d) -> dict[str, Brut]:
+    """Taux annuels de variation de la population dus au solde naturel et au solde migratoire apparent, entre deux
+    recensements : solde / (population moyenne x années) x 100. Les deux composantes s'additionnent et se recalculent
+    à l'intercommunalité (sommes des soldes et des populations)."""
+    cal = d["calcul"]
+    sid = cal["source"]
+    table = table_brute(sid)
+    cols = colonnes(con, table)
+    tp = q(_colonne(cols, "TIME_PERIOD"))
+    filtres = contrat(sid)["mesures"][cal["population"]]["filtres"]
+    conds = " AND ".join(condition(_colonne(cols, k), v) for k, v in filtres.items())
+    fin, debut = [r[0] for r in con.execute(
+        f"SELECT DISTINCT {tp} FROM {table} WHERE {conds} ORDER BY 1 DESC LIMIT 2").fetchall()]
+    p1 = vers_2026(con, serie_melodi(con, sid, cal["population"], debut), additif=True)
+    p2 = vers_2026(con, serie_melodi(con, sid, cal["population"], fin), additif=True)
+    nais = vers_2026(con, serie_melodi(con, sid, cal["naissances"], fin), additif=True)
+    dec = vers_2026(con, serie_melodi(con, sid, cal["deces"], fin), additif=True)
+    n = int(fin) - int(debut)
+    sortie = {}
+    for code, b2 in p2.items():
+        b1, bn, bd = p1.get(code), nais.get(code), dec.get(code)
+        if not (b1 and bn and bd) or None in (b1.valeur, b2.valeur, bn.valeur, bd.valeur):
+            sortie[code] = Brut(periode=f"{debut}-{fin}")
+            continue
+        annees_personnes = (b1.valeur + b2.valeur) / 2 * n
+        naturel = bn.valeur - bd.valeur
+        solde = naturel if cal["composante"] == "naturel" else b2.valeur - b1.valeur - naturel
+        sortie[code] = Brut(valeur=solde / annees_personnes * cal["facteur"] if annees_personnes else None,
+                            numerateur=solde, denominateur=annees_personnes, periode=f"{debut}-{fin}")
+    return sortie
+
+
 def calc_valeur(con, d) -> dict[str, Brut]:
     cal = d["calcul"]
     return vers_2026(con, serie_melodi(con, cal["source"], cal["mesure"]), additif=False)
@@ -389,6 +502,8 @@ CALCULS = {
     "moyenne_periodes": calc_moyenne_periodes,
     "comptage": calc_comptage,
     "colonne_taux": calc_colonne_taux,
+    "agregat": calc_agregat,
+    "soldes": calc_soldes,
     "par_habitant": calc_par_habitant,
     "colonnes_ratio": calc_colonnes_ratio,
     "somme_colonnes": calc_somme_colonnes,
@@ -467,7 +582,10 @@ def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             else:
                 ev = evaluer(
                     b.valeur, fiabilite_base=d["fiabilite_base"],
-                    denominateur=b.denominateur if d["agregation"] == "ratio" and cal["type"] != "par_habitant" else None,
+                    # Seuil des petits effectifs : sur le dénominateur d'un rapport, ou sur le nombre de cas
+                    # déclaré au registre (ventes d'une médiane de prix).
+                    denominateur=b.denominateur if (d["agregation"] == "ratio" and cal["type"] not in
+                                                    ("par_habitant", "soldes")) or cal.get("seuil_sur") else None,
                     effectif_rp=b.effectif if d.get("exploitation") else None,
                     exploitation=d.get("exploitation"), population=pop, secret_source=b.secret, cfg=cfg,
                 )

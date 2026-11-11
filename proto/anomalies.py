@@ -20,7 +20,7 @@ from .config import CONFIG
 from .formats import formater
 
 # Indicateurs dont le numérateur est une partie du dénominateur : une part hors de 0 à 100 % est impossible.
-PARTS = {"D04", "D07", "D08", "ED2", "L01S", "L01V", "L02", "L04", "M01", "M02", "R02"}
+PARTS = {"D04", "D07", "D08", "ED2", "L01S", "L01V", "L02", "L04", "M01", "M02", "N01", "R02"}
 # Rapports dont le dénominateur doit être positif pour avoir un sens.
 # Seulement des montants : pour un effectif (D05), zéro est bien « moins de 20 cas » et la raison affichée est juste.
 DENOMINATEUR_POSITIF = {"FI2": "les recettes de fonctionnement", "FI3": "l'épargne brute"}

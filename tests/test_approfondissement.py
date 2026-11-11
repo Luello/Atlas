@@ -99,9 +99,9 @@ def test_calcul_ecrit_d_apres_le_registre():
 
 def test_publication_des_themes_et_du_catalogue(chaine):
     meta = lire("meta.json")
-    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 13
+    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 15
     catalogue = lire("catalogue.json")
-    assert len(catalogue) == 57 and sum(e["calcule"] for e in catalogue) == 29
+    assert len(catalogue) == 59 and sum(e["calcule"] for e in catalogue) == 36
     vues = lire("themes/communes/21425-montbard.json")
     assert "logement" in vues
     assert "demographie" in lire("themes/departement.json")
@@ -217,3 +217,19 @@ def test_faits_sru_lisibles():
     assert fait_sru("22,14%") == "22,14 %" and fait_sru("25%") == "25 %"
     assert fait_sru("1") == "Oui" and fait_sru("0") == "Non"
     assert fait_sru(">25%") == ">25%" and fait_sru("Entrée au dispositif") == "Entrée au dispositif"
+
+
+def test_vues_energie_numerique_construction(chaine):
+    vues = lire("themes/communes/21425-montbard.json")
+    energie = {v["id"]: v for v in vues["energie"]}
+    assert {"secteurs_energie", "residentiel", "filieres"} <= set(energie)
+    # La ligne agricole secrète reste « secret » ; elle n'est ni zéro ni additionnée.
+    agri = next(r for r in energie["secteurs_energie"]["lignes"] if r["libelle"] == "Agriculture")
+    assert agri["cellules"][0]["etat"] == "secret"
+    assert vues["numerique"][0]["id"] == "fibre"
+    assert {"construction", "prix"} <= {v["id"] for v in vues["logement"]}
+    soldes = next(v for v in vues["demographie"] if v["id"] == "soldes")
+    assert soldes["periode"] == "2017-2023" and "s'explique surtout" in soldes["lecture"]
+    dep = lire("themes/departement.json")
+    agri = next(r for r in dep["energie"][0]["lignes"] if r["libelle"] == "Agriculture")
+    assert agri["cellules"][0]["etat"] == "incalculable"

@@ -13,6 +13,7 @@ import gzip
 import json
 import math
 import random
+import struct
 import zipfile
 from pathlib import Path
 
@@ -35,6 +36,17 @@ def _melodi(dossier: Path, jeu: str, entetes: list[str], lignes: list[list]) -> 
         z.write(meta, meta.name)
     data.unlink()
     meta.unlink()
+
+
+def _dbf(champs: list[tuple[str, str, int]], lignes: list[tuple]) -> bytes:
+    """Table attributaire au format dBase III, comme celle d'une couche cartographique."""
+    tete = struct.pack("<BBBBIHH20x", 3, 126, 1, 1, len(lignes), 32 + 32 * len(champs) + 1,
+                       1 + sum(t for _, _, t in champs))
+    desc = b"".join(struct.pack("<11sc4xB15x", n.encode(), k.encode(), t) for n, k, t in champs)
+    corps = b"".join(b" " + b"".join(str(v).encode("utf-8")[:t].rjust(t) if k == "N" else
+                                     str(v).encode("utf-8")[:t].ljust(t) for v, (_, k, t) in zip(ligne, champs, strict=True))
+                     for ligne in lignes)
+    return tete + desc + b"\r" + corps + b"\x1a"
 
 
 def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: list[str]) -> None:
@@ -185,6 +197,80 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                     diff = "diff" if n >= 5 else "ndiff"
                     w.writerow([code, annee, ind, "Infraction", n if diff == "diff" else "",
                                 f"{n / pop * 1000:.2f}".replace(".", ",") if diff == "diff" and pop else "", diff, pop])
+
+    # S025 série historique : populations des deux recensements, naissances et décès cumulés entre eux.
+    lignes = []
+    for code, pop, _ in communes:
+        p17 = max(1, round(pop * r.uniform(0.95, 1.05)))
+        lignes += [[code, "COM", "2017", "POP", "_T", p17], [code, "COM", "2023", "POP", "_T", pop],
+                   [code, "COM", "2023", "BRTH", "_T", round(pop * r.uniform(0.04, 0.07))],
+                   [code, "COM", "2023", "DEATH", "_T", round(pop * r.uniform(0.04, 0.08))],
+                   [code, "COM", "2023", "DWELLINGS", "DW_MAIN", round(pop * 0.45)]]  # autre mesure : jamais lue
+    _melodi(brutes / "S025", "DS_RP_SERIE_HISTORIQUE", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "OCS",
+                                                        "OBS_VALUE"], lignes)
+
+    # S068 Sitadel : la dernière année n'a pas encore de mises en chantier (colonne vide).
+    (brutes / "S068").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S068" / "sitadel_annuel_communes.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["ANNEE", "COMM", "LOG_AUT", "LOG_COM"])
+        for code, pop, _ in communes:
+            for annee in range(2019, 2026):
+                com = round(pop / r.uniform(200, 900))
+                w.writerow([annee, code, com + 1, "" if annee == 2025 else com])
+
+    # S069 statistiques DVF : communes, départements et sections ; une commune sans vente de maison.
+    (brutes / "S069").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S069" / "Statistiques_totales_DVF.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=",")
+        w.writerow(["code_geo", "libelle_geo", "code_parent", "echelle_geo", "nb_ventes_whole_appartement",
+                    "med_prix_m2_whole_appartement", "nb_ventes_whole_maison", "med_prix_m2_whole_maison"])
+        for i, (code, pop, _) in enumerate(communes):
+            if code.startswith(("57", "67", "68")):
+                continue  # Alsace-Moselle : absente de DVF
+            ventes = round(pop / r.uniform(20, 60)) if i else 0
+            w.writerow([code, "x", "21", "commune", "", "", ventes or "", round(r.uniform(900, 3500)) if ventes else ""])
+        w.writerow(["21", "Côte-d'Or", "nation", "departement", 100, 2500, 200, 2100])
+
+    # S133 ORE : électricité et gaz par secteur ; une ligne agricole secrète (consommation vide) par commune.
+    (brutes / "S133").mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(brutes / "S133" / "Fichier_zip.zip", "w") as z:
+        ore = ["OPERATEUR,FILIERE,annee,Code Commune,Nom Commune,CODE GRAND SECTEUR,Nb sites,Conso totale (MWh),"
+               "nombre_de_mailles_secretisees"]
+        for code, pop, _ in communes:
+            for annee in ("2023", "2024", "2025"):
+                for fil in ("Electricité", "Gaz"):
+                    ore.append(f"Enedis,{fil},{annee},{code},x,RESIDENTIEL,{pop},{round(pop * r.uniform(2, 5), 3)},0")
+                    ore.append(f"Enedis,{fil},{annee},{code},x,TERTIAIRE,{pop // 10},{round(pop * r.uniform(1, 2), 3)},0")
+                ore.append(f"Enedis,Electricité,{annee},{code},x,AGRICULTURE,2,,1")
+        z.writestr("COM_conso_2011_ajd.csv", "\n".join(ore) + "\n")
+
+    # S135 registre ODRÉ : solaire et éolien, une centrale thermique et un pompage-turbinage (exclus).
+    (brutes / "S135").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S135" / "registre_installations.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["nominstallation", "codeinseecommune", "codefiliere", "filiere", "codetechnologie",
+                    "puismaxinstallee", "nbinstallations", "datemiseenservice_date"])
+        for i, (code, pop, _) in enumerate(communes):
+            if i % 3 == 0:
+                continue  # sans installation : zéro
+            w.writerow(["Agrégation", code, "SOLAI", "Solaire", "PHOTV", round(pop * r.uniform(0.1, 1), 2), 5,
+                        "2025-06-30"])
+            if i % 7 == 0:
+                w.writerow(["Parc", code, "EOLIE", "Eolien", "TERRE", 12000, 1, "2019-01-01"])
+                w.writerow(["Centrale", code, "THERM", "Thermique non renouvelable", "T.VAP", 50000, 1, "2001-01-01"])
+                w.writerow(["STEP", code, "HYDLQ", "Hydraulique", "PPG.T", 90000, 1, "1990-01-01"])
+
+    # S148 Arcep : couche communale dont seule la table attributaire (.dbf) est lue ; Paris par arrondissement.
+    (brutes / "S148").mkdir(parents=True, exist_ok=True)
+    enregistrements = [("75101", 1000, 990, "ZTD", "FREE"), ("75102", 3000, 2900, "ZTD", "FREE")]
+    enregistrements += [(code, max(1, round(pop * 0.6)), round(pop * 0.6 * r.uniform(0.3, 1)), "RIP", "COTE")
+                        for code, pop, _ in communes if not code.startswith("75")]
+    with zipfile.ZipFile(brutes / "S148" / "2026T2-Commune.zip", "w") as z:
+        z.writestr("communes_2026T2.dbf", _dbf([("INSEE_COM", "C", 5), ("Locaux", "N", 12), ("ftth", "N", 12),
+                                                ("zone", "C", 6), ("oi", "C", 10)], enregistrements))
+        z.writestr("communes_2026T2.cpg", "UTF-8")
+        z.writestr("communes_2026T2.shp", b"")  # géométrie : jamais lue
 
     # S033 Filosofi : secret sous 100 habitants (médiane) et sous 1 000 habitants (taux de pauvreté).
     lignes = []

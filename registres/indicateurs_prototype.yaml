@@ -80,6 +80,36 @@ indicateurs:
     absence: hors_couverture
     phrase: "On compte {valeur} personnes de 65 ans ou plus pour 100 jeunes de moins de 20 ans."
 
+  - id: D03N
+    theme: Démographie
+    libelle: Variation annuelle de la population due au solde naturel
+    unite: "% par an"
+    calcul: {type: soldes, source: S025, population: population, naissances: naissances, deces: deces, composante: naturel, facteur: 100}
+    source: S025
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 2
+    portrait: false
+    absence: hors_couverture
+    phrase: "Les naissances et les décès font varier la population de {valeur} % par an de {debut} à {fin}."
+
+  - id: D03M
+    theme: Démographie
+    libelle: Variation annuelle de la population due au solde migratoire apparent
+    unite: "% par an"
+    calcul: {type: soldes, source: S025, population: population, naissances: naissances, deces: deces, composante: migratoire, facteur: 100}
+    source: S025
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 2
+    portrait: false
+    absence: hors_couverture
+    phrase: "Les arrivées et les départs font varier la population de {valeur} % par an de {debut} à {fin}."
+
   - id: D06
     theme: Démographie
     libelle: Naissances domiciliées (moyenne sur 3 ans)
@@ -266,6 +296,37 @@ indicateurs:
     absence: secret
     phrase: "{valeur} % des logements privés sont vacants depuis plus de deux ans."
 
+  - id: L03
+    theme: Logement
+    libelle: Logements commencés (moyenne sur 3 ans)
+    unite: logements par an
+    calcul: {type: agregat, source: S068, code: code_commune, valeur: commences, annee: annee, periodes: 3}
+    source: S068
+    agregation: somme
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} logements commencés par an en moyenne de {debut} à {fin}."
+
+  - id: L05
+    theme: Logement
+    libelle: Prix médian au m² des maisons
+    unite: euros par m²
+    calcul: {type: agregat, source: S069, code: code, valeur: prix_maison, seuil_sur: ventes_maison, filtres: {echelle: commune}}
+    source: S069
+    agregation: non_agregeable
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    absence_raison: "Aucune vente de maison dans DVF sur la période, ou commune d'Alsace-Moselle ou de Mayotte, absentes de DVF."
+    phrase: "La moitié des maisons vendues l'ont été à moins de {valeur} euros le m²."
+
   - id: L04
     theme: Logement
     libelle: Taux de logements sociaux au sens de la loi SRU
@@ -357,6 +418,51 @@ indicateurs:
     portrait: false
     absence: zero
     phrase: "{valeur} arrêtés de catastrophe naturelle ont reconnu la commune sinistrée de {debut} à {fin}."
+
+  - id: NR1
+    theme: Énergie
+    libelle: Consommation résidentielle d'électricité et de gaz
+    unite: MWh
+    calcul: {type: agregat, source: S133, code: code_commune, valeur: consommation, annee: annee, filtres: {secteur: RESIDENTIEL}}
+    source: S133
+    agregation: somme
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} MWh d'électricité et de gaz consommés par les logements {periode_texte}."
+
+  - id: NR2
+    theme: Énergie
+    libelle: Puissance d'électricité renouvelable installée
+    unite: MW
+    calcul: {type: agregat, source: S135, code: code_commune, valeur: puissance, facteur: 0.001, periode_depuis: mise_en_service, filtres: {filiere: [SOLAI, EOLIE, HYDLQ, BIOEN, GEOTH, MARIN]}, exclure: {technologie: PPG.T}}
+    source: S135
+    agregation: somme
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 2
+    portrait: false
+    absence: zero
+    phrase: "{valeur} MW de production d'électricité renouvelable raccordés fin {fin}."
+
+  - id: N01
+    theme: Numérique
+    libelle: Part des locaux raccordables à la fibre
+    unite: "%"
+    calcul: {type: agregat, source: S148, code: code_commune, valeur: raccordables, denominateur: locaux, facteur: 100}
+    source: S148
+    agregation: ratio
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des locaux sont raccordables à la fibre."
 
   - id: M01
     theme: Mobilités

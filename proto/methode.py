@@ -90,6 +90,38 @@ CHOIX = {
             "provisoire",
         ),
     ],
+    "D03N": [
+        (
+            "Taux additif (solde / population moyenne / années) pour que les deux composantes s'additionnent et se "
+            "recalculent à l'intercommunalité ; l'INSEE publie un taux total géométrique : écarts de quelques "
+            "centièmes possibles.",
+            "provisoire",
+        )
+    ],
+    "D03M": [("Même méthode que la composante naturelle ; le solde migratoire apparent inclut les écarts de mesure "
+              "entre deux recensements.", "établi")],
+    "L03": [("Séries annuelles communales en date réelle ; la dernière année sans mises en chantier connues est "
+             "écartée.", "établi")],
+    "L05": [
+        (
+            "Prix médian au m² des statistiques DVF d'Etalab, sur toute la période disponible (environ cinq ans), "
+            "alors que la définition cible dit prix médian de vente sur trois ans (décision de T du 11 novembre).",
+            "provisoire",
+        ),
+        ("Moins de 20 ventes : pas de valeur ; moins de 100 : fiabilité abaissée (mêmes seuils que les petits "
+         "effectifs).", "provisoire"),
+    ],
+    "NR1": [("Secteur résidentiel seul en chiffre clé, presque jamais secret ; les autres secteurs sont dans le "
+             "détail (décision de T du 11 novembre).", "établi")],
+    "NR2": [
+        (
+            "Solaire, éolien, hydraulique, bioénergies, géothermie et énergies marines ; pompage-turbinage, stockage et "
+            "thermique non renouvelable exclus. Une commune absente du registre n'a pas d'installation : zéro.",
+            "provisoire",
+        )
+    ],
+    "N01": [("Locaux raccordables en fibre jusqu'à l'abonné sur locaux à desservir, tels que publiés par l'Arcep ; "
+             "Paris, Lyon et Marseille additionnent leurs arrondissements.", "établi")],
     "D06": [("Moyenne des trois dernières années du fichier de l'état civil.", "établi")],
     "D07": [
         (
@@ -216,6 +248,29 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
     elif t == "comptage":
         lignes.append(f"Nombre de valeurs distinctes de la colonne {resolu.get(c['cle'], [c['cle']])[0]} par commune, "
                       "depuis la première année du fichier.")
+    elif t == "agregat":
+        col = lambda k: resolu.get(k, [k])[0]  # noqa: E731
+        texte = f"Somme de la colonne « {col(c['valeur'])} » par commune"
+        if c.get("denominateur"):
+            texte = (f"Somme de « {col(c['valeur'])} » sur somme de « {col(c['denominateur'])} », "
+                     f"multipliée par {c.get('facteur', 1)}")
+        if c.get("filtres"):
+            texte += ", lignes " + ", ".join(f"{col(k)} = {v if not isinstance(v, list) else ' ou '.join(v)}"
+                                             for k, v in c["filtres"].items())
+        if c.get("exclure"):
+            texte += ", sauf " + ", ".join(f"{col(k)} = {v}" for k, v in c["exclure"].items())
+        lignes.append(texte + ".")
+        if c.get("periodes", 1) > 1:
+            lignes.append(f"Moyenne des {c['periodes']} dernières années renseignées ; une année manquante rend la "
+                          "moyenne indisponible.")
+        if c.get("seuil_sur"):
+            lignes.append(f"Nombre de cas : colonne « {col(c['seuil_sur'])} » ; les mêmes seuils de petits effectifs "
+                          "s'appliquent.")
+    elif t == "soldes":
+        lignes.append("Solde entre les deux derniers recensements, divisé par la population moyenne et par le nombre "
+                      "d'années, multiplié par 100.")
+        lignes.append("Solde naturel : naissances moins décès. Solde migratoire apparent : variation de la population "
+                      "moins le solde naturel.")
     elif t == "colonne_taux":
         lignes.append(f"Colonne « {resolu.get(c['valeur'], [c['valeur']])[0]} » du fichier, reprise telle quelle ; "
                       "un texte (« Pas d'inventaire ») n'est pas un taux.")
@@ -305,7 +360,8 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
             "indicateur": "Sources de l'emploi",
             "id": None,
             "texte": "Identifiants S027 (emplois au lieu de travail) et S029 (actifs) créés faute de catalogue des sources "
-            "dans ce dépôt ; S026, S042 et S049 reprennent ceux du registre V1. À aligner sur le dossier de conception.",
+            "dans ce dépôt ; S026, S042 et S049 reprennent ceux du registre V1. S025 (série historique du recensement, pour "
+            "D03) est créé de même. À aligner sur le dossier de conception.",
         }
     )
     sortie.append(
