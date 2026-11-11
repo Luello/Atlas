@@ -187,6 +187,36 @@ indicateurs:
     absence: secret
     phrase: "{valeur} % des habitants vivent sous le seuil de pauvreté."
 
+  - id: R03
+    theme: Revenus et social
+    libelle: Revenu fiscal de référence moyen par foyer
+    unite: euros par foyer
+    calcul: {type: agregat, source: S210, code: code_commune, valeur: revenu_fiscal, denominateur: foyers, facteur: 1000, periode_titre: 'revenus de (\d{4})', filtres: {tranche: Total}}
+    source: S210
+    agregation: ratio
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} euros de revenu fiscal de référence en moyenne par foyer fiscal, revenus {fin}."
+
+  - id: R03I
+    theme: Revenus et social
+    libelle: Part des foyers fiscaux imposés
+    unite: "%"
+    calcul: {type: agregat, source: S210, code: code_commune, valeur: foyers_imposes, denominateur: foyers, facteur: 100, periode_titre: 'revenus de (\d{4})', filtres: {tranche: Total}}
+    source: S210
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des foyers fiscaux sont imposés sur leurs revenus {fin}."
+
   - id: R05
     theme: Revenus et social
     libelle: Foyers allocataires du RSA pour 100 ménages
@@ -311,6 +341,22 @@ indicateurs:
     portrait: true
     absence: secret
     phrase: "{valeur} % des logements privés sont vacants depuis plus de deux ans."
+
+  - id: L06
+    theme: Logement
+    libelle: Part des étiquettes F et G parmi les DPE de logements
+    unite: "%"
+    calcul: {type: agregat, source: S071, code: code_commune, valeur: numero, part: {colonne: etiquette, modalites: [F, G]}, sauf_remplaces: remplace, facteur: 100, periode_depuis: date}
+    source: S071
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: C
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    absence_raison: "Aucun diagnostic de performance énergétique de logement rattaché à cette commune depuis juillet 2021."
+    phrase: "{valeur} % des logements diagnostiqués sont classés F ou G ; les logements diagnostiqués ne représentent pas tout le parc."
 
   - id: L03
     theme: Logement

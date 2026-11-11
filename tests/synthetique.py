@@ -49,6 +49,36 @@ def _dbf(champs: list[tuple[str, str, int]], lignes: list[tuple]) -> bytes:
     return tete + desc + b"\r" + corps + b"\x1a"
 
 
+def _xls_ircom(dep: str, membres: list[tuple[str, int]], r: random.Random) -> bytes:
+    """Classeur .xls au format de l'IRCOM : bloc départemental, puis une ligne « Total » et des tranches par commune."""
+    import io
+
+    import xlwt
+
+    wb = xlwt.Workbook()
+    sh = wb.add_sheet(dep)
+    d3 = f"{dep[:2]}0" if len(dep) == 2 else dep
+    sh.write(5, 1, "Dép.")
+    sh.write(7, 1, d3)
+    sh.write(7, 4, "Total")
+    sh.write(19, 1, "Dép.")
+    sh.write(19, 2, "Commune")
+    sh.write(19, 3, "Libellé de la commune")
+    ligne = 21
+    for code, pop in membres:
+        foyers = max(1, pop // 2)
+        imposes = "n.c." if pop < 300 else round(foyers * r.uniform(0.3, 0.6))
+        for tranche in ("0 à 10 000", "Total"):
+            valeurs = [d3, code[2:], "x", tranche, foyers, round(foyers * r.uniform(20, 40), 3), 1.5, imposes]
+            for j, v in enumerate(valeurs):
+                sh.write(ligne, j + 1, v)
+            ligne += 1
+    sh.write(ligne, 1, "* Impôt sur le revenu net avant corrections")
+    b = io.BytesIO()
+    wb.save(b)
+    return b.getvalue()
+
+
 def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: list[str]) -> None:
     """`communes` : (code, population, département) pour toutes les communes de France."""
     r = random.Random(GRAINE)
@@ -271,6 +301,32 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                                                 ("zone", "C", 6), ("oi", "C", 10)], enregistrements))
         z.writestr("communes_2026T2.cpg", "UTF-8")
         z.writestr("communes_2026T2.shp", b"")  # géométrie : jamais lue
+
+    # S210 IRCOM : un classeur .xls par département, code en deux morceaux (« 210 » et « 425 »), « n.c. » sous le
+    # secret ; un fichier régional et celui des non-résidents (dB31) ne sont jamais lus.
+    (brutes / "S210").mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(brutes / "S210" / "ircom-2025-revenus-2024.zip", "w") as z:
+        par_dep: dict[str, list] = {}
+        for code, pop, dep in communes:
+            par_dep.setdefault(dep, []).append((code, pop))
+        for dep, membres in par_dep.items():
+            z.writestr(f"ircom/departemental/{dep[:2]}0.xls" if len(dep) == 2 else f"ircom/departemental/{dep}.xls",
+                       _xls_ircom(dep, membres, r))
+        z.writestr("ircom/regional/bourgogne-franche-comte.xls", _xls_ircom("21", [("21999", 99999)], r))
+        z.writestr("ircom/departemental/dB31.xls", _xls_ircom("B3", [("B3000", 5000)], r))
+
+    # S071 DPE : un DPE remplacé (G) par un DPE plus récent (D) du même logement n'est compté qu'une fois.
+    (brutes / "S071").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S071" / "dpe_logements_existants.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";", lineterminator="\n")
+        w.writerow(["numero_dpe", "numero_dpe_remplace", "code_insee_ban", "etiquette_dpe", "date_etablissement_dpe"])
+        for i, (code, pop, _) in enumerate(communes):
+            if pop < 200:
+                continue  # aucun DPE : hors du champ
+            for k in range(max(1, pop // 100)):
+                w.writerow([f"D{i}-{k}", "", code, "ABCDEFG"[(i + k) % 7], "2024-05-01"])
+            w.writerow([f"D{i}-R", f"D{i}-0", code, "D", "2025-05-01"])
+        w.writerow(["D-X", "", "", "G", "2024-01-01"])  # adresse non géocodée : sans commune
 
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)

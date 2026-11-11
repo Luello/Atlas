@@ -67,7 +67,7 @@ def main() -> int:
     v1 = yaml.safe_load((REG / "indicateurs_v1.yaml").read_text(encoding="utf-8"))["indicateurs"]
     themes_v1 = {i["id"]: i["theme"] for i in v1}
     for i in indicateurs:
-        ref = themes_v1.get(i["id"]) or themes_v1.get(i["id"].rstrip("SVNM"))
+        ref = themes_v1.get(i["id"]) or themes_v1.get(i["id"].rstrip("SVNMI"))
         if ref is None:
             ecarts.append(f"{i['id']} : absent du registre V1")
         elif ref != i.get("theme"):

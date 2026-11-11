@@ -306,3 +306,28 @@ def test_lot_rsa_ecoles_friches(chaine):
     periodes = {r[0] for r in chaine.execute(
         "SELECT periode FROM valeurs WHERE type = 'epci' AND indicateur IN ('R05', 'ED1') AND etat = 'valeur'").fetchall()}
     assert periodes <= {"2024", "2025"} and periodes
+
+
+def test_lot_revenu_fiscal_et_dpe(chaine):
+    v = {(r[0], r[1]): r[2:] for r in chaine.execute(
+        "SELECT indicateur, code, valeur, etat, numerateur, denominateur, periode FROM valeurs "
+        "WHERE type = 'commune'").fetchall()}
+    # R03 : revenu fiscal (en milliers d'euros) sur foyers ; millésime lu dans le titre de la ressource.
+    ircom = {r[0]: r[1:] for r in chaine.execute(
+        "SELECT code_commune, TRY_CAST(revenu_fiscal AS DOUBLE), TRY_CAST(foyers AS DOUBLE), foyers_imposes "
+        "FROM brut_S210 WHERE tranche = 'Total' AND code_commune <> ''").fetchall()}
+    assert "21999" not in ircom and not any(c.startswith("B3") for c in ircom)  # régional et non-résidents ignorés
+    for code in ("21425", "21231"):
+        rf, foyers, _ = ircom[code]
+        assert abs(v[("R03", code)][0] - rf * 1000 / foyers) < 1e-6
+    # R03I : « n.c. » rend la commune secrète, jamais nulle.
+    nc = [c for c, x in ircom.items() if x[2] == "n.c."]
+    assert nc and all(v[("R03I", c)][1] == "secret" for c in nc if ("R03I", c) in v)
+    assert not any(x[1] == "zero" for (i, _), x in v.items() if i == "R03I")
+    # L06 : le DPE remplacé n'est pas compté ; une commune sans DPE est hors du champ.
+    for code in ("21425", "21231"):
+        n = chaine.execute("SELECT count(*), count(*) FILTER (WHERE etiquette_dpe IN ('F', 'G')) FROM brut_S071 "
+                           "WHERE code_insee_ban = ? AND numero_dpe NOT IN (SELECT numero_dpe_remplace FROM brut_S071 "
+                           "WHERE numero_dpe_remplace <> '')", [code]).fetchone()
+        assert v[("L06", code)][3] == n[0] and abs(v[("L06", code)][0] - n[1] / n[0] * 100) < 1e-9
+    assert any(x[1] == "hors_couverture" for (i, _), x in v.items() if i == "L06")

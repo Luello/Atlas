@@ -99,7 +99,7 @@ def test_contrats_lisibles_et_complets():
     assert len(ids) == len(set(ids))
     for s in contrats["sources"]:
         assert {"nom", "producteur", "licence", "acquisition"} <= set(s)
-        assert s["acquisition"]["mode"] in {"npm", "url", "melodi", "datagouv", "ods"}
+        assert s["acquisition"]["mode"] in {"npm", "url", "melodi", "datagouv", "ods", "datafair"}
 
 
 def test_choix_de_ressource_unique_ou_erreur_explicite():
@@ -132,3 +132,45 @@ def test_champs_ods_par_libelle():
     regles = {k: v for k, v in regles.items() if k != "departement"}
     assert champs_ods(meta, regles) == {"exercice": "exer", "code_commune": "com_code", "agregat": "agregat",
                                         "montant": "montant"}
+
+
+def test_export_pagine_suivi_jusqu_au_bout_et_compte(tmp_path, monkeypatch):
+    monkeypatch.setenv("PROTO_DONNEES", str(tmp_path))
+    pages = {
+        "debut": {"total": 3, "next": "p2", "results": [{"a": 1, "b": None}, {"a": 2, "b": "x"}]},
+        "p2": {"total": 3, "next": "p3", "results": [{"a": 3, "b": "y"}]},
+        "p3": {"total": 3, "results": []},
+    }
+
+    class Json:
+        def __init__(self, j):
+            self.j = j
+
+        def json(self):
+            return self.j
+
+    monkeypatch.setattr(acquisition, "_get", lambda _s, url, **_: Json(pages["debut" if "lines?" in url else url]))
+    c = {"id": "S071", "acquisition": {"portail": "https://p", "jeu": "j", "champs": ["a", "b"], "fichier": "f.csv"}}
+    f = acquisition.acquerir_datafair(c, None)[0]
+    assert f.chemin.read_text(encoding="utf-8") == "a;b\n1;\n2;x\n3;y\n" and f.titre == acquisition.EXPORT_PAGINE
+    # Une page manquante : l'export est refusé, et aucun fichier n'est gardé.
+    pages["p2"] = {"total": 3, "results": []}
+    f.chemin.unlink()
+    with pytest.raises(ErreurAcquisition, match="2 lignes sur 3"):
+        acquisition.acquerir_datafair(c, None)
+    assert not list(tmp_path.rglob("*.csv*"))
+
+
+def test_acquisition_ne_touche_que_ses_sources_dans_le_verrou(tmp_path, monkeypatch):
+    # Une acquisition lancée en parallèle a ajouté S999 au verrou pendant celle-ci : S999 doit rester.
+    verrou = {"S999": {"nom": "autre", "acquis_le": "2026-01-01T00:00:00Z", "fichiers": []}}
+    ecrit = {}
+    lectures = iter([{}, verrou])
+    monkeypatch.setattr(acquisition, "lire_verrou", lambda: next(lectures))
+    monkeypatch.setattr(acquisition, "ecrire_verrou", lambda v: ecrit.update(v))
+    monkeypatch.setattr(acquisition, "charger_contrats", lambda: {"sources": [
+        {"id": "S034", "nom": "Caf", "acquisition": {"mode": "url"}}]})
+    monkeypatch.setitem(acquisition.MODES, "url", lambda c, s: [
+        acquisition.Fichier("S034", acquisition.CONFIG.brutes / "S034" / "f.csv", "u", "h", 1)])
+    acquisition.acquerir(["S034"])
+    assert set(ecrit) == {"S999", "S034"}

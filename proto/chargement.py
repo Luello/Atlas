@@ -99,6 +99,37 @@ def dbf_vers_csv(chemin: Path) -> Path:
     return cible
 
 
+def xls_vers_csv(chemin: Path, regle: dict) -> Path:
+    """Tableau d'un ancien classeur Excel (.xls) copié en CSV UTF-8, à côté du fichier brut.
+
+    `regle` : `apres`, texte de la cellule d'en-tête à partir de laquelle commencent les données (après
+    `lignes_entete` lignes) ; `colonnes`, noms donnés aux colonnes ; `code`, colonnes département et commune dont
+    l'assemblage donne le code officiel (« 210 » et « 425 » : 21425)."""
+    import xlrd  # seulement pour les sources livrées en .xls
+
+    feuille = xlrd.open_workbook(chemin).sheet_by_index(0)
+    debut = next(i for i in range(feuille.nrows) if regle["apres"] in [str(v).strip() for v in feuille.row_values(i)])
+    noms = regle["colonnes"]
+    code = regle.get("code")
+    cible = chemin.parent / "csv" / (chemin.stem + ".csv")
+    cible.parent.mkdir(exist_ok=True)
+
+    def texte(v) -> str:
+        return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v).strip()
+
+    with open(cible, "w", encoding="utf-8", newline="") as s:
+        w = csv.writer(s, delimiter=";", lineterminator="\n")
+        w.writerow(noms + (["code_commune"] if code else []))
+        for i in range(debut + regle.get("lignes_entete", 2), feuille.nrows):
+            ligne = [texte(v) for v in feuille.row_values(i)][: len(noms)]
+            ligne += [""] * (len(noms) - len(ligne))
+            if code:
+                d, c = ligne[noms.index(code["departement"])], ligne[noms.index(code["commune"])]
+                ligne.append(d[:2] + c if len(d) == 3 and len(c) == 3 else "")
+            w.writerow(ligne)
+    return cible
+
+
 def transcoder(chemin: Path, encodage: str) -> Path:
     """Copie en UTF-8 un fichier d'un autre encodage (dossier `utf8/`), le fichier brut restant intact."""
     cible = chemin.parent / "utf8" / chemin.name
@@ -203,6 +234,7 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
                 if lecture.get("encodage"):
                     fichiers = [transcoder(p, lecture["encodage"]) for p in fichiers]
                 fichiers = [dbf_vers_csv(p) if p.suffix.lower() == ".dbf" else p for p in fichiers]
+                fichiers = [xls_vers_csv(p, lecture["xls"]) if p.suffix.lower() == ".xls" else p for p in fichiers]
                 if fichiers:
                     rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers, None, lecture.get("options"),
                                                           lecture.get("garder"))}

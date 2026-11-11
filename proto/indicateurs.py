@@ -292,8 +292,18 @@ def calc_agregat(con, d) -> dict[str, Brut]:
         code = "_r._code"
     somme = f"count(DISTINCT {val})" if cal.get("compter") else f"sum({nb(val)})"
     vides = "0" if cal.get("compter") else f"count(*) FILTER (WHERE {nb(val)} IS NULL)"
+    if cal.get("denominateur"):  # un dénominateur secret rend la commune secrète, comme un numérateur secret
+        vides += f" + count(*) FILTER (WHERE {nb(col(cal['denominateur']))} IS NULL)"
+    part = cal.get("part")  # part de lignes distinctes ayant certaines modalités (étiquettes F et G parmi les DPE)
+    if part:
+        retenues = condition(verif(con, sid, part["colonne"])["resolu"][0], part["modalites"])
+        somme = f"count(DISTINCT {val}) FILTER (WHERE {retenues})"
+        vides = "0"
     conds = [condition(verif(con, sid, k)["resolu"][0], v) for k, v in (cal.get("filtres") or {}).items()]
     conds += [f"NOT {condition(verif(con, sid, k)['resolu'][0], v)}" for k, v in (cal.get("exclure") or {}).items()]
+    if cal.get("sauf_remplaces"):  # une ligne remplacée par une autre (DPE corrigé) n'est pas comptée
+        rem = col(cal["sauf_remplaces"])
+        conds.append(f"{val} NOT IN (SELECT {rem} FROM {table} WHERE coalesce({rem}, '') <> '')")
     ou = " AND ".join(conds) or "TRUE"
     annees: list[str] = []
     if cal.get("annee"):
@@ -311,7 +321,12 @@ def calc_agregat(con, d) -> dict[str, Brut]:
         acquis = (lire_verrou().get(sid, {}).get("acquis_le") or "9999")[:10]
         periode = con.execute(f"SELECT max(left({dates}, 4)) FROM {table} WHERE regexp_matches({dates}, "
                               f"'^\\d{{4}}-\\d{{2}}-\\d{{2}}') AND left({dates}, 10) <= ?", [acquis]).fetchone()[0]
-    den = f"sum({nb(col(cal['denominateur']))})" if cal.get("denominateur") else "NULL"
+    if cal.get("periode_titre"):  # millésime écrit dans le titre de la ressource (« revenus de 2024 »), lu au verrou
+        titres = " ".join(f.get("titre", "") for f in lire_verrou().get(sid, {}).get("fichiers", []))
+        m = re.search(cal["periode_titre"], titres)
+        periode = m.group(1) if m else None
+    den = (f"count(DISTINCT {val})" if part else
+           f"sum({nb(col(cal['denominateur']))})" if cal.get("denominateur") else "NULL")
     eff = f"sum({nb(col(cal['seuil_sur']))})" if cal.get("seuil_sur") else "NULL"
     lignes = con.execute(
         f"""SELECT {code}, {col(cal['annee']) if cal.get('annee') else 'NULL'}, {somme}, {vides}, {den}, {eff}
@@ -341,7 +356,7 @@ def calc_agregat(con, d) -> dict[str, Brut]:
             continue
         if annees and len(annees) > 1:
             v = v / len(annees) if len(vues) == len(annees) else None  # une année manquante : pas de moyenne
-        if cal.get("denominateur"):
+        if cal.get("denominateur") or part:
             brut[k] = Brut(valeur=v / dn * facteur if v is not None and dn else None, numerateur=v, denominateur=dn,
                            effectif=dn, periode=periode)
         elif cal.get("source_denominateur"):  # dénominateur pris dans un autre jeu, après rattachement au COG

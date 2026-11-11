@@ -317,12 +317,45 @@ def acquerir_ods(c: dict, session: requests.Session) -> list[Fichier]:
     return [Fichier(c["id"], dest, url, empreinte, taille, a["jeu"])]
 
 
+EXPORT_PAGINE = "export paginé"
+
+
+def acquerir_datafair(c: dict, session: requests.Session) -> list[Fichier]:
+    """Jeu d'un portail data-fair lu page par page (quelques champs seulement), écrit en CSV.
+
+    Le portail ne propose pas d'export réduit : on suit les liens « next » jusqu'au bout, puis on compare le nombre de
+    lignes au total annoncé. Un export incomplet n'entre jamais dans le verrou."""
+    a = c["acquisition"]
+    base = f"{a['portail']}/data-fair/api/v1/datasets/{a['jeu']}/lines"
+    url = f"{base}?size={a.get('taille_page', 10000)}&select={','.join(a['champs'])}"
+    dest = CONFIG.brutes / c["id"] / a["fichier"]
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".partiel")
+    total, lignes, page = None, 0, url
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, delimiter=";", lineterminator="\n")
+        w.writerow(a["champs"])
+        while page:
+            j = _get(session, page, timeout=180).json()
+            total = j["total"] if total is None else total
+            for r in j["results"]:
+                w.writerow(["" if r.get(k) is None else r[k] for k in a["champs"]])
+            lignes += len(j["results"])
+            page = j.get("next") if j["results"] else None
+    if lignes != total:
+        tmp.unlink()
+        raise ErreurAcquisition(f"Export incomplet de {a['jeu']} : {lignes} lignes sur {total} annoncées.")
+    tmp.replace(dest)
+    return [Fichier(c["id"], dest, url, sha256(dest), dest.stat().st_size, EXPORT_PAGINE)]
+
+
 MODES = {
     "npm": acquerir_npm,
     "url": acquerir_url,
     "melodi": acquerir_melodi,
     "datagouv": acquerir_datagouv,
     "ods": acquerir_ods,
+    "datafair": acquerir_datafair,
 }
 
 
@@ -350,6 +383,9 @@ def acquerir_verrouille(source_id: str, entrees: list[dict], session: requests.S
         if dest.exists() and sha256(dest) == e["sha256"]:
             fichiers.append(Fichier(source_id, dest, e["url"], e["sha256"], e["taille"], e.get("titre", "")))
             continue
+        if e.get("titre") == EXPORT_PAGINE:  # reconstitué page par page : l'adresse ne redonne pas le fichier
+            raise ErreurAcquisition(f"{source_id} : le fichier {e['fichier']} manque ou a changé ; il se reconstitue "
+                                    "page par page. Relancer sans --verrouille, puis versionner le verrou.")
         empreinte, taille = telecharger(session, e["url"], dest, e["taille"])
         if empreinte != e["sha256"]:
             raise ErreurAcquisition(
@@ -371,6 +407,7 @@ def acquerir(sources: list[str] | None = None, verrouille: bool = False) -> dict
     session = _session()
     resultats: dict[str, list[Fichier]] = {}
     erreurs = {}
+    nouvelles: dict[str, dict] = {}
     for c in contrats["sources"]:
         if sources and c["id"] not in sources:
             continue
@@ -384,7 +421,7 @@ def acquerir(sources: list[str] | None = None, verrouille: bool = False) -> dict
             ancien = verrou.get(c["id"]) or {}
             meme_contenu = sorted((e["url"], e["sha256"]) for e in entrees) == sorted(
                 (e["url"], e["sha256"]) for e in ancien.get("fichiers", []))
-            verrou[c["id"]] = {
+            nouvelles[c["id"]] = {
                 "nom": c["nom"],
                 # Date à laquelle ce contenu a été acquis pour la première fois : inchangée tant que les empreintes
                 # ne changent pas, pour que deux exécutions verrouillées publient la même date de mise à jour (H1).
@@ -394,7 +431,9 @@ def acquerir(sources: list[str] | None = None, verrouille: bool = False) -> dict
             }
         except ErreurAcquisition as e:
             erreurs[c["id"]] = str(e)
-    ecrire_verrou(verrou)
+    # Le verrou est relu juste avant d'écrire : une acquisition longue lancée en parallèle (DPE, une heure) ne doit
+    # pas effacer les sources acquises entre-temps par une autre ; seules les sources de cette acquisition changent.
+    ecrire_verrou(lire_verrou() | nouvelles)
     if erreurs:
         rapport = CONFIG.donnees / "rapport_acquisition.yaml"
         rapport.parent.mkdir(parents=True, exist_ok=True)

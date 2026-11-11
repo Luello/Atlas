@@ -123,6 +123,27 @@ CHOIX = {
     "N01": [("Locaux raccordables en fibre jusqu'à l'abonné sur locaux à desservir, tels que publiés par l'Arcep ; "
              "Paris, Lyon et Marseille additionnent leurs arrondissements.", "établi")],
     "D06": [("Moyenne des trois dernières années du fichier de l'état civil.", "établi")],
+    "R03": [
+        ("Revenu fiscal de référence total sur nombre de foyers fiscaux, ligne « Total » de chaque commune de "
+         "l'IRCOM. Le revenu fiscal de référence n'est pas le revenu disponible de Filosofi : il ne se compare pas au "
+         "niveau de vie.", "établi"),
+        ("Une cellule « n.c. » (secret statistique de la DGFiP) rend la commune secrète ; une intercommunalité "
+         "additionne les autres.", "établi"),
+    ],
+    "R03I": [("Foyers fiscaux imposés sur foyers fiscaux, ligne « Total » de chaque commune de l'IRCOM ; la DGFiP "
+              "couvre souvent ce nombre par le secret dans les petites communes.", "établi")],
+    "L06": [
+        (
+            "DPE des logements existants établis depuis juillet 2021 (méthode actuelle), hors DPE remplacés par un "
+            "DPE plus récent du même logement (décision de T du 11 novembre) : l'ADEME retire déjà presque tous les "
+            "DPE remplacés de sa base (114 restaient en novembre 2026). Un logement diagnostiqué deux fois sans lien "
+            "de remplacement compte deux fois ; un DPE dont l'adresse n'a pas été géocodée (3 %) n'est rattaché à "
+            "aucune commune.",
+            "établi",
+        ),
+        ("Les logements diagnostiqués (vente, location, travaux) ne représentent pas tout le parc : la part ne vaut "
+         "pas pour l'ensemble des logements de la commune.", "établi"),
+    ],
     "R05": [
         (
             "Foyers allocataires du RSA des Caf en décembre, sur les résidences principales du recensement (un ménage "
@@ -293,6 +314,13 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
         if c.get("source_denominateur"):
             lignes.append(f"Rapporté à {_mesure(contrats.get(c['source_denominateur'], {}), c['mesure_denominateur'])}"
                           f", multiplié par {c.get('facteur', 1)}.")
+        if c.get("part"):
+            lignes[-1] = (f"Lignes distinctes de la colonne « {col(c['part']['colonne'])} » égale à "
+                          f"{' ou '.join(c['part']['modalites'])}, sur l'ensemble des lignes distinctes, par commune, "
+                          f"multiplié par {c.get('facteur', 1)}.")
+        if c.get("sauf_remplaces"):
+            lignes.append(f"Une ligne dont le numéro figure dans la colonne « {col(c['sauf_remplaces'])} » d'une "
+                          "autre ligne a été remplacée : elle n'est pas comptée.")
         if c.get("rattachement"):
             lignes.append(f"Commune lue dans la source {c['rattachement']['source']} par la colonne "
                           f"« {col(c['rattachement']['par'])} ».")
@@ -397,7 +425,8 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
             "id": None,
             "texte": "Identifiants S027 (emplois au lieu de travail) et S029 (actifs) créés faute de catalogue des sources "
             "dans ce dépôt ; S026, S042 et S049 reprennent ceux du registre V1. S025 (série historique du recensement, pour "
-            "D03) et S105 (annuaire de l'éducation, pour ED1) sont créés de même. À aligner sur le dossier de conception.",
+            "D03) et S105 (annuaire de l'éducation, pour ED1) sont créés de même ; S071 et S210 reprennent ceux du "
+            "registre V1. À aligner sur le dossier de conception.",
         }
     )
     sortie.append(

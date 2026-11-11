@@ -266,6 +266,28 @@ sources:
       date: {nom: date_signature_arrete}
       debut: {nom: date_debut}
 
+  - id: S071
+    nom: Diagnostics de performance énergétique des logements existants (DPE depuis juillet 2021)
+    producteur: ADEME
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datafair
+      portail: https://data.ademe.fr
+      jeu: dpe03existant
+      # Cinq champs sur plus de 200 ; environ 16 millions de lignes, 1 600 pages.
+      champs: [numero_dpe, numero_dpe_remplace, code_insee_ban, etiquette_dpe, date_etablissement_dpe]
+      fichier: dpe_logements_existants.csv
+    geographie: commune de l'adresse géocodée dans la Base adresse nationale, COG de la date de géocodage
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      numero: {nom: numero_dpe}
+      remplace: {nom: numero_dpe_remplace}
+      code_commune: {nom: code_insee_ban}
+      etiquette: {nom: etiquette_dpe}
+      date: {nom: date_etablissement_dpe}
+
   - id: S075
     nom: Communes et inventaire SRU
     producteur: Ministère de la Transition écologique
@@ -522,6 +544,33 @@ sources:
       code_commune: {nom: cod_commune}
       risque: {nom: lib_risque}
       code_risque: {nom: num_risque}
+
+  - id: S210
+    nom: Impôt sur le revenu par collectivité territoriale (IRCOM), dernier millésime publié
+    producteur: Direction générale des Finances publiques (DGFiP)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 536998cba3a729239d20505e
+      ressource: {titre: "^Impôt sur les revenus de \\d{4} déclarés en \\d{4} par collectivité", format: zip, plus_recente: true}
+    geographie: COG au 1er janvier de l'année de déclaration ; Paris, Lyon et Marseille par arrondissement
+    secret: Cellules « n.c. » (couvertes par le secret statistique), reprises telles quelles
+    verifie_le: 2026-11-11
+    lecture:
+      # Un classeur .xls par département ; les fichiers régionaux, national et des non-résidents ne sont pas lus.
+      membre: "^\\d[\\dAB]\\d\\.xls$"
+      xls:
+        apres: Commune
+        colonnes: [vide, departement, commune, libelle, tranche, foyers, revenu_fiscal, impot_net, foyers_imposes,
+                   revenu_fiscal_imposes, salaires_foyers, salaires, pensions_foyers, pensions]
+        code: {departement: departement, commune: commune}
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_commune}
+      tranche: {nom: tranche}
+      foyers: {nom: foyers}
+      revenu_fiscal: {nom: revenu_fiscal}
+      foyers_imposes: {nom: foyers_imposes}
 
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import duckdb
 
-from .acquisition import contrat
+from .acquisition import contrat, lire_verrou
 from .anomalies import ruptures
 from .chargement import _colonne, colonnes, existe, filtre_ofgl, lire_tableur
 from .config import CONFIG
@@ -1318,6 +1318,11 @@ METHODES_VUES |= {
         "calculée.",
         "Taux pour 1 000 habitants publié par le ministère, sans recalcul.",
     ],
+    "tranches_rfr": [
+        "Foyers fiscaux par tranche de revenu fiscal de référence (IRCOM de la DGFiP), dernier millésime publié.",
+        "La DGFiP ne détaille par tranche que les communes assez peuplées ; une tranche secrète rend le détail "
+        "secret.",
+    ],
     "ecoles": [
         "Élèves des écoles publiques et privées sous contrat à la dernière rentrée, par secteur.",
         "Commune de l'école lue dans l'annuaire de l'Éducation nationale par le numéro de l'école : le fichier des "
@@ -2047,6 +2052,35 @@ def vues_ecoles(con, p: Portee) -> dict:
     return sortie
 
 
+TRANCHES_RFR = ["0 à 10 000", "10 001 à 12 000", "12 001 à 15 000", "15 001 à 20 000", "20 001 à 30 000",
+                "30 001 à 50 000", "50 001 à 100 000", "+ de 100 000"]
+
+
+def vues_ircom(con, p: Portee) -> dict:
+    """Foyers fiscaux par tranche de revenu fiscal de référence : la DGFiP ne détaille que les communes assez
+    peuplées, et ne donne pas ces tranches pour une intercommunalité."""
+    if not _a_colonnes(con, "brut_S210", "tranche", "foyers", "code_commune"):
+        return {}
+    titres = " ".join(f.get("titre", "") for f in lire_verrou().get("S210", {}).get("fichiers", []))
+    m = re.search(r"revenus de (\d{4})", titres)
+    lignes = _par_commune(con, "SELECT code_commune, tranche, foyers FROM brut_S210 WHERE tranche <> 'Total'")
+    sortie: dict = {}
+    for t in p.communes:
+        ls = dict(lignes.get(t.code, []))
+        if not ls:
+            continue
+        titre = "Foyers fiscaux par tranche de revenu fiscal de référence"
+        if any(_num(v) is None for v in ls.values()):
+            sortie[t.cle] = [vue_absente("tranches_rfr", titre, "secret",
+                                         "La DGFiP couvre au moins une tranche par le secret statistique.", "S210")]
+            continue
+        cats = [(tr, f"{tr} €") for tr in TRANCHES_RFR if tr in ls]
+        vue = repartition("tranches_rfr", titre, "S210", m.group(1) if m else None, cats,
+                          {k: _num(v) for k, v in ls.items()}, [], unite="foyers", recensement=False)
+        sortie[t.cle] = [vue]
+    return sortie
+
+
 STATUTS_FRICHES = [("friche sans projet", "Friches sans projet"), ("friche avec projet", "Friches avec projet"),
                    ("friche potentielle", "Friches potentielles, à confirmer"),
                    ("friche reconvertie", "Friches reconverties")]
@@ -2153,6 +2187,7 @@ COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_soldes(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
     "Éducation": vues_ecoles,
+    "Revenus et social": vues_ircom,
     "Foncier": vues_friches,
     "Environnement et risques": vues_risques_majeurs,
 }

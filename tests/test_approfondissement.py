@@ -101,7 +101,7 @@ def test_publication_des_themes_et_du_catalogue(chaine):
     meta = lire("meta.json")
     assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 15
     catalogue = lire("catalogue.json")
-    assert len(catalogue) == 59 and sum(e["calcule"] for e in catalogue) == 39
+    assert len(catalogue) == 60 and sum(e["calcule"] for e in catalogue) == 42
     vues = lire("themes/communes/21425-montbard.json")
     assert "logement" in vues
     assert "demographie" in lire("themes/departement.json")
@@ -249,3 +249,12 @@ def test_vues_ecoles_friches_risques_majeurs(chaine):
     dep = lire("themes/departement.json")
     grille = next(v for v in dep["environnement-et-risques"] if v["id"] == "risques_majeurs")
     assert grille["type"] == "grille" and grille["entetes"][1] == "Communes concernées"
+
+
+def test_tranches_de_revenu_fiscal_par_commune(chaine):
+    revenus = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["revenus-et-social"]}
+    tranches = revenus["tranches_rfr"]
+    assert tranches["type"] == "repartition" and tranches["lignes"][0]["libelle"] == "0 à 10 000 €"
+    # Pas de tranches pour une intercommunalité : la DGFiP ne les publie pas à cette échelle.
+    epci = lire("themes/intercommunalites/242100410-dijon-metropole.json")
+    assert "tranches_rfr" not in {v["id"] for v in epci.get("revenus-et-social", [])}

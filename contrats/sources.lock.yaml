@@ -187,6 +187,16 @@ S069:
     titre: Statistiques totales DVF
     url: https://data-pipeline-open.s3.sbg.io.cloud.ovh.net/dvf/stats_whole_period.csv
   nom: Statistiques DVF (ventes et prix au m² par commune, sur la période disponible)
+S071:
+  acquis_le: '2026-11-11T21:37:01Z'
+  fichiers:
+  - fichier: S071/dpe_logements_existants.csv
+    sha256: acbc18a20603348fa513da7c1befea43e86ed6692efba78187bd6179e18c2bb2
+    taille: 560296577
+    titre: export paginé
+    url: https://data.ademe.fr/data-fair/api/v1/datasets/dpe03existant/lines?size=10000&select=numero_dpe,numero_dpe_remplace,code_insee_ban,etiquette_dpe,date_etablissement_dpe
+  nom: Diagnostics de performance énergétique des logements existants (DPE depuis
+    juillet 2021)
 S075:
   acquis_le: '2026-11-11T10:09:19Z'
   fichiers:
@@ -371,3 +381,14 @@ S209:
     url: https://static.data.gouv.fr/resources/projets-finances-par-les-dotations-de-soutien-a-linvestissement-des-collectivites-territoriales/20240625-091104/dgcl-liste-projets-dotations-investissement-local-2018.csv
   nom: Projets financés par les dotations de soutien à l'investissement (DETR, DSIL,
     DPV, DSID)
+S210:
+  acquis_le: '2026-11-11T22:12:25Z'
+  fichiers:
+  - fichier: S210/Impôt_sur_les_revenus_de_2024_déclarés_en_2025_par_collectivité_territoriale_IRCOM_2025_.zip
+    sha256: 3df14c80f69afb76a8c6d1f13cd2fb9e861ba9e162bc1e516c6fb2ed77338b00
+    taille: 18181698
+    titre: Impôt sur les revenus de 2024 déclarés en 2025 par collectivité territoriale
+      (IRCOM 2025)
+    url: https://static.data.gouv.fr/resources/limpot-sur-le-revenu-par-collectivite-territoriale-ircom/20260526-131537/ircom-2025-revenus-2024.zip
+  nom: Impôt sur le revenu par collectivité territoriale (IRCOM), dernier millésime
+    publié
