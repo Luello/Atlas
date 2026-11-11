@@ -424,6 +424,105 @@ sources:
       zone: {nom: zone}
       operateurs: {nom: oi}
 
+  - id: S034
+    nom: Foyers allocataires des Caf par prestation, par commune (décembre de chaque année)
+    producteur: Caisse nationale des allocations familiales (Cnaf)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # Export du portail data.caf.fr réduit à quatre colonnes : toutes les communes, toutes les années.
+      url: "https://data.caf.fr/api/explore/v2.1/catalog/datasets/s_ben_com_f/exports/csv?select=dtreffre,numcomdo,indfoy_rsa,indfoy_ndur&delimiter=%3B"
+      fichier: caf_prestations_communes.csv
+    geographie: COG au 1er janvier de l'année suivant le mois de décembre observé ; Paris, Lyon et Marseille par arrondissement
+    precision: Nombres de foyers arrondis à 5 par la Cnaf (7 devient 5, 12 devient 10)
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: numcomdo}
+      date: {nom: dtreffre}
+      foyers_rsa: {nom: indfoy_rsa}
+      foyers_allocataires: {nom: indfoy_ndur}
+
+  - id: S106
+    nom: Effectifs d'élèves par école du premier degré, public et privé sous contrat
+    producteur: Ministère de l'Éducation nationale (DEPP)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # Export du portail data.education.gouv.fr réduit à cinq colonnes, rentrées depuis 2019.
+      url: "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-ecoles-effectifs-nb_classes/exports/csv?select=rentree_scolaire,code_commune_insee,numero_ecole,secteur,nombre_total_eleves&where=rentree_scolaire%3E%3Ddate%272019-01-01%27&delimiter=%3B"
+      fichier: effectifs_ecoles.csv
+    # La colonne « code_commune_insee » contient en réalité le code postal (21500 pour Montbard, 21000 pour
+    # Dijon) : la commune de l'école est lue dans l'annuaire de l'éducation (S105), par le numéro d'école.
+    geographie: commune de l'école d'après l'annuaire de l'éducation (S105)
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_postal: {nom: code_commune_insee}
+      rentree: {nom: rentree_scolaire}
+      ecole: {nom: numero_ecole}
+      secteur: {nom: secteur}
+      eleves: {nom: nombre_total_eleves}
+
+  - id: S105
+    nom: Annuaire de l'éducation (établissements ouverts et leur commune)
+    producteur: Ministère de l'Éducation nationale
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/csv?select=identifiant_de_l_etablissement,code_commune,type_etablissement&delimiter=%3B"
+      fichier: annuaire_education.csv
+    geographie: COG en vigueur à la date de mise à jour de l'annuaire ; Paris, Lyon et Marseille par arrondissement
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      etablissement: {nom: identifiant_de_l_etablissement}
+      code_commune: {nom: code_commune}
+      type: {nom: type_etablissement}
+
+  - id: S079
+    nom: Sites référencés dans Cartofriches
+    producteur: Cerema, d'après les observatoires locaux et nationaux
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 61892a26c94e39bde1dbf7ac
+      ressource: {titre: "^friches-standard\\.csv$", format: csv}
+    geographie: COG en vigueur à la date du recensement de chaque site
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      # Ni propriétaire, ni adresse, ni géométrie : seules les colonnes utiles sont gardées.
+      garder: [site_id, site_type, site_statut, comm_insee, unite_fonciere_surface, site_identif_date]
+    colonnes:
+      site: {nom: site_id}
+      type: {nom: site_type}
+      statut: {nom: site_statut}
+      code_commune: {nom: comm_insee}
+      surface: {nom: unite_fonciere_surface}
+      identification: {nom: site_identif_date}
+
+  - id: S117
+    nom: Risques majeurs recensés par commune dans les dossiers départementaux (base GASPAR)
+    producteur: Ministère de la Transition écologique (Géorisques)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: http://files.georisques.fr/GASPAR/gaspar.zip
+      format: zip
+    geographie: COG en vigueur à la date d'extraction de la base
+    verifie_le: 2026-11-11
+    lecture:
+      # Même archive que S116 ; seule la table des risques du dossier départemental (DDRM) est lue.
+      membre: "^ddrm_risq_gaspar.*\\.csv$"
+    colonnes:
+      code_commune: {nom: cod_commune}
+      risque: {nom: lib_risque}
+      code_risque: {nom: num_risque}
+
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)
     producteur: INSEE

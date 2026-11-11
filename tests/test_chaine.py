@@ -275,3 +275,34 @@ def test_lot_energie_fibre_construction_soldes(chaine):
     assert raison is None or "Alsace-Moselle" in raison[0]
     # Une commune sans vente de maison n'a pas un prix nul : elle est absente.
     assert not chaine.execute("SELECT count(*) FROM valeurs WHERE indicateur = 'L05' AND etat = 'zero'").fetchone()[0]
+
+
+def test_lot_rsa_ecoles_friches(chaine):
+    v = {(r[0], r[1]): r[2:] for r in chaine.execute(
+        "SELECT indicateur, code, valeur, etat, numerateur, denominateur, periode, raisons FROM valeurs "
+        "WHERE type = 'commune'").fetchall()}
+    # R05 : dernier décembre, rapporté aux résidences principales ; Paris additionne ses arrondissements.
+    paris = v[("R05", "75056")]
+    assert paris[2] == 1000 and paris[4] == "2024"
+    assert {x[4] for (i, _), x in v.items() if i == "R05" and x[0] is not None} == {"2024"}
+    absentes = [x for (i, _), x in v.items() if i == "R05" and x[1] == "hors_couverture"]
+    assert absentes and all("Cnaf" in x[5] for x in absentes)
+    # ED1 : commune de l'annuaire, pas le code postal ; l'école absente de l'annuaire n'est pas comptée.
+    ecoles = dict(chaine.execute("""SELECT a.code_commune, sum(TRY_CAST(e.nombre_total_eleves AS DOUBLE))
+        FROM brut_S106 e JOIN brut_S105 a ON a.identifiant_de_l_etablissement = e.numero_ecole
+        WHERE e.rentree_scolaire = '2025' GROUP BY 1""").fetchall())
+    for (i, code), x in v.items():
+        if i == "ED1":
+            assert x[0] == ecoles.get(code, 0.0)
+    assert ("ED1", "21000") not in v or v[("ED1", "21000")][0] in (0, ecoles.get("21000"))
+    # F04 : friches qualifiées seules (une sur deux des statuts du fichier), absence = zéro, année d'identification.
+    qualifiees = dict(chaine.execute("""SELECT comm_insee, count(*) FROM brut_S079
+        WHERE site_statut IN ('friche sans projet', 'friche avec projet') GROUP BY 1""").fetchall())
+    for (i, code), x in v.items():
+        if i == "F04":
+            assert x[0] == qualifiees.get(code, 0) and (x[0] or x[1] == "zero")
+    assert {x[4] for (i, _), x in v.items() if i == "F04"} == {"2025"}
+    # Une valeur d'intercommunalité a la période de ses communes : sa phrase cite l'année.
+    periodes = {r[0] for r in chaine.execute(
+        "SELECT periode FROM valeurs WHERE type = 'epci' AND indicateur IN ('R05', 'ED1') AND etat = 'valeur'").fetchall()}
+    assert periodes <= {"2024", "2025"} and periodes

@@ -101,7 +101,7 @@ def test_publication_des_themes_et_du_catalogue(chaine):
     meta = lire("meta.json")
     assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 15
     catalogue = lire("catalogue.json")
-    assert len(catalogue) == 59 and sum(e["calcule"] for e in catalogue) == 36
+    assert len(catalogue) == 59 and sum(e["calcule"] for e in catalogue) == 39
     vues = lire("themes/communes/21425-montbard.json")
     assert "logement" in vues
     assert "demographie" in lire("themes/departement.json")
@@ -233,3 +233,19 @@ def test_vues_energie_numerique_construction(chaine):
     dep = lire("themes/departement.json")
     agri = next(r for r in dep["energie"][0]["lignes"] if r["libelle"] == "Agriculture")
     assert agri["cellules"][0]["etat"] == "incalculable"
+
+
+def test_vues_ecoles_friches_risques_majeurs(chaine):
+    vues = lire("themes/communes/21231-dijon.json")
+    ecoles = next(v for v in vues["education"] if v["id"] == "ecoles")
+    assert ecoles["periode"] == "2025" and ecoles["lignes"][0]["libelle"] == "Écoles publiques"
+    friches = next(v for v in vues["foncier"] if v["id"] == "friches")
+    libelles = [ligne["libelle"] for ligne in friches["lignes"]]
+    assert "Friches reconverties" in libelles and any("surface connue pour" in ligne["valeur_texte"]
+                                                      for ligne in friches["lignes"])
+    risques = next(v for v in vues["environnement-et-risques"] if v["id"] == "risques_majeurs")
+    inondation = next(r for r in risques["lignes"] if r["libelle"] == "Inondation")
+    assert inondation["valeur_texte"] == "une crue à débordement lent de cours d'eau"
+    dep = lire("themes/departement.json")
+    grille = next(v for v in dep["environnement-et-risques"] if v["id"] == "risques_majeurs")
+    assert grille["type"] == "grille" and grille["entetes"][1] == "Communes concernées"

@@ -187,6 +187,22 @@ indicateurs:
     absence: secret
     phrase: "{valeur} % des habitants vivent sous le seuil de pauvreté."
 
+  - id: R05
+    theme: Revenus et social
+    libelle: Foyers allocataires du RSA pour 100 ménages
+    unite: pour 100 ménages
+    calcul: {type: agregat, source: S034, code: code_commune, valeur: foyers_rsa, annee: date, source_denominateur: S065, mesure_denominateur: residences_principales, facteur: 100}
+    source: S034
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    absence_raison: "La Cnaf ne publie aucune ligne pour cette commune."
+    phrase: "{valeur} foyers allocataires du RSA pour 100 ménages en décembre {fin}."
+
   - id: E03
     theme: Emploi et économie
     libelle: Indicateur de concentration d'emploi
@@ -358,6 +374,21 @@ indicateurs:
     absence: hors_couverture
     phrase: "{valeur} hectares d'espaces naturels, agricoles et forestiers ont été consommés entre le 1er janvier {debut} et le 1er janvier {fin}."
 
+  - id: F04
+    theme: Foncier
+    libelle: Friches recensées
+    unite: sites
+    calcul: {type: agregat, source: S079, code: code_commune, valeur: site, compter: true, periode_depuis: identification, filtres: {statut: [friche sans projet, friche avec projet]}}
+    source: S079
+    agregation: somme
+    comparable: true
+    sens: neutre
+    fiabilite_base: C
+    decimales: 0
+    portrait: false
+    absence: zero
+    phrase: "{valeur} friches recensées ; le recensement dépend des contributions locales."
+
   - id: Q01
     theme: Équipements et services
     libelle: Équipements pour 1 000 habitants
@@ -387,6 +418,21 @@ indicateurs:
     portrait: true
     absence: hors_couverture
     phrase: "Chaque habitant a accès à {valeur} consultations de médecin généraliste par an."
+
+  - id: ED1
+    theme: Éducation
+    libelle: Élèves des écoles publiques et privées sous contrat
+    unite: élèves
+    calcul: {type: agregat, source: S106, code: code_postal, valeur: eleves, annee: rentree, rattachement: {source: S105, cle: etablissement, code: code_commune, par: ecole}}
+    source: S106
+    agregation: somme
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: zero
+    phrase: "{valeur} élèves dans les écoles publiques et privées sous contrat à la rentrée {fin}."
 
   - id: ED2
     theme: Éducation

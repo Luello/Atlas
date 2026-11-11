@@ -105,13 +105,18 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S075 | Communes et inventaire SRU | Ministère de la Transition écologique | data.gouv.fr (cp1252) |
 | S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | data.gouv.fr |
 | S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | data.gouv.fr |
+| S034 | Foyers allocataires des Caf par prestation, par commune | Cnaf | export data.caf.fr, quatre colonnes |
 | S042 | Établissements et effectifs salariés (Flores) | INSEE | Melodi `DS_FLORES_A17` |
 | S049 | Créations d'entreprises (SIDE) | INSEE | Melodi `DS_SIDE_CREA_COM` |
+| S079 | Sites référencés dans Cartofriches | Cerema | data.gouv.fr, sans colonne de propriétaire |
 | S085 | Base permanente des équipements | INSEE | Melodi `DS_BPE` |
 | S096 | Accessibilité potentielle localisée aux médecins généralistes | DREES | data.gouv.fr |
+| S105 | Annuaire de l'éducation (commune de chaque école) | Éducation nationale | export data.education.gouv.fr |
+| S106 | Effectifs d'élèves par école du premier degré | Éducation nationale (DEPP) | export data.education.gouv.fr |
 | S111 | Recensement 2023, diplômes et formation | INSEE | Melodi `DS_RP_DIPLOMES_PRINC` |
 | S112 | Délinquance enregistrée par la police et la gendarmerie, par commune | Ministère de l'Intérieur (SSMSI) | data.gouv.fr (csv.gz) |
 | S116 | Arrêtés de catastrophe naturelle (GASPAR) | Ministère de la Transition écologique | fichier zip, une table lue |
+| S117 | Risques majeurs recensés par commune (DDRM, GASPAR) | Ministère de la Transition écologique | même archive que S116, une autre table lue |
 | S133 | Consommation annuelle d'électricité et de gaz par commune | Agence ORE | data.gouv.fr (zip) |
 | S135 | Registre national des installations de production d'électricité | ODRÉ | export Opendatasoft |
 | S148 | Déploiements du haut et très haut débit fixe, par commune | Arcep | data.gouv.fr (couche, table .dbf lue) |
@@ -124,7 +129,9 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
   pas encore disponible, sans objet. Un zéro n'est jamais un secret.
 - **Secret** du producteur repris tel quel (RG42). Absence dans LOVAC ou Filosofi = secret ; absence dans la BPE,
   dans les fichiers DETR ou dans GASPAR = zéro ; absence de l'inventaire SRU = hors du champ. Délinquance : « ndiff »
-  reste « non diffusé », et une somme qui en contient un n'est pas calculée.
+  reste « non diffusé », et une somme qui en contient un n'est pas calculée. Absence d'école (effectifs) ou de site
+  (Cartofriches) = zéro ; absence dans le fichier de la Cnaf = hors du champ, avec sa raison. Les nombres de foyers de
+  la Cnaf sont arrondis à 5 par le producteur.
 - **Petits effectifs** (RG16) : dénominateur sous 20, non publié ; sous 100, fiabilité abaissée. Recensement (RG41) :
   « fiable » à partir de 500, « prudence » de 200 à 499, « indicatif » sous 200 ; exploitation complémentaire non
   publiée sous 2 000 habitants.

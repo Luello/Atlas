@@ -1318,6 +1318,20 @@ METHODES_VUES |= {
         "calculée.",
         "Taux pour 1 000 habitants publié par le ministère, sans recalcul.",
     ],
+    "ecoles": [
+        "Élèves des écoles publiques et privées sous contrat à la dernière rentrée, par secteur.",
+        "Commune de l'école lue dans l'annuaire de l'Éducation nationale par le numéro de l'école : le fichier des "
+        "effectifs ne donne que le code postal. Une école absente de l'annuaire n'est pas comptée.",
+    ],
+    "friches": [
+        "Sites de Cartofriches par statut : sans projet, avec projet, potentielle (issue d'une base nationale, non "
+        "confirmée), reconvertie.",
+        "Surface : unité foncière du site, en hectares ; un site sans surface publiée n'est pas compté dans la somme.",
+    ],
+    "risques_majeurs": [
+        "Risques recensés commune par commune par le dossier départemental des risques majeurs (base GASPAR).",
+        "Un risque est précisé par ses formes quand le dossier les donne (crue lente, coulée de boue…).",
+    ],
 }
 
 
@@ -1984,6 +1998,140 @@ def vues_soldes(con, p: Portee) -> dict:
     return sortie
 
 
+# ------------------------------------------------------------------------- écoles, friches, risques majeurs
+
+
+def _vers_communes(con, lignes: dict) -> dict:
+    """Codes d'arrondissement et codes anciens rattachés à la commune de 2026 ; les lignes sont réunies."""
+    from .indicateurs import commune_des_arrondissements
+
+    passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall())
+    sortie: dict = {}
+    for c, ls in lignes.items():
+        c = commune_des_arrondissements(c)
+        sortie.setdefault(passage.get(c, c), []).extend(ls)
+    return sortie
+
+
+def vues_ecoles(con, p: Portee) -> dict:
+    if not (_a_colonnes(con, "brut_S106", "numero_ecole", "nombre_total_eleves")
+            and _a_colonnes(con, "brut_S105", "identifiant_de_l_etablissement", "code_commune")):
+        return {}
+    rentree = con.execute("SELECT max(rentree_scolaire) FROM brut_S106").fetchone()[0]
+    lignes = _vers_communes(con, _par_commune(con, """
+        SELECT a.code_commune, e.secteur, count(*), sum(TRY_CAST(e.nombre_total_eleves AS DOUBLE))
+        FROM brut_S106 e JOIN (SELECT identifiant_de_l_etablissement AS uai, any_value(code_commune) AS code_commune
+                               FROM brut_S105 GROUP BY 1) a ON a.uai = e.numero_ecole
+        WHERE e.rentree_scolaire = ? GROUP BY 1, 2""", [rentree]))
+    sortie: dict = {}
+    for t in p.tous:
+        cumul: dict = {}
+        for c in p.communes_de(t):
+            for secteur, n, eleves in lignes.get(c, []):
+                cle = "public" if secteur == "PUBLIC" else "prive"
+                x = cumul.setdefault(cle, [0, 0.0])
+                x[0] += n
+                x[1] += eleves or 0
+        if not cumul:
+            sortie[t.cle] = [{"id": "ecoles", "type": "faits", "titre": "Écoles et élèves", "source": "S106",
+                              "periode": rentree, "notes": [], "lignes": [],
+                              "lecture": f"Aucune école publique ou privée sous contrat à la rentrée {rentree}."}]
+            continue
+        pu, pr = cumul.get("public", [0, 0.0]), cumul.get("prive", [0, 0.0])
+        faits = [("Écoles publiques", formater(pu[0])), ("Élèves des écoles publiques", formater(pu[1])),
+                 ("Écoles privées sous contrat", formater(pr[0])),
+                 ("Élèves des écoles privées sous contrat", formater(pr[1]))]
+        sortie[t.cle] = [{"id": "ecoles", "type": "faits", "titre": "Écoles et élèves", "source": "S106",
+                          "periode": rentree, "notes": [], "lecture": None,
+                          "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]}]
+    return sortie
+
+
+STATUTS_FRICHES = [("friche sans projet", "Friches sans projet"), ("friche avec projet", "Friches avec projet"),
+                   ("friche potentielle", "Friches potentielles, à confirmer"),
+                   ("friche reconvertie", "Friches reconverties")]
+
+
+def vues_friches(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S079", "site_statut", "comm_insee"):
+        return {}
+    lignes = _vers_communes(con, _par_commune(con, """
+        SELECT comm_insee, site_statut, count(DISTINCT site_id),
+               sum(TRY_CAST(unite_fonciere_surface AS DOUBLE)), count(TRY_CAST(unite_fonciere_surface AS DOUBLE))
+        FROM brut_S079 GROUP BY 1, 2"""))
+    sortie: dict = {}
+    for t in p.tous:
+        cumul: dict = {}
+        for c in p.communes_de(t):
+            for statut, n, m2, connues in lignes.get(c, []):
+                x = cumul.setdefault(statut, [0, 0.0, 0])
+                x[0] += n
+                x[1] += m2 or 0
+                x[2] += connues
+        if not cumul:
+            sortie[t.cle] = [{"id": "friches", "type": "faits", "titre": "Friches recensées dans Cartofriches",
+                              "source": "S079", "periode": None, "notes": [], "lignes": [],
+                              "lecture": "Aucun site n'est recensé dans Cartofriches. Le recensement dépend des "
+                                         "contributions locales : une friche peut exister sans y figurer."}]
+            continue
+        faits = [(lib, formater(cumul[s][0])) for s, lib in STATUTS_FRICHES if s in cumul]
+        actives = [cumul[s] for s, _ in STATUTS_FRICHES[:3] if s in cumul]
+        if actives:
+            sites, connues = sum(x[0] for x in actives), sum(x[2] for x in actives)
+            texte = f"{formater(sum(x[1] for x in actives) / 10000, 1)} ha"
+            if connues < sites:
+                texte += f" (surface connue pour {formater(connues)} sites sur {formater(sites)})"
+            faits.append(("Surface des unités foncières des friches non reconverties", texte))
+        sortie[t.cle] = [{"id": "friches", "type": "faits", "titre": "Friches recensées dans Cartofriches",
+                          "source": "S079", "periode": None, "lecture": None,
+                          "notes": ["Le recensement dépend des contributions locales : une friche peut exister sans "
+                                    "y figurer. Une friche potentielle vient d'une base nationale et n'a pas encore "
+                                    "été confirmée sur place."],
+                          "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]}]
+    return sortie
+
+
+def vues_risques_majeurs(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S117", "cod_commune", "lib_risque", "num_risque"):
+        return {}
+    # Les codes à deux chiffres sont les risques ; un code plus long en précise la forme (112 pour l'inondation 11).
+    lignes = _vers_communes(con, _par_commune(con, "SELECT DISTINCT cod_commune, num_risque, lib_risque FROM brut_S117"))
+    sortie: dict = {}
+    for t in p.tous:
+        membres = p.communes_de(t)
+        if t.type == "commune":
+            risques = sorted(set(lignes.get(t.code, [])))
+            principaux = [(n, lib) for n, lib in risques if len(n) <= 2 or not n.isdigit()]
+            if not principaux:
+                sortie[t.cle] = [{"id": "risques_majeurs", "type": "faits", "titre": "Risques majeurs recensés",
+                                  "source": "S117", "periode": None, "notes": [], "lignes": [],
+                                  "lecture": "La base GASPAR ne recense aucun risque majeur pour cette commune."}]
+                continue
+            rangs = []
+            for n, lib in principaux:
+                formes = [f.lower() if f[:3] != "Par" else f[4:] for m, f in risques if m != n and m.startswith(n)]
+                rangs.append({"libelle": lib, "valeur_texte": " ; ".join(formes) if formes else "—"})
+            sortie[t.cle] = [{"id": "risques_majeurs", "type": "faits", "titre": "Risques majeurs recensés",
+                              "source": "S117", "periode": None, "notes": [], "lignes": rangs,
+                              "lecture": f"{formater(len(principaux))} risques majeurs recensés par le dossier "
+                                         "départemental des risques majeurs."}]
+            continue
+        compte: dict = {}
+        for c in membres:
+            for n, lib in set(lignes.get(c, [])):
+                if len(n) <= 2 or not n.isdigit():
+                    compte[lib] = compte.get(lib, 0) + 1
+        if not compte:
+            continue
+        rangs = [{"libelle": lib, "cellules": [cellule(n), {"texte": f"{formater(100 * n / len(membres))} %",
+                                                             "etat": "valeur"}]}
+                 for lib, n in sorted(compte.items(), key=lambda kv: (-kv[1], kv[0]))]
+        sortie[t.cle] = [grille("risques_majeurs", "Risques majeurs recensés", "S117", None,
+                                ["Risque", "Communes concernées", "Part des communes"], rangs,
+                                f"{formater(len(membres))} communes ; un risque compte une fois par commune.")]
+    return sortie
+
+
 CONSTRUCTEURS = {
     "Démographie": vues_demographie,
     "Revenus et social": vues_revenus,
@@ -2004,6 +2152,9 @@ CONSTRUCTEURS = {
 COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_soldes(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
+    "Éducation": vues_ecoles,
+    "Foncier": vues_friches,
+    "Environnement et risques": vues_risques_majeurs,
 }
 
 

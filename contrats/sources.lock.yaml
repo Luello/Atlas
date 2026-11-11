@@ -121,6 +121,16 @@ S033:
       2023
     url: https://api.insee.fr/melodi/file/DS_FILOSOFI_CC/DS_FILOSOFI_CC_2023_CSV_FR
   nom: Revenus localisés sociaux et fiscaux (Filosofi), niveau communal
+S034:
+  acquis_le: '2026-11-11T17:10:17Z'
+  fichiers:
+  - fichier: S034/caf_prestations_communes.csv
+    sha256: 4007c0d6a7e59ae632084ab7f69c68a76995672afb1f23328f0df1695e12a433
+    taille: 3636105
+    titre: ''
+    url: https://data.caf.fr/api/explore/v2.1/catalog/datasets/s_ben_com_f/exports/csv?select=dtreffre,numcomdo,indfoy_rsa,indfoy_ndur&delimiter=%3B
+  nom: Foyers allocataires des Caf par prestation, par commune (décembre de chaque
+    année)
 S042:
   acquis_le: '2026-11-07T19:15:03Z'
   fichiers:
@@ -195,6 +205,15 @@ S077:
     titre: conso_com.csv
     url: https://static.data.gouv.fr/resources/consommation-despaces-naturels-agricoles-et-forestiers-du-1er-janvier-2011-au-1er-janvier-2025/20260724-142909/conso-com.csv
   nom: Consommation d'espaces naturels, agricoles et forestiers, 2011 à 2025
+S079:
+  acquis_le: '2026-11-11T17:10:30Z'
+  fichiers:
+  - fichier: S079/friches-standard.csv
+    sha256: 512d6e0fd863b304cb16c33644a9bd724b0ee62ba173b2c6ba3baffc63801b30
+    taille: 26509750
+    titre: friches-standard.csv
+    url: https://static.data.gouv.fr/resources/sites-references-dans-cartofriches/20261007-122232/friches-standard.csv
+  nom: Sites référencés dans Cartofriches
 S085:
   acquis_le: '2026-11-05T20:49:13Z'
   fichiers:
@@ -213,6 +232,24 @@ S096:
     titre: Indicateur d'APL aux médecins généralistes.xlsx
     url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_medecins_generalistes_xlsx
   nom: Accessibilité potentielle localisée (APL) aux médecins généralistes
+S105:
+  acquis_le: '2026-11-11T17:13:45Z'
+  fichiers:
+  - fichier: S105/annuaire_education.csv
+    sha256: 9c71065809a034387ed1349f55e9cd6e7962a4a4b00950c2c6e259b7fd273f69
+    taille: 1601159
+    titre: ''
+    url: https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/csv?select=identifiant_de_l_etablissement,code_commune,type_etablissement&delimiter=%3B
+  nom: Annuaire de l'éducation (établissements ouverts et leur commune)
+S106:
+  acquis_le: '2026-11-11T17:10:28Z'
+  fichiers:
+  - fichier: S106/effectifs_ecoles.csv
+    sha256: 33cc007beb0a0b9199ec507400c9ca24aa43de6bd4663c5726c333a3d5d8a5ae
+    taille: 11812650
+    titre: ''
+    url: https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-ecoles-effectifs-nb_classes/exports/csv?select=rentree_scolaire,code_commune_insee,numero_ecole,secteur,nombre_total_eleves&where=rentree_scolaire%3E%3Ddate%272019-01-01%27&delimiter=%3B
+  nom: Effectifs d'élèves par école du premier degré, public et privé sous contrat
 S111:
   acquis_le: '2026-11-11T10:09:16Z'
   fichiers:
@@ -242,6 +279,16 @@ S116:
     titre: ''
     url: http://files.georisques.fr/GASPAR/gaspar.zip
   nom: Arrêtés de catastrophe naturelle (base GASPAR)
+S117:
+  acquis_le: '2026-11-11T17:10:33Z'
+  fichiers:
+  - fichier: S117/gaspar.zip
+    sha256: 52d14f1f09b516501338d6785759a4d81843960172a5d6630480dcac59edf0f2
+    taille: 8128549
+    titre: ''
+    url: http://files.georisques.fr/GASPAR/gaspar.zip
+  nom: Risques majeurs recensés par commune dans les dossiers départementaux (base
+    GASPAR)
 S133:
   acquis_le: '2026-11-11T12:13:48Z'
   fichiers:

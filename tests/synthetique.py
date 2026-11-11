@@ -272,6 +272,67 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         z.writestr("communes_2026T2.cpg", "UTF-8")
         z.writestr("communes_2026T2.shp", b"")  # géométrie : jamais lue
 
+    # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
+    (brutes / "S034").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S034" / "caf_prestations_communes.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["dtreffre", "numcomdo", "indfoy_rsa", "indfoy_ndur"])
+        cinq = lambda x: 5 * round(x / 5)  # noqa: E731
+        for i, (code, pop, _) in enumerate(communes):
+            if i == 1 or code.startswith("75"):
+                continue
+            for mois in ("2023-12", "2024-12"):
+                w.writerow([mois, code, cinq(pop * r.uniform(0.005, 0.04)), cinq(pop * 0.2)])
+        for mois in ("2023-12", "2024-12"):
+            w.writerow([mois, "75101", 400, 2000])
+            w.writerow([mois, "75102", 600, 3000])
+
+    # S105 annuaire et S106 effectifs par école : le fichier des effectifs ne donne que le code postal.
+    (brutes / "S105").mkdir(parents=True, exist_ok=True)
+    (brutes / "S106").mkdir(parents=True, exist_ok=True)
+    with (open(brutes / "S105" / "annuaire_education.csv", "w", newline="", encoding="utf-8-sig") as fa,
+          open(brutes / "S106" / "effectifs_ecoles.csv", "w", newline="", encoding="utf-8-sig") as fe):
+        wa, we = csv.writer(fa, delimiter=";"), csv.writer(fe, delimiter=";")
+        wa.writerow(["identifiant_de_l_etablissement", "code_commune", "type_etablissement"])
+        we.writerow(["rentree_scolaire", "code_commune_insee", "numero_ecole", "secteur", "nombre_total_eleves"])
+        for i, (code, pop, dep) in enumerate(communes):
+            if pop < 300:
+                continue  # pas d'école : zéro élève
+            for k, secteur in enumerate(["PUBLIC", "PUBLIC", "PRIVE SOUS CONTRAT"][: 1 + (pop > 5000) * 2]):
+                uai = f"{i:07d}{'ABC'[k]}"
+                wa.writerow([uai, code, "Ecole"])
+                for rentree in ("2024", "2025"):
+                    we.writerow([rentree, f"{dep[:2]}000", uai, secteur, f"{round(pop * 0.06)}.0"])
+        we.writerow(["2025", "21000", "9999999Z", "PUBLIC", "80.0"])  # école absente de l'annuaire : non comptée
+
+    # S079 Cartofriches : statuts, surfaces manquantes (« NA »), colonne de propriétaire jamais chargée.
+    (brutes / "S079").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S079" / "friches-standard.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["site_id", "site_nom", "site_type", "site_statut", "comm_insee", "proprio_nom",
+                    "unite_fonciere_surface", "site_identif_date"])
+        statuts = ["friche sans projet", "friche avec projet", "friche potentielle", "friche reconvertie"]
+        for i, (code, pop, _) in enumerate(communes):
+            if i % 4 and pop <= 10000:
+                continue
+            for k in range(1 + (pop > 10000) * 3):
+                w.writerow([f"{code}_{k}", "x", "friche industrielle", statuts[k % 4], code, "Nom anonymisé",
+                            "NA" if k == 1 else 5000 * (k + 1), "NA" if k == 2 else "2025-06-30"])
+
+    # S117 GASPAR : risques du dossier départemental, avec leurs formes (112 précise 11).
+    (brutes / "S117").mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(brutes / "S117" / "gaspar.zip", "w") as z:
+        ddrm = ["cod_commune;lib_commune;lib_risque;num_risque"]
+        for i, (code, pop, _) in enumerate(communes):
+            if i % 5 == 0:
+                continue  # aucun risque recensé
+            ddrm += [f"{code};x;Inondation;11", f"{code};x;Par une crue à débordement lent de cours d'eau;112",
+                     f"{code};x;Transport de marchandises dangereuses;24"]
+            if pop > 10000:
+                ddrm.append(f"{code};x;Risque industriel;21")
+        z.writestr("ddrm_risq_gaspar_2026.csv", "\n".join(ddrm) + "\n")
+        z.writestr("catnat_gaspar_2026.csv", "id_gaspar;code_commune\n")  # autre table : jamais lue
+
     # S033 Filosofi : secret sous 100 habitants (médiane) et sous 1 000 habitants (taux de pauvreté).
     lignes = []
     for code, pop, _ in communes:

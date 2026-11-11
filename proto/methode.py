@@ -123,6 +123,35 @@ CHOIX = {
     "N01": [("Locaux raccordables en fibre jusqu'à l'abonné sur locaux à desservir, tels que publiés par l'Arcep ; "
              "Paris, Lyon et Marseille additionnent leurs arrondissements.", "établi")],
     "D06": [("Moyenne des trois dernières années du fichier de l'état civil.", "établi")],
+    "R05": [
+        (
+            "Foyers allocataires du RSA des Caf en décembre, sur les résidences principales du recensement (un ménage "
+            "par résidence principale) : les deux années diffèrent, et les foyers relevant de la MSA ne sont pas "
+            "comptés.",
+            "provisoire",
+        ),
+        ("La Cnaf arrondit les nombres de foyers à 5 : dans une petite commune, l'écart peut être de plusieurs points ; "
+         "une intercommunalité additionne des nombres arrondis.", "établi"),
+    ],
+    "ED1": [
+        (
+            "Dernière rentrée seule, sans l'évolution sur cinq ans prévue par la définition : l'annuaire qui donne la "
+            "commune d'une école ne garde que les écoles ouvertes, et les écoles fermées depuis (38 sur 532 en "
+            "Côte-d'Or depuis 2020) manqueraient à l'année de départ.",
+            "provisoire",
+        ),
+        ("Élèves comptés dans la commune de l'école, pas dans celle où ils habitent ; une commune sans école publique "
+         "ni privée sous contrat a zéro élève.", "établi"),
+    ],
+    "F04": [
+        (
+            "Friches qualifiées seules (sans projet ou avec projet) : les friches potentielles, issues de bases "
+            "nationales et non confirmées sur place, et les friches reconverties sont dans le détail.",
+            "provisoire",
+        ),
+        ("Une commune sans site dans Cartofriches compte zéro friche recensée, ce qui ne prouve pas qu'elle n'en a "
+         "pas.", "établi"),
+    ],
     "D07": [
         (
             "Ménages d'une personne : somme des personnes seules par tranche d'âge, le fichier n'ayant pas de total. "
@@ -250,7 +279,8 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
                       "depuis la première année du fichier.")
     elif t == "agregat":
         col = lambda k: resolu.get(k, [k])[0]  # noqa: E731
-        texte = f"Somme de la colonne « {col(c['valeur'])} » par commune"
+        texte = (f"Nombre de valeurs distinctes de la colonne « {col(c['valeur'])} » par commune" if c.get("compter")
+                 else f"Somme de la colonne « {col(c['valeur'])} » par commune")
         if c.get("denominateur"):
             texte = (f"Somme de « {col(c['valeur'])} » sur somme de « {col(c['denominateur'])} », "
                      f"multipliée par {c.get('facteur', 1)}")
@@ -260,6 +290,12 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
         if c.get("exclure"):
             texte += ", sauf " + ", ".join(f"{col(k)} = {v}" for k, v in c["exclure"].items())
         lignes.append(texte + ".")
+        if c.get("source_denominateur"):
+            lignes.append(f"Rapporté à {_mesure(contrats.get(c['source_denominateur'], {}), c['mesure_denominateur'])}"
+                          f", multiplié par {c.get('facteur', 1)}.")
+        if c.get("rattachement"):
+            lignes.append(f"Commune lue dans la source {c['rattachement']['source']} par la colonne "
+                          f"« {col(c['rattachement']['par'])} ».")
         if c.get("periodes", 1) > 1:
             lignes.append(f"Moyenne des {c['periodes']} dernières années renseignées ; une année manquante rend la "
                           "moyenne indisponible.")
@@ -361,7 +397,7 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
             "id": None,
             "texte": "Identifiants S027 (emplois au lieu de travail) et S029 (actifs) créés faute de catalogue des sources "
             "dans ce dépôt ; S026, S042 et S049 reprennent ceux du registre V1. S025 (série historique du recensement, pour "
-            "D03) est créé de même. À aligner sur le dossier de conception.",
+            "D03) et S105 (annuaire de l'éducation, pour ED1) sont créés de même. À aligner sur le dossier de conception.",
         }
     )
     sortie.append(

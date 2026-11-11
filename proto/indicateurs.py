@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import duckdb
 import yaml
 
-from .acquisition import charger_contrats, contrat
+from .acquisition import charger_contrats, contrat, lire_verrou
 from .chargement import _colonne, colonnes, condition, existe, filtre_ofgl, table_brute
 from .comparaison import references
 from .config import CONFIG
@@ -283,6 +283,15 @@ def calc_agregat(con, d) -> dict[str, Brut]:
 
     code, val = col(cal["code"]), col(cal["valeur"])
     nb = lambda x: f"TRY_CAST(replace({x}, ',', '.') AS DOUBLE)"  # noqa: E731
+    depuis = table
+    if cal.get("rattachement"):  # commune lue dans une table de correspondance (école -> commune de l'annuaire)
+        r = cal["rattachement"]
+        cle_r, code_r = (q(verif(con, r["source"], k)["resolu"][0]) for k in (r["cle"], r["code"]))
+        depuis = (f"{table} JOIN (SELECT {cle_r} AS _cle, any_value({code_r}) AS _code FROM {table_brute(r['source'])} "
+                  f"GROUP BY 1) _r ON {col(r['par'])} = _r._cle")
+        code = "_r._code"
+    somme = f"count(DISTINCT {val})" if cal.get("compter") else f"sum({nb(val)})"
+    vides = "0" if cal.get("compter") else f"count(*) FILTER (WHERE {nb(val)} IS NULL)"
     conds = [condition(verif(con, sid, k)["resolu"][0], v) for k, v in (cal.get("filtres") or {}).items()]
     conds += [f"NOT {condition(verif(con, sid, k)['resolu'][0], v)}" for k, v in (cal.get("exclure") or {}).items()]
     ou = " AND ".join(conds) or "TRUE"
@@ -293,15 +302,20 @@ def calc_agregat(con, d) -> dict[str, Brut]:
             f"SELECT DISTINCT {an} FROM {table} WHERE {ou} AND {nb(val)} IS NOT NULL ORDER BY 1 DESC "
             f"LIMIT {cal.get('periodes', 1)}").fetchall()][::-1]
         ou += f" AND {an} IN ({', '.join(repr(a) for a in annees)})"
-    periode = (f"{annees[0]}-{annees[-1]}" if len(annees) > 1 else annees[0]) if annees else None
+    lib = [str(a)[:4] for a in annees]  # « 2024-12 » (décembre 2024) est l'année 2024
+    periode = (f"{lib[0]}-{lib[-1]}" if len(lib) > 1 else lib[0]) if lib else None
     if cal.get("periode_depuis"):
-        periode = con.execute(f"SELECT max(left({col(cal['periode_depuis'])}, 4)) FROM {table}").fetchone()[0]
+        # Seules les dates complètes (AAAA-MM-JJ) comptent, et pas au-delà du téléchargement inscrit au verrou :
+        # « NA », « 26-06-20 » ou une date future saisie par erreur ne fixent pas la période.
+        dates = col(cal["periode_depuis"])
+        acquis = (lire_verrou().get(sid, {}).get("acquis_le") or "9999")[:10]
+        periode = con.execute(f"SELECT max(left({dates}, 4)) FROM {table} WHERE regexp_matches({dates}, "
+                              f"'^\\d{{4}}-\\d{{2}}-\\d{{2}}') AND left({dates}, 10) <= ?", [acquis]).fetchone()[0]
     den = f"sum({nb(col(cal['denominateur']))})" if cal.get("denominateur") else "NULL"
     eff = f"sum({nb(col(cal['seuil_sur']))})" if cal.get("seuil_sur") else "NULL"
     lignes = con.execute(
-        f"""SELECT {code}, {col(cal['annee']) if cal.get('annee') else 'NULL'}, sum({nb(val)}),
-                   count(*) FILTER (WHERE {nb(val)} IS NULL), {den}, {eff}
-            FROM {table} WHERE {ou} GROUP BY 1, 2"""
+        f"""SELECT {code}, {col(cal['annee']) if cal.get('annee') else 'NULL'}, {somme}, {vides}, {den}, {eff}
+            FROM {depuis} WHERE {ou} GROUP BY 1, 2"""
     ).fetchall()
     secret_possible = "secret" in c
     additif = d["agregation"] in ("somme", "ratio")
@@ -330,10 +344,23 @@ def calc_agregat(con, d) -> dict[str, Brut]:
         if cal.get("denominateur"):
             brut[k] = Brut(valeur=v / dn * facteur if v is not None and dn else None, numerateur=v, denominateur=dn,
                            effectif=dn, periode=periode)
+        elif cal.get("source_denominateur"):  # dénominateur pris dans un autre jeu, après rattachement au COG
+            brut[k] = Brut(numerateur=v, periode=periode)
         else:
             brut[k] = Brut(valeur=None if v is None else v * facteur, numerateur=None if v is None else v * facteur,
                            denominateur=ef, effectif=ef, periode=periode)
     sortie = vers_2026(con, brut, additif=additif)
+    if cal.get("source_denominateur"):
+        dens = serie_melodi(con, cal["source_denominateur"], cal["mesure_denominateur"])
+        for k, b in list(sortie.items()):
+            dd = dens.get(k)
+            if dd is None:
+                del sortie[k]
+                continue
+            b.denominateur = b.effectif = dd.valeur
+            b.secret = b.secret or dd.secret
+            b.valeur = (b.numerateur / dd.valeur * facteur
+                        if not b.secret and b.numerateur is not None and dd.valeur else None)
     sortie["_periode"] = Brut(periode=periode)
     return sortie
 
@@ -609,7 +636,8 @@ def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                NULL,
                CASE WHEN r.couvertes < r.communes
                     THEN '["calculée sur ' || r.couvertes || ' des ' || r.communes
-                         || ' communes : les autres sont sous le seuil de diffusion"]'
+                         || ' communes : le producteur ne publie pas de valeur pour les autres (secret ou '
+                         || 'absence du fichier)"]'
                     ELSE '[]' END,
                (SELECT any_value(source) FROM valeurs w WHERE w.indicateur = r.indicateur)
         FROM references_terr r WHERE r.niveau = 'epci'
@@ -621,6 +649,26 @@ def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                'non_diffuse_maille', NULL, '["valeur d''intercommunalité à reprendre du producteur (V1)"]', d.source
         FROM ref_epci e CROSS JOIN (SELECT DISTINCT indicateur, agregation, source FROM valeurs
                                     WHERE agregation IN ('non_agregeable', 'categorie')) d
+    """)
+    # Période d'une valeur d'EPCI : celle de ses communes quand elles en ont une seule (sinon la phrase n'aurait pas
+    # d'année à citer).
+    con.execute("""
+        UPDATE valeurs e SET periode = p.periode
+        FROM (SELECT r.epci, v.indicateur, any_value(v.periode) AS periode
+              FROM valeurs v JOIN ref_communes r ON r.code = v.code
+              WHERE v.type = 'commune' AND v.periode IS NOT NULL AND v.etat IN ('valeur', 'zero')
+              GROUP BY 1, 2 HAVING count(DISTINCT v.periode) = 1) p
+        WHERE e.type = 'epci' AND e.code = p.epci AND e.indicateur = p.indicateur
+    """)
+    # Une somme sur des années qui diffèrent d'une commune à l'autre (subventions) couvre toutes leurs années.
+    con.execute("""
+        UPDATE valeurs e SET periode = CASE WHEN p.debut = p.fin THEN p.debut ELSE p.debut || '-' || p.fin END
+        FROM (SELECT r.epci, v.indicateur, min(left(v.periode, 4)) AS debut, max(right(v.periode, 4)) AS fin
+              FROM valeurs v JOIN ref_communes r ON r.code = v.code
+              WHERE v.type = 'commune' AND v.agregation = 'somme' AND v.etat IN ('valeur', 'zero')
+                AND regexp_matches(v.periode, '^\\d{4}(-\\d{4})?$')
+              GROUP BY 1, 2) p
+        WHERE e.type = 'epci' AND e.periode IS NULL AND e.code = p.epci AND e.indicateur = p.indicateur
     """)
     # La fiabilité d'une valeur d'EPCI reprend la fiabilité de base de l'indicateur.
     for ind, d in defs.items():
