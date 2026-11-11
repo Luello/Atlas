@@ -36,12 +36,14 @@
 	<section class="bloc" aria-labelledby="titre-points"><h2 id="titre-points" class="sr-only">Points signalés</h2><PointsSignales points={d.points} groupe={t.groupe} /></section>
 {/if}
 
-<section class="bloc" aria-labelledby="titre-chiffres">
-	<h2 id="titre-chiffres">Les chiffres clés</h2>
-	<div class="grille-indic">
-		{#each d.blocs as b (b.id)}<CarteIndicateur bloc={b} />{/each}
-	</div>
-</section>
+{#if d.blocs.length}
+	<section class="bloc" aria-labelledby="titre-chiffres">
+		<h2 id="titre-chiffres">Les chiffres clés</h2>
+		<div class="grille-indic">
+			{#each d.blocs as b (b.id)}<CarteIndicateur bloc={b} />{/each}
+		</div>
+	</section>
+{/if}
 
 {#if d.vues.length}
 	<section class="bloc" aria-labelledby="titre-detail">

@@ -1594,3 +1594,19 @@ html {
 	max-width: 100%;
 	white-space: normal;
 }
+
+/* Tableau à double entrée (délinquance, catastrophes naturelles) */
+.grille-vue th[scope='row'] {
+	font-weight: 500;
+}
+.grille-vue__precision {
+	display: block;
+	color: var(--encre-2);
+	font-size: 0.8em;
+	font-weight: 400;
+}
+.grille-vue__manque {
+	color: var(--encre-2);
+	font-style: italic;
+	white-space: nowrap;
+}

@@ -153,6 +153,8 @@ sources:
     mesures:
       actifs_ailleurs: {filtres: {RP_MEASURE: POP, EMPSTA_ENQ: "1", AGE: Y_GE15, WORK_AREA: "20_30", TRANS: _T}}
       actifs: {filtres: {RP_MEASURE: POP, EMPSTA_ENQ: "1", AGE: Y_GE15, WORK_AREA: _T, TRANS: _T}}
+      # TRANS = 5 : « Voiture, camion ou fourgonnette » (métadonnées de l'INSEE).
+      actifs_voiture: {filtres: {RP_MEASURE: POP, EMPSTA_ENQ: "1", AGE: Y_GE15, WORK_AREA: _T, TRANS: "5"}}
 
   - id: S042
     nom: Établissements et effectifs salariés (Flores), 17 secteurs
@@ -187,6 +189,124 @@ sources:
       # BURE : nouvelles unités légales, c'est-à-dire nouvelles entreprises (UNIT_LOC_BURE compte les établissements).
       creations: {filtres: {SIDE_MEASURE: BURE, ACTIVITY: _T, LEGAL_FORM: _T}}
 
+  - id: S028
+    nom: Naissances domiciliées par commune (état civil)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_ETAT_CIVIL_NAIS_COMMUNES
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    mesures:
+      naissances: {filtres: {EC_MEASURE: LVB}}
+
+  - id: S030
+    nom: Recensement de la population 2023, ménages et couples (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_MENAGES_PRINC
+      charger_seulement: {RP_MEASURE: ONEPERS}
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-11
+    mesures:
+      # Le fichier ne donne les personnes seules que par tranche d'âge : leur somme est le nombre de ménages d'une personne.
+      menages_une_personne:
+        filtres: {RP_MEASURE: ONEPERS, NOC: P1, OCS: DW_MAIN, COUPLE: _T, CIVIL_STATUS: _T, AGE: [Y15T24, Y25T39, Y40T54, Y55T64, Y65T79, Y_GE80]}
+
+  - id: S032
+    nom: Recensement de la population 2023, familles (exploitation complémentaire)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_FAMILLE_COMP
+    geographie: COG au 1er janvier 2026
+    exploitation: complementaire
+    verifie_le: 2026-11-11
+    mesures:
+      familles_monoparentales: {filtres: {RP_MEASURE: NBFAM, TFN: "1", NCH: _T}}
+      familles: {filtres: {RP_MEASURE: NBFAM, TFN: _T, NCH: _T}}
+
+  - id: S111
+    nom: Recensement de la population 2023, diplômes et formation (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_DIPLOMES_PRINC
+      charger_seulement: {SEX: _T}
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    verifie_le: 2026-11-11
+    mesures:
+      sans_diplome: {filtres: {RP_MEASURE: POP, AGE: Y_GE15, SEX: _T, EDUC: 001T100_RP}}
+      population_15_plus: {filtres: {RP_MEASURE: POP, AGE: Y_GE15, SEX: _T, EDUC: _T}}
+
+  - id: S116
+    nom: Arrêtés de catastrophe naturelle (base GASPAR)
+    producteur: Ministère de la Transition écologique (Géorisques)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: http://files.georisques.fr/GASPAR/gaspar.zip
+      format: zip
+    geographie: codes en vigueur à la date de l'arrêté, rattachés au COG 2026 par la table de passage
+    verifie_le: 2026-11-11
+    lecture:
+      # L'archive contient huit tables ; seule celle des arrêtés de catastrophe naturelle est lue.
+      membre: "^catnat_gaspar_.*\\.csv$"
+    colonnes:
+      code_commune: {nom: code_commune}
+      arrete: {nom: id_gaspar}
+      peril: {nom: lib_risque_jo}
+      date: {nom: date_signature_arrete}
+      debut: {nom: date_debut}
+
+  - id: S075
+    nom: Communes et inventaire SRU
+    producteur: Ministère de la Transition écologique
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6564969d3579e21795ebd378
+      ressource: {titre: "^donnees-sru-data-gouv-2026\\.csv$", format: csv}
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    lecture:
+      encodage: cp1252  # le fichier n'est pas en UTF-8
+      options: {delim: ";", quote: '"', strict_mode: false}  # lignes irrégulières : lecture tolérante
+    colonnes:
+      code_commune: {nom: Code_INSEE_commune}
+      taux: {nom: Taux_SRU_au_01_01_2025}
+      cible: {nom: Taux_cible_commune}
+      deficitaire: {nom: commune_deficitaire_au_01-01-2025}
+      carencee: {nom: Commune_carencee_2023_2025}
+      exemptee: {nom: Commune_exemptee_2026_2028}
+
+  - id: S112
+    nom: Base statistique communale de la délinquance enregistrée par la police et la gendarmerie
+    producteur: Ministère de l'Intérieur (SSMSI)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 621df2954fa5a3b5a023e23c
+      ressource: {titre: "^COM - Base statistique communale", format: csv.gz}
+    geographie: COG au 1er janvier 2026
+    secret: Valeurs sous le seuil de diffusion du ministère marquées « ndiff », reprises telles quelles
+    verifie_le: 2026-11-11
+    colonnes:
+      code_commune: {nom: CODGEO_2026}
+      annee: {nom: annee}
+      indicateur: {nom: indicateur}
+      unite: {nom: unite_de_compte}
+      nombre: {nom: nombre}
+      taux: {nom: taux_pour_mille}
+      diffuse: {nom: est_diffuse}
+
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)
     producteur: INSEE
@@ -207,6 +327,9 @@ sources:
         filtres: {<<: *logements, OCS: DW_SEC_DW_OCC}
       logements_vacants:
         filtres: {<<: *logements, OCS: DW_VAC}
+      # Un ménage occupe une résidence principale : ménages sans voiture = résidences principales sans voiture.
+      menages_sans_voiture:
+        filtres: {<<: *logements, OCS: DW_MAIN, CARS: C0}
 
   - id: S033
     nom: Revenus localisés sociaux et fiscaux (Filosofi), niveau communal

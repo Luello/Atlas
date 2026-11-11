@@ -223,3 +223,21 @@ def test_indicateur_sans_aucune_valeur_n_est_pas_hors_du_champ(monkeypatch):
     monkeypatch.setitem(indicateurs.CALCULS, "evolution", lambda *_: {})
     assert indicateurs.lire_donnees(None, {"calcul": {"type": "evolution"}})[0] == {}
     assert indicateurs.lire_donnees(None, {"calcul": {"type": "evolution"}})[1]
+
+
+def test_lot_menages_risques_et_sru(chaine):
+    """Comptage d'arrêtés distincts, taux SRU repris tel quel, moyenne de naissances sur trois ans."""
+    valeurs = {(r[0], r[1]): r[2:] for r in chaine.execute(
+        "SELECT indicateur, code, valeur, etat FROM valeurs WHERE type = 'commune'").fetchall()}
+    # Un arrêté portant deux périls ne compte qu'une fois ; une commune sans arrêté vaut zéro, pas un secret.
+    en1 = [v for (i, _), v in valeurs.items() if i == "EN1"]
+    assert all(v[0] in (0, 1, 2, 3) for v in en1) and any(v[1] == "zero" for v in en1)
+    # SRU : une commune absente du fichier est hors du champ ; « Pas d'inventaire » n'est pas un taux.
+    l04 = [v for (i, _), v in valeurs.items() if i == "L04"]
+    assert any(v[1] == "valeur" for v in l04) and any(v[1] == "hors_couverture" for v in l04)
+    assert all(v[0] is None or 0 <= v[0] <= 100 for v in l04)
+    d06 = [v[0] for (i, _), v in valeurs.items() if i == "D06" and v[0] is not None]
+    assert d06 and all(x >= 0 for x in d06)
+    raison = chaine.execute("SELECT raisons FROM valeurs WHERE indicateur = 'L04' AND etat = 'hors_couverture' "
+                            "LIMIT 1").fetchone()[0]
+    assert "SRU" in str(raison)

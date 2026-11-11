@@ -146,7 +146,7 @@ def bloc_indicateur(d: dict, v: dict | None, comp: dict | None, refs: list[dict]
 
 
 # Indicateurs V1 sans calcul propre dans le prototype, mais lisibles dans une vue détaillée de la page thème.
-VISIBLES_DANS = {"L01": "logement", "M02": "logement", "M01": "emploi-et-economie"}
+VISIBLES_DANS = {"L01": "logement"}
 # Écarts connus entre le calcul du prototype et la définition cible : ils sont dits, pas corrigés (décision de T).
 ECARTS_DEFINITION = {
     "FI1": "La définition cible rapporte les dépenses à la population DGF ; ce prototype utilise la population municipale.",
@@ -183,7 +183,7 @@ def synthese_themes(blocs: list[dict], points: dict | None, vues: dict[str, list
         liste = sorted((b for b in blocs if b["theme"] == theme), key=lambda b: not b["portrait"])
         lecture = next((v["lecture"] for v in vues.get(s, []) if v.get("lecture")), None)
         sortie.append({
-            "theme": theme, "slug": s, "question": question, "disponible": bool(liste),
+            "theme": theme, "slug": s, "question": question, "disponible": bool(liste) or bool(vues.get(s)),
             "a_venir": sum(1 for d in v1.values() if d["theme"] == theme) if not liste else 0,
             "cartes": [{k: b[k] for k in ("id", "libelle", "unite", "etat", "valeur_texte")} for b in liste[:2]],
             "attention": sum(1 for b in liste if b["id"] in attention),
@@ -594,7 +594,8 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     # Le département a ses pages de thème : c'est la porte d'entrée « par thème ».
     ecrire(sortie / "themes" / "departement.json", vues[portee_vues.departement.cle])
     themes_meta = [{"theme": t, "slug": approfondissement.slug_theme(t), "question": q,
-                    "disponible": any(d["theme"] == t for d in defs.values()),
+                    "disponible": any(d["theme"] == t for d in defs.values())
+                    or bool(vues[portee_vues.departement.cle].get(approfondissement.slug_theme(t))),
                     "indicateurs": sum(1 for e in catalogue if e["theme"] == t),
                     "calcules": sum(1 for e in catalogue if e["theme"] == t and e["calcule"])}
                    for t, q in approfondissement.THEMES]

@@ -78,3 +78,16 @@ def test_nombres_publies_stables_aux_derniers_chiffres_pres():
 
     a, b = stabiliser({"v": [9.731202130025535]}), stabiliser({"v": [9.731202130025531]})
     assert a == b and stabiliser(-0.0) == 0.0 and stabiliser(3) == 3
+
+
+def test_menages_sans_voiture_expliques_par_le_centre_urbain():
+    defs = {"M02": {"libelle": "Sans voiture", "unite": "%", "decimales": 1, "agregation": "ratio", "comparable": True,
+                    "calcul": {"type": "ratio"}}}
+    lignes = [(f"21{i:03d}", "M02", 5.0 + (i % 5) * 0.1, 50.0, 1000.0, "valeur") for i in range(40)]
+    lignes += [("21900", "M02", 30.0, 3000.0, 10000.0, "valeur")]
+    con = entrepot(lignes)
+    con.execute("CREATE TABLE ref_grille (code VARCHAR, niveau7 VARCHAR)")
+    con.execute("INSERT INTO ref_grille VALUES ('21900', '1')")
+    anomalies.detecter(con, defs)
+    texte = con.execute("SELECT texte FROM anomalies WHERE code = '21900'").fetchone()[0]
+    assert "centre urbain" in texte

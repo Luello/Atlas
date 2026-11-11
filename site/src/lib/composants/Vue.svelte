@@ -4,6 +4,7 @@
 	import Intervalles from './graphiques/Intervalles.svelte';
 	import Liste from './graphiques/Liste.svelte';
 	import Methode from './Methode.svelte';
+	import Grille from './graphiques/Grille.svelte';
 	import Projets from './graphiques/Projets.svelte';
 	import Repartition from './graphiques/Repartition.svelte';
 
@@ -47,6 +48,7 @@
 					</li>
 				{/each}
 			</ul>
+		{:else if vue.type === 'grille'}<Grille {vue} />
 		{:else if vue.type === 'faits'}
 			<dl class="faits">
 				{#each vue.lignes as l (l.libelle)}<div><dt>{l.libelle}</dt><dd>{l.valeur_texte}</dd></div>{/each}

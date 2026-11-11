@@ -27,6 +27,7 @@ from .config import CONFIG
 from .entrepot import q
 from .fichiers import lire_texte
 from .formats import formater
+from .indicateurs import nombre
 from .regles import MOTS_FIABILITE, fiabilite_recensement
 
 # Thèmes du registre V1 dans son ordre, chacun avec la question à laquelle sa page répond.
@@ -1278,6 +1279,30 @@ METHODES_VUES |= {
 }
 for _cle in ("statut", "pieces", "anciennete", "chauffage", "emmenagement", "voitures"):
     METHODES_VUES[_cle] = ["Résidences principales ; " + DECOUPE, RP]
+METHODES_VUES |= {
+    "naissances": ["Naissances vivantes de mères domiciliées dans le territoire, par année (état civil)."],
+    "personnes_seules": [
+        "Personnes vivant seules dans une résidence principale, par tranche d'âge ; le fichier n'a pas de total.",
+        RP,
+    ],
+    "familles": [
+        "Familles par type, quel que soit le nombre d'enfants. Exploitation complémentaire du recensement : "
+        "rien n'est publié sous 2 000 habitants.",
+        RP,
+    ],
+    "diplomes": ["Personnes de 15 ans ou plus selon le diplôme le plus élevé ; niveaux qui ne se recouvrent pas.", RP],
+    "catnat": [
+        "Arrêtés interministériels de catastrophe naturelle (base GASPAR), comptés une fois par commune et par péril.",
+        "Une intercommunalité additionne les reconnaissances de ses communes.",
+    ],
+    "sru": ["Inventaire SRU du ministère, repris tel quel. Une commune non soumise à la loi n'a pas d'inventaire."],
+    "delinquance": [
+        "Base communale du ministère de l'Intérieur, trois dernières années, selon le lieu de commission des faits.",
+        "Les valeurs non diffusées par le ministère restent non diffusées ; une somme qui en contient une n'est pas "
+        "calculée.",
+        "Taux pour 1 000 habitants publié par le ministère, sans recalcul.",
+    ],
+}
 
 
 def vues_emploi(con, p: Portee) -> dict:
@@ -1476,6 +1501,236 @@ def vues_emploi(con, p: Portee) -> dict:
     return sortie
 
 
+# ------------------------------------------------------------------------- ménages, diplômes, risques, logement social,
+# délinquance
+
+
+def grille(ident: str, titre: str, source: str, periode: str | None, entetes: list[str], lignes: list[dict],
+           lecture: str | None, notes: list[str] | None = None) -> dict:
+    """Tableau à double entrée ; chaque cellule porte son texte et son état (une valeur non diffusée reste dite)."""
+    return {"id": ident, "type": "grille", "titre": titre, "source": source, "periode": periode, "lecture": lecture,
+            "notes": notes or [], "entetes": entetes, "lignes": lignes}
+
+
+def cellule(v: float | None, etat: str = "valeur", decimales: int = 0) -> dict:
+    if v is None:
+        return {"texte": {"non_diffuse": "non diffusé", "incalculable": "non calculable"}.get(etat, "—"), "etat": etat}
+    return {"texte": formater(v, decimales), "etat": "valeur"}
+
+
+def date_fr(iso: str | None) -> str:
+    if not iso or len(iso) < 10:
+        return "—"
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
+
+
+def _refs(p: Portee, t: Territoire, d: dict) -> list[tuple[str, dict]]:
+    dep = {k[0]: x[0] for k, x in d.get(p.departement.cle, {}).items()}
+    fr = {k[0]: x[0] for k, x in d.get(("france", "F"), {}).items()} or {
+        k[0]: x[0] for k, x in d.get(("france", "FM"), {}).items()
+    }
+    return [("France", fr)] if t.type == "departement" else [(p.departement.nom, dep), ("France", fr)]
+
+
+def _repartitions(con, p: Portee, sortie: dict, table: str, sid: str, ident: str, titre: str, filtres: dict,
+                  dim: str, cats: list[tuple[str, str]], unite: str) -> None:
+    annee = derniere_periode(con, table)
+    d = melodi(con, table, p, filtres | {dim: [c for c, _ in cats], "TIME_PERIOD": annee}, [dim])
+    for t in p.tous:
+        v = {k[0]: x[0] for k, x in d.get(t.cle, {}).items()}
+        if v:
+            sortie.setdefault(t.cle, []).append(
+                repartition(ident, titre, sid, annee, cats, v, _refs(p, t, d), unite=unite)
+            )
+
+
+def vues_demographie_menages(con, p: Portee) -> dict:
+    sortie: dict = {}
+    if _a_colonnes(con, "brut_S028", "EC_MEASURE"):
+        d = melodi(con, "brut_S028", p, {"EC_MEASURE": "LVB"}, ["TIME_PERIOD"])
+        for t in p.tous:
+            v = d.get(t.cle, {})
+            annees = sorted(k[0] for k in v)
+            if len(annees) < 2:
+                continue
+            pts = [(int(a), v[(a,)][0]) for a in annees]
+            (a0, v0), (a1, v1) = pts[0], pts[-1]
+            lecture = f"{formater(v1)} naissances en {a1}, contre {formater(v0)} en {a0}." if None not in (v0, v1) else ""
+            sortie.setdefault(t.cle, []).append(
+                courbe("naissances", "Naissances domiciliées", "S028", "naissances", [{"nom": t.nom, "points": pts}],
+                       lecture)
+            )
+    if _a_colonnes(con, "brut_S030", "NOC", "AGE"):
+        ages = [("Y15T24", "15 à 24 ans"), ("Y25T39", "25 à 39 ans"), ("Y40T54", "40 à 54 ans"),
+                ("Y55T64", "55 à 64 ans"), ("Y65T79", "65 à 79 ans"), ("Y_GE80", "80 ans ou plus")]
+        _repartitions(con, p, sortie, "brut_S030", "S030", "personnes_seules", "Personnes vivant seules, par âge",
+                      {"RP_MEASURE": "ONEPERS", "NOC": "P1", "OCS": "DW_MAIN", "COUPLE": "_T", "CIVIL_STATUS": "_T"},
+                      "AGE", ages, "personnes")
+    if _a_colonnes(con, "brut_S032", "TFN", "NCH"):
+        types = [("21", "Couple sans enfant"), ("22", "Couple avec enfant"), ("12", "Mère seule avec enfant"),
+                 ("11", "Père seul avec enfant")]
+        _repartitions(con, p, sortie, "brut_S032", "S032", "familles", "Types de familles",
+                      {"RP_MEASURE": "NBFAM", "NCH": "_T"}, "TFN", types, "familles")
+    return sortie
+
+
+def vues_education(con, p: Portee) -> dict:
+    sortie: dict = {}
+    if _a_colonnes(con, "brut_S111", "EDUC"):
+        niveaux = [("001T100_RP", "Aucun diplôme ou certificat d'études"), ("200_RP", "Brevet des collèges"),
+                   ("300_RP", "CAP, BEP"), ("350T351_RP", "Baccalauréat"), ("500_RP", "Bac + 2"),
+                   ("600_RP", "Bac + 3 ou + 4"), ("700_RP", "Bac + 5 ou plus")]
+        _repartitions(con, p, sortie, "brut_S111", "S111", "diplomes", "Diplôme le plus élevé des 15 ans ou plus",
+                      {"RP_MEASURE": "POP", "AGE": "Y_GE15", "SEX": "_T"}, "EDUC", niveaux, "personnes")
+    return sortie
+
+
+def vues_risques(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S116", "id_gaspar", "lib_risque_jo"):
+        return {}
+    debut, fin = con.execute("SELECT min(left(date_signature_arrete, 4)), max(left(date_signature_arrete, 4)) "
+                             "FROM brut_S116").fetchone()
+    par: dict[str, dict[str, tuple[int, str]]] = {}
+    for code, peril, n, dernier in con.execute(
+        """SELECT lpad(code_commune, 5, '0'), lib_risque_jo, count(DISTINCT id_gaspar), max(left(date_debut, 10))
+           FROM brut_S116 GROUP BY 1, 2"""
+    ).fetchall():
+        par.setdefault(code, {})[peril] = (n, dernier)
+    sortie: dict = {}
+    for t in p.tous:
+        commune = t.type == "commune"
+        cumul: dict[str, list] = {}
+        for c in p.communes_de(t):
+            for peril, (n, dernier) in par.get(c, {}).items():
+                x = cumul.setdefault(peril, [0, ""])
+                x[0] += n
+                x[1] = max(x[1], dernier or "")
+        if not cumul:
+            sortie[t.cle] = [{"id": "catnat", "type": "faits", "titre": "Catastrophes naturelles reconnues",
+                              "source": "S116", "periode": f"{debut}-{fin}", "notes": [], "lignes": [],
+                              "lecture": f"Aucun arrêté de catastrophe naturelle n'a reconnu ce territoire de {debut} "
+                                         f"à {fin}."}]
+            continue
+        ordre = sorted(cumul.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        entetes = ["Péril", "Arrêtés" if commune else "Reconnaissances communales", "Début du dernier épisode"]
+        rangs = [{"libelle": peril, "cellules": [cellule(n), {"texte": date_fr(d), "etat": "valeur"}]}
+                 for peril, (n, d) in ordre]
+        total = sum(n for _, (n, _) in ordre)
+        lecture = (f"{formater(total)} {'arrêtés' if commune else 'reconnaissances communales'} de {debut} à {fin} ; "
+                   f"le péril le plus fréquent : {ordre[0][0].lower()}.")
+        notes = [] if commune else ["Un même arrêté compte autant de fois qu'il reconnaît de communes du territoire."]
+        sortie[t.cle] = [grille("catnat", "Catastrophes naturelles reconnues", "S116", f"{debut}-{fin}", entetes,
+                                rangs, lecture, notes)]
+    return sortie
+
+
+SRU_FAITS = [
+    ("Taux_cible_commune", "Taux à atteindre"),
+    ("commune_deficitaire_au_01-01-2025", "Commune déficitaire"),
+    ("Commune_carencee_2023_2025", "Commune carencée"),
+    ("Commune_exemptee_2026_2028", "Commune exemptée"),
+]
+
+
+def fait_sru(brut) -> str:
+    """« 22,14% » devient « 22,14 % », « 1 » et « 0 » deviennent « Oui » et « Non » ; un autre texte reste tel quel."""
+    t = str(brut).strip()
+    if t in ("0", "1"):
+        return "Oui" if t == "1" else "Non"
+    if t.endswith("%") and (x := nombre(t[:-1])) is not None:
+        return f"{formater(x, 2 if round(x) != x else 0)} %"
+    return t
+
+
+def vues_logement_social(con, p: Portee) -> dict:
+    if not existe(con, "brut_S075"):
+        return {}
+    cols = colonnes(con, "brut_S075")
+    taux = next((c for c in cols if c.startswith("Taux_SRU")), None)
+    if not taux or "Code_INSEE_commune" not in cols:
+        return {}
+    m = re.search(r"(20\d{2})", taux)
+    autres = [(c, lib) for c, lib in SRU_FAITS if c in cols]
+    choix = "".join(", " + q(c) for c, _ in autres)
+    d = {
+        str(r[0]).strip().zfill(5): r[1:]
+        for r in con.execute(f"SELECT Code_INSEE_commune, {q(taux)}{choix} FROM brut_S075").fetchall()
+        if r[0]
+    }
+    sortie: dict = {}
+    for t in p.communes:
+        ligne = d.get(t.code)
+        if not ligne:
+            continue
+        faits = [("Taux de logements sociaux", ligne[0])] + [
+            (lib, v) for (_, lib), v in zip(autres, ligne[1:], strict=True)
+        ]
+        sortie[t.cle] = [{"id": "sru", "type": "faits", "titre": "Obligations de la loi SRU", "source": "S075",
+                          "periode": m.group(1) if m else None, "notes": [], "lecture": None,
+                          "lignes": [{"libelle": a, "valeur_texte": fait_sru(b)} for a, b in faits
+                                     if b and str(b).strip()]}]
+    return sortie
+
+
+def vues_securite(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S112", "indicateur", "est_diffuse", "CODGEO_2026"):
+        return {}
+    annees = [r[0] for r in con.execute("SELECT DISTINCT annee FROM brut_S112 ORDER BY 1 DESC LIMIT 3").fetchall()][::-1]
+    if not annees:
+        return {}
+    con.execute("CREATE OR REPLACE TEMP TABLE _communes (code VARCHAR)")
+    con.executemany("INSERT INTO _communes VALUES (?)", [[c.code] for c in p.communes])
+    val: dict = {}
+    unites: dict[str, str] = {}
+    for code, annee, ind, unite, n, tx, diff in con.execute(
+        f"""SELECT lpad(CODGEO_2026, 5, '0'), annee, indicateur, unite_de_compte, nombre, taux_pour_mille, est_diffuse
+            FROM brut_S112 JOIN _communes ON code = lpad(CODGEO_2026, 5, '0')
+            WHERE annee IN ({", ".join(repr(a) for a in annees)})"""
+    ).fetchall():
+        unites[ind] = unite
+        val[code, annee, ind] = (nombre(n), nombre(tx)) if diff == "diff" else (None, None)
+    indicateurs = sorted(unites)
+    sortie: dict = {}
+    for t in p.tous:
+        membres = p.communes_de(t)
+        if not any(k[0] in membres for k in val):
+            continue
+        commune = t.type == "commune"
+        rangs = []
+        for ind in indicateurs:
+            cells = []
+            for a in annees:
+                vals = [val.get((c, a, ind)) for c in membres]
+                if any(x is not None and x[0] is None for x in vals):
+                    cells.append(cellule(None, "non_diffuse" if commune else "incalculable"))
+                elif all(x is None for x in vals):
+                    cells.append(cellule(None, "absent"))
+                else:
+                    cells.append(cellule(sum(x[0] for x in vals if x is not None)))
+            if commune:
+                x = val.get((t.code, annees[-1], ind))
+                cells.append(cellule(x[1], decimales=1) if x and x[1] is not None
+                             else cellule(None, "non_diffuse" if x else "absent"))
+            rangs.append({"libelle": ind, "precision": unites[ind], "cellules": cells})
+        if not commune and all(c["etat"] != "valeur" for r in rangs for c in r["cellules"]):
+            sortie[t.cle] = [vue_absente(
+                "delinquance", "Faits de délinquance enregistrés", "non_diffuse_maille",
+                "Dans chaque catégorie, au moins une commune a une valeur que le ministère ne diffuse pas : additionner "
+                "les autres donnerait un total incomplet. Les valeurs de chaque commune restent sur sa fiche.", "S112")]
+            continue
+        entetes = ["Catégorie", *annees] + ([f"Pour 1 000 habitants en {annees[-1]}"] if commune else [])
+        notes = ["« Non diffusé » : le ministère ne publie pas les petits nombres d'une commune ; la valeur n'est pas "
+                 "nulle pour autant."]
+        if not commune:
+            notes.append("« Non calculable » : au moins une commune a une valeur non diffusée, la somme serait "
+                         "incomplète.")
+        lecture = ("Faits enregistrés par la police et la gendarmerie là où ils ont été commis. Ils ne mesurent pas "
+                   "toute la délinquance, seulement ce qui a été déclaré ou constaté.")
+        sortie[t.cle] = [grille("delinquance", "Faits de délinquance enregistrés", "S112", f"{annees[0]}-{annees[-1]}",
+                                entetes, rangs, lecture, notes)]
+    return sortie
+
+
 CONSTRUCTEURS = {
     "Démographie": vues_demographie,
     "Revenus et social": vues_revenus,
@@ -1486,7 +1741,13 @@ CONSTRUCTEURS = {
     "Santé": vues_sante,
     "Finances locales": vues_finances,
     "Contexte territorial": vues_contexte,
+    "Éducation": vues_education,
+    "Sécurité": vues_securite,
+    "Environnement et risques": vues_risques,
 }
+# Vues ajoutées à un thème déjà construit, et vues déplacées d'un thème à l'autre (par identifiant).
+COMPLEMENTS = {"Démographie": vues_demographie_menages, "Logement": vues_logement_social}
+DEPLACEES = {"voitures": "mobilites", "transport": "mobilites"}
 
 
 def calculer_vues(con: duckdb.DuckDBPyConnection, p: Portee) -> dict[tuple[str, str], dict[str, list[dict]]]:
@@ -1498,7 +1759,11 @@ def calculer_vues(con: duckdb.DuckDBPyConnection, p: Portee) -> dict[tuple[str, 
         else set()
     )
     for theme, construire in CONSTRUCTEURS.items():
-        for cle, vues in construire(con, p).items():
+        resultat = construire(con, p)
+        if theme in COMPLEMENTS:
+            for cle, vues in COMPLEMENTS[theme](con, p).items():
+                resultat.setdefault(cle, []).extend(vues)
+        for cle, vues in resultat.items():
             if cle in sortie:
                 for v in vues:
                     v["methode"] = METHODES_VUES.get(v["id"], [])
@@ -1506,4 +1771,10 @@ def calculer_vues(con: duckdb.DuckDBPyConnection, p: Portee) -> dict[tuple[str, 
                         points = [(x, y) for x, y, _ in v["series"][0]["points"]]
                         v["alertes"] = ruptures(points, cle[0] == "commune" and cle[1] in fusionnees)
                 sortie[cle][slug_theme(theme)] = vues
+    for themes in sortie.values():
+        for slug in list(themes):
+            garder = []
+            for v in themes[slug]:
+                (themes.setdefault(DEPLACEES[v["id"]], []) if v["id"] in DEPLACEES else garder).append(v)
+            themes[slug] = garder
     return sortie

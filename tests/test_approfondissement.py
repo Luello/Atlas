@@ -99,9 +99,9 @@ def test_calcul_ecrit_d_apres_le_registre():
 
 def test_publication_des_themes_et_du_catalogue(chaine):
     meta = lire("meta.json")
-    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 9
+    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 13
     catalogue = lire("catalogue.json")
-    assert len(catalogue) == 57 and sum(e["calcule"] for e in catalogue) == 21
+    assert len(catalogue) == 57 and sum(e["calcule"] for e in catalogue) == 29
     vues = lire("themes/communes/21425-montbard.json")
     assert "logement" in vues
     assert "demographie" in lire("themes/departement.json")
@@ -185,3 +185,35 @@ def test_emploi_rapport_entre_deux_jeux_a_la_meme_annee(chaine):
         "SELECT valeur FROM valeurs WHERE type = 'commune' AND code = '21425' AND indicateur = 'E04'"
     ).fetchone()[0]
     assert e04 == float(chaine.execute("SELECT sum(OBS_VALUE::DOUBLE) FROM brut_S042 WHERE GEO = '21425'").fetchone()[0])
+
+
+def test_vues_du_lot_menages_risques_securite(chaine):
+    vues = lire("themes/communes/21425-montbard.json")
+    # Les vues sur la voiture vont au thème Mobilités, plus à Logement ni à Emploi.
+    assert {"voitures", "transport"} <= {v["id"] for v in vues["mobilites"]}
+    assert not {"voitures", "transport"} & {v["id"] for t in ("logement", "emploi-et-economie") for v in vues[t]}
+    assert {"naissances", "personnes_seules", "familles"} <= {v["id"] for v in vues["demographie"]}
+    assert vues["education"][0]["id"] == "diplomes"
+    # Sécurité : un tableau sans chiffre clé ; « ndiff » est dit, jamais remplacé par zéro.
+    grille = vues["securite"][0]
+    assert grille["type"] == "grille" and all(v["methode"] for v in vues["securite"])
+    etats = {c["etat"] for ligne in grille["lignes"] for c in ligne["cellules"]}
+    assert etats <= {"valeur", "non_diffuse", "absent"}
+    # Département : une somme qui contient une valeur non diffusée n'est pas calculée.
+    dep = lire("themes/departement.json")["securite"][0]
+    if dep["type"] == "grille":
+        cellules = [c for ligne in dep["lignes"] for c in ligne["cellules"]]
+        assert all(c["etat"] in ("valeur", "incalculable", "absent") for c in cellules)
+        assert any(c["etat"] == "incalculable" for c in cellules)
+    else:
+        assert dep["etat"] == "non_diffuse_maille"
+    dep = lire("themes/departement.json")
+    assert dep["environnement-et-risques"][0]["id"] == "catnat"
+    assert "securite" in {t["slug"] for t in lire("meta.json")["themes"] if t["disponible"]}
+
+
+def test_faits_sru_lisibles():
+    from proto.approfondissement import fait_sru
+    assert fait_sru("22,14%") == "22,14 %" and fait_sru("25%") == "25 %"
+    assert fait_sru("1") == "Oui" and fait_sru("0") == "Non"
+    assert fait_sru(">25%") == ">25%" and fait_sru("Entrée au dispositif") == "Entrée au dispositif"

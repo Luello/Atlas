@@ -20,7 +20,7 @@ from .config import CONFIG
 from .formats import formater
 
 # Indicateurs dont le numérateur est une partie du dénominateur : une part hors de 0 à 100 % est impossible.
-PARTS = {"D04", "L01S", "L01V", "L02", "R02"}
+PARTS = {"D04", "D07", "D08", "ED2", "L01S", "L01V", "L02", "L04", "M01", "M02", "R02"}
 # Rapports dont le dénominateur doit être positif pour avoir un sens.
 # Seulement des montants : pour un effectif (D05), zéro est bien « moins de 20 cas » et la raison affichée est juste.
 DENOMINATEUR_POSITIF = {"FI2": "les recettes de fonctionnement", "FI3": "l'épargne brute"}
@@ -108,6 +108,12 @@ def detecter(con: duckdb.DuckDBPyConnection, definitions: dict[str, dict], cfg=C
             [dep],
         ).fetchall()
     }
+    # Niveau de la grille de densité (1 et 2 : centres urbains) ; vide si la grille n'est pas chargée.
+    urbaines = (
+        {r[0] for r in con.execute("SELECT code FROM ref_grille WHERE niveau7 IN ('1', '2')").fetchall()}
+        if con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'ref_grille'").fetchone()[0]
+        else set()
+    )
     sortie: list = []
     par_ind: dict[str, list] = {}
     for code, ind, v, num, den, eff, etat in lignes:
@@ -191,6 +197,11 @@ def detecter(con: duckdb.DuckDBPyConnection, definitions: dict[str, dict], cfg=C
                 texte += (
                     f" Explication probable : épargne brute faible ({formater(den)} €) au regard de la dette "
                     f"({formater(num)} €)."
+                )
+            elif code in urbaines and ((ind == "M02" and v > med) or (ind == "M01" and v < med)):
+                texte += (
+                    " Explication probable : centre urbain, où les transports en commun et les services proches "
+                    "rendent la voiture moins nécessaire."
                 )
             elif petit:
                 texte += " Explication probable : la valeur repose sur très peu de cas."

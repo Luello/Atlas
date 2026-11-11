@@ -80,6 +80,53 @@ indicateurs:
     absence: hors_couverture
     phrase: "On compte {valeur} personnes de 65 ans ou plus pour 100 jeunes de moins de 20 ans."
 
+  - id: D06
+    theme: Démographie
+    libelle: Naissances domiciliées (moyenne sur 3 ans)
+    unite: naissances par an
+    calcul: {type: moyenne_periodes, source: S028, mesure: naissances, periodes: 3}
+    source: S028
+    agregation: somme
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} naissances par an en moyenne de {debut} à {fin}."
+
+  - id: D07
+    theme: Démographie
+    libelle: Part des ménages d'une personne
+    unite: "%"
+    calcul: {type: ratio, source: S030, numerateur: menages_une_personne, source_denominateur: S065, denominateur: residences_principales, facteur: 100, effectif: denominateur}
+    source: S030
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des ménages sont composés d'une seule personne."
+
+  - id: D08
+    theme: Démographie
+    libelle: Part des familles monoparentales
+    unite: "%"
+    calcul: {type: ratio, source: S032, numerateur: familles_monoparentales, denominateur: familles, facteur: 100, effectif: denominateur}
+    source: S032
+    exploitation: complementaire
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des familles sont monoparentales."
+
   - id: R01
     theme: Revenus et social
     libelle: Niveau de vie médian
@@ -219,6 +266,22 @@ indicateurs:
     absence: secret
     phrase: "{valeur} % des logements privés sont vacants depuis plus de deux ans."
 
+  - id: L04
+    theme: Logement
+    libelle: Taux de logements sociaux au sens de la loi SRU
+    unite: "%"
+    calcul: {type: colonne_taux, source: S075, code: code_commune, valeur: taux}
+    source: S075
+    agregation: non_agregeable
+    comparable: true
+    sens: hausse_favorable
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    absence_raison: "Commune non soumise à la loi SRU : aucun inventaire n'est établi."
+    phrase: "{valeur} % des résidences principales sont des logements sociaux au sens de la loi SRU."
+
   - id: F01
     theme: Foncier
     libelle: Espaces naturels, agricoles et forestiers consommés
@@ -263,6 +326,69 @@ indicateurs:
     portrait: true
     absence: hors_couverture
     phrase: "Chaque habitant a accès à {valeur} consultations de médecin généraliste par an."
+
+  - id: ED2
+    theme: Éducation
+    libelle: Part des personnes sans diplôme
+    unite: "%"
+    calcul: {type: ratio, source: S111, numerateur: sans_diplome, denominateur: population_15_plus, facteur: 100, effectif: denominateur}
+    source: S111
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des personnes de 15 ans ou plus n'ont aucun diplôme."
+
+  - id: EN1
+    theme: Environnement et risques
+    libelle: Arrêtés de catastrophe naturelle
+    unite: arrêtés
+    calcul: {type: comptage, source: S116, code: code_commune, cle: arrete, date: date}
+    source: S116
+    agregation: somme
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: A
+    decimales: 0
+    portrait: false
+    absence: zero
+    phrase: "{valeur} arrêtés de catastrophe naturelle ont reconnu la commune sinistrée de {debut} à {fin}."
+
+  - id: M01
+    theme: Mobilités
+    libelle: Part des actifs allant travailler en voiture
+    unite: "%"
+    calcul: {type: ratio, source: S026, numerateur: actifs_voiture, denominateur: actifs, facteur: 100, effectif: denominateur}
+    source: S026
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: hausse_defavorable
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des actifs occupés vont travailler principalement en voiture."
+
+  - id: M02
+    theme: Mobilités
+    libelle: Part des ménages sans voiture
+    unite: "%"
+    calcul: {type: ratio, source: S065, numerateur: menages_sans_voiture, denominateur: residences_principales, facteur: 100, effectif: denominateur}
+    source: S065
+    exploitation: principale
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: B
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    phrase: "{valeur} % des ménages n'ont pas de voiture."
 
   - id: FI1
     theme: Finances locales

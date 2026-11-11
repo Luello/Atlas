@@ -90,6 +90,38 @@ CHOIX = {
             "provisoire",
         ),
     ],
+    "D06": [("Moyenne des trois dernières années du fichier de l'état civil.", "établi")],
+    "D07": [
+        (
+            "Ménages d'une personne : somme des personnes seules par tranche d'âge, le fichier n'ayant pas de total. "
+            "Ensemble des ménages : résidences principales du jeu Logement, même année.",
+            "établi",
+        )
+    ],
+    "D08": [("Exploitation complémentaire du recensement : rien n'est publié sous 2 000 habitants.", "établi")],
+    "ED2": [
+        (
+            "Population de 15 ans ou plus du jeu Diplômes ; la définition cible dit « non scolarisés » et les métadonnées "
+            "du jeu ne le précisent pas : à confirmer.",
+            "provisoire",
+        )
+    ],
+    "EN1": [
+        (
+            "Arrêtés distincts depuis le premier du fichier. Une intercommunalité additionne les reconnaissances de ses "
+            "communes : un même arrêté y compte une fois par commune reconnue.",
+            "établi",
+        )
+    ],
+    "L04": [
+        ("Taux de l'inventaire publié par le ministère, repris tel quel ; pas de valeur intercommunale.", "établi"),
+        (
+            "Quand le ministère publie un texte au lieu d'un taux (« >25% », « Entrée au dispositif »), le texte est "
+            "cité et aucune valeur n'est publiée.",
+            "provisoire",
+        ),
+    ],
+    "M01": [("Moyen principal « voiture, camion ou fourgonnette » du recensement.", "établi")],
     "E03": [("Emplois et actifs occupés de 15 ans ou plus, dans les deux jeux du recensement, à la même année.", "établi")],
     "E04": [
         (
@@ -178,6 +210,15 @@ def calcul(d: dict, contrats: dict[str, dict], resolu: dict) -> list[str]:
             f"Colonne « {lec.get('valeur_derniere', '?')} » de la feuille « {lec.get('feuille', '?')} », "
             "reprise telle quelle."
         )
+    elif t == "moyenne_periodes":
+        lignes.append(f"Moyenne des {c['periodes']} dernières années du fichier : " + _mesure(src, c["mesure"]) + ".")
+        lignes.append("Une année manquante rend la moyenne indisponible : rien n'est estimé.")
+    elif t == "comptage":
+        lignes.append(f"Nombre de valeurs distinctes de la colonne {resolu.get(c['cle'], [c['cle']])[0]} par commune, "
+                      "depuis la première année du fichier.")
+    elif t == "colonne_taux":
+        lignes.append(f"Colonne « {resolu.get(c['valeur'], [c['valeur']])[0]} » du fichier, reprise telle quelle ; "
+                      "un texte (« Pas d'inventaire ») n'est pas un taux.")
     elif t == "effectif":
         lignes.append("Effectif publié par le producteur, dernière année du fichier : " + _mesure(src, c["mesure"]) + ".")
     elif t == "somme_subventions":

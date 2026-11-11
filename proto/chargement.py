@@ -43,14 +43,17 @@ def colonnes(con: duckdb.DuckDBPyConnection, table: str) -> list[str]:
     return [r[0] for r in con.execute(f"DESCRIBE {table}").fetchall()]
 
 
-def charger_csv(con: duckdb.DuckDBPyConnection, table: str, chemins: list[Path], seulement: dict | None = None) -> int:
-    """`seulement` : modalités à garder, déclarées au contrat, pour ne pas charger des croisements jamais lus."""
+def charger_csv(con: duckdb.DuckDBPyConnection, table: str, chemins: list[Path], seulement: dict | None = None,
+                options: dict | None = None) -> int:
+    """`seulement` : modalités à garder, déclarées au contrat, pour ne pas charger des croisements jamais lus.
+    `options` : options de lecture déclarées au contrat (séparateur, lecture tolérante d'un fichier irrégulier)."""
     liste = ", ".join(chemin_sql(p) for p in chemins)
     ou = " AND ".join(condition(k, v) for k, v in (seulement or {}).items()) or "TRUE"
+    extra = "".join(f", {k} = {repr(v) if isinstance(v, str) else str(v).lower()}" for k, v in (options or {}).items())
     con.execute(f"DROP TABLE IF EXISTS {table}")
     con.execute(
         f"CREATE TABLE {table} AS SELECT * FROM read_csv([{liste}], all_varchar = true, "
-        f"union_by_name = true, filename = 'fichier', sample_size = -1, ignore_errors = false) WHERE {ou}"
+        f"union_by_name = true, filename = 'fichier', sample_size = -1, ignore_errors = false{extra}) WHERE {ou}"
     )
     return con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
 
@@ -152,12 +155,23 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
                 rapport[sid] = info
                 ecrire_texte(dossier / "resolution.json", json.dumps(info, ensure_ascii=False))
             else:
-                fichiers = sorted(p for p in dossier.glob("*.csv") if not p.name.startswith("resolution"))
-                encodage = (c.get("lecture") or {}).get("encodage")
-                if encodage:
-                    fichiers = [transcoder(p, encodage) for p in fichiers]
+                lecture = c.get("lecture") or {}
+                if lecture.get("membre"):  # archive à plusieurs tables : seule celle du contrat est extraite
+                    motif = re.compile(lecture["membre"])
+                    fichiers = []
+                    for archive in sorted(dossier.glob("*.zip")):
+                        with zipfile.ZipFile(archive) as z:
+                            for nom in z.namelist():
+                                if motif.search(Path(nom).name):
+                                    z.extract(nom, dossier / "extrait")
+                                    fichiers.append(dossier / "extrait" / nom)
+                else:
+                    fichiers = sorted(p for p in [*dossier.glob("*.csv"), *dossier.glob("*.csv.gz")]
+                                      if not p.name.startswith("resolution"))
+                if lecture.get("encodage"):
+                    fichiers = [transcoder(p, lecture["encodage"]) for p in fichiers]
                 if fichiers:
-                    rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers)}
+                    rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers, None, lecture.get("options"))}
         except Exception as e:  # le rapport dit quelle source a échoué, la chaîne continue sans elle
             rapport[sid] = {"erreur": str(e)}
     return rapport

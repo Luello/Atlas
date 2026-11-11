@@ -80,6 +80,8 @@
 								{#if c.valeur_texte}<small>{c.unite}</small>{/if}
 								<small class="tuile__libelle">{c.libelle}</small>
 							</span>
+						{:else}
+							<span><small class="tuile__libelle">Détail des données, sans chiffre clé</small></span>
 						{/each}
 					</span>
 					{#if x.attention || x.forts}

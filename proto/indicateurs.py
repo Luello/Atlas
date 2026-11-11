@@ -203,6 +203,60 @@ def calc_effectif(con, d) -> dict[str, Brut]:
     return vers_2026(con, donnees, additif=True)
 
 
+def calc_moyenne_periodes(con, d) -> dict[str, Brut]:
+    """Moyenne des dernières années du fichier ; une année manquante rend la moyenne indisponible."""
+    cal = d["calcul"]
+    c = contrat(cal["source"])
+    table = table_brute(cal["source"])
+    cols = colonnes(con, table)
+    filtres = c["mesures"][cal["mesure"]]["filtres"]
+    conds = " AND ".join(condition(_colonne(cols, k), v) for k, v in filtres.items())
+    tp = q(_colonne(cols, "TIME_PERIOD"))
+    annees = [r[0] for r in con.execute(f"SELECT DISTINCT {tp} FROM {table} WHERE {conds} ORDER BY 1 DESC "
+                                        f"LIMIT {cal['periodes']}").fetchall()][::-1]
+    series = [serie_melodi(con, cal["source"], cal["mesure"], a) for a in annees]
+    sortie = {}
+    for code in set().union(*series) if series else set():
+        vals = [s.get(code).valeur if s.get(code) else None for s in series]
+        v = None if any(x is None for x in vals) else sum(vals) / len(vals)
+        sortie[code] = Brut(valeur=v, numerateur=v, periode=f"{annees[0]}-{annees[-1]}")
+    return vers_2026(con, sortie, additif=True)
+
+
+def calc_comptage(con, d) -> dict[str, Brut]:
+    """Nombre d'éléments distincts (des arrêtés) par commune, dans un fichier tabulaire."""
+    cal = d["calcul"]
+    sid = cal["source"]
+    code = verif(con, sid, cal["code"])["resolu"][0]
+    cle = verif(con, sid, cal["cle"])["resolu"][0]
+    date = verif(con, sid, cal["date"])["resolu"][0]
+    table = table_brute(sid)
+    debut, fin = con.execute(f"SELECT min(left({q(date)}, 4)), max(left({q(date)}, 4)) FROM {table}").fetchone()
+    lignes = con.execute(f"SELECT lpad({q(code)}, 5, '0'), count(DISTINCT {q(cle)}) FROM {table} GROUP BY 1").fetchall()
+    brut = {c: Brut(valeur=float(n), numerateur=float(n), periode=f"{debut}-{fin}") for c, n in lignes if c}
+    sortie = vers_2026(con, brut, additif=True)
+    sortie["_periode"] = Brut(periode=f"{debut}-{fin}")
+    return sortie
+
+
+def calc_colonne_taux(con, d) -> dict[str, Brut]:
+    """Taux publié par le producteur dans une colonne (« 30,15% »), repris tel quel ; un texte n'est pas un taux."""
+    cal = d["calcul"]
+    sid = cal["source"]
+    code = verif(con, sid, cal["code"])["resolu"][0]
+    col = verif(con, sid, cal["valeur"])["resolu"][0]
+    m = re.search(r"(20\d{2})", col)
+    brut = {}
+    for c, v in con.execute(f"SELECT {q(code)}, {q(col)} FROM {table_brute(sid)}").fetchall():
+        texte = str(v).strip() if v else ""
+        x = nombre(texte.replace("%", ""))
+        # Un texte à la place du taux (« >25% », « Entrée au dispositif ») est gardé tel quel, sans valeur.
+        if texte and c and re.fullmatch(r"\d[\dAB]\d{3}", str(c).strip().zfill(5)):
+            brut[str(c).strip().zfill(5)] = Brut(valeur=x, texte=None if x is not None else texte,
+                                                 periode=m.group(1) if m else None)
+    return vers_2026(con, brut, additif=False)
+
+
 def calc_valeur(con, d) -> dict[str, Brut]:
     cal = d["calcul"]
     return vers_2026(con, serie_melodi(con, cal["source"], cal["mesure"]), additif=False)
@@ -332,6 +386,9 @@ CALCULS = {
     "ratio": calc_ratio,
     "valeur": calc_valeur,
     "effectif": calc_effectif,
+    "moyenne_periodes": calc_moyenne_periodes,
+    "comptage": calc_comptage,
+    "colonne_taux": calc_colonne_taux,
     "par_habitant": calc_par_habitant,
     "colonnes_ratio": calc_colonnes_ratio,
     "somme_colonnes": calc_somme_colonnes,
@@ -397,7 +454,12 @@ def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                     b = Brut()
                 else:
                     ev = evaluer(None, cfg=cfg)
+                    if d.get("absence_raison"):  # le registre dit pourquoi une commune est absente du fichier
+                        ev.raisons = [d["absence_raison"]]
                     b = Brut()
+            elif b.valeur is None and b.texte and cal["type"] == "colonne_taux":
+                ev = evaluer(None, cfg=cfg)
+                ev.etat, ev.raisons = "non_diffuse_maille", [f"Le producteur publie « {b.texte} » au lieu d'un taux."]
             elif b.multiple:
                 ev = evaluer(None, cfg=cfg)
                 ev.etat, ev.raisons = "non_diffuse_maille", ["commune issue d'une fusion postérieure à la source"]

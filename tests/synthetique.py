@@ -84,7 +84,8 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         lt.append([code, "COM", "2023", "NBEMP", "1", "Y_GE15", "_T", "_T", "_T", emplois])
         lr.append([code, "COM", "2023", "POP", "1", "Y_GE15", "_T", "_T", actifs])
         nav += [[code, "COM", "2023", "POP", "1", "Y_GE15", "20_30", "_T", ailleurs],
-                [code, "COM", "2023", "POP", "1", "Y_GE15", "_T", "_T", actifs]]
+                [code, "COM", "2023", "POP", "1", "Y_GE15", "_T", "_T", actifs],
+                [code, "COM", "2023", "POP", "1", "Y_GE15", "_T", "5", round(actifs * r.uniform(0.5, 0.9))]]
         flo += [[code, "COM", "2024", "UNIT_LOC", "_T", "1T9X7", t, round(pop / r.uniform(40, 200)) if t == "E1T4" else 0]
                 for t in ("E1T4", "E5T9", "E10T19", "E20T49", "E50T99", "E100T199", "E200T499", "E_GE500")]
         side.append([code, "COM", "2025", "BURE", "_T", "_T", round(pop / r.uniform(80, 300))])
@@ -99,17 +100,91 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     _melodi(brutes / "S049", "DS_SIDE_CREA_COM",
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "SIDE_MEASURE", "ACTIVITY", "LEGAL_FORM", "OBS_VALUE"], side)
 
-    # S065 recensement, logements par catégorie.
+    # S065 recensement, logements par catégorie (et ménages sans voiture).
     lignes = []
+    menages: dict[str, int] = {}
     for code, pop, _ in communes:
         tot = max(1, round(pop * r.uniform(0.45, 0.7)))
         sec = round(tot * r.uniform(0.01, 0.3))
         vac = round(tot * r.uniform(0.03, 0.15))
         for ocs, v in (("_T", tot), ("DW_MAIN", tot - sec - vac), ("DW_SEC_DW_OCC", sec), ("DW_VAC", vac)):
             lignes.append([code, "COM", "2023", "DWELLINGS", ocs, "_T", *["_T"] * 7, v])
+        rp = tot - sec - vac
+        lignes.append([code, "COM", "2023", "DWELLINGS", "DW_MAIN", "_T", "_T", "C0", *["_T"] * 5,
+                       round(rp * r.uniform(0.05, 0.3))])
+        menages[code] = rp
     _melodi(brutes / "S065", "DS_RP_LOGEMENT_PRINC",
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "OCS", "TDW", "L_STAY", "CARS", "CARPARK", "NOR", "TSH",
              "BUILD_END", "NRG_SRC", "OBS_VALUE"], lignes)
+
+    # S028 naissances, trois années ; S030 personnes seules par âge (pas de total) ; S032 familles ; S111 diplômes.
+    nais, seuls, fam, dip = [], [], [], []
+    ages = ["Y15T24", "Y25T39", "Y40T54", "Y55T64", "Y65T79", "Y_GE80"]
+    for code, pop, _ in communes:
+        for annee in ("2022", "2023", "2024"):
+            nais.append([code, "COM", annee, "LVB", round(pop * r.uniform(0.005, 0.012))])
+        une = round(menages[code] * r.uniform(0.25, 0.45))
+        part = [une // 6] * 5 + [une - 5 * (une // 6)]
+        seuls += [[code, "COM", "2023", "ONEPERS", "P1", "DW_MAIN", "_T", "_T", a, v]
+                  for a, v in zip(ages, part, strict=True)]
+        f = max(1, round(pop * r.uniform(0.25, 0.3)))
+        mono = round(f * r.uniform(0.08, 0.2))
+        sans = round((f - mono) * r.uniform(0.4, 0.6))
+        fam += [[code, "COM", "2023", "NBFAM", t, "_T", v] for t, v in
+                (("_T", f), ("1", mono), ("12", mono - mono // 5), ("11", mono // 5), ("21", sans),
+                 ("22", f - mono - sans))]
+        p15 = max(1, round(pop * r.uniform(0.78, 0.85)))
+        dip += [[code, "COM", "2023", "POP", "Y_GE15", "_T", "_T", p15],
+                [code, "COM", "2023", "POP", "Y_GE15", "_T", "001T100_RP", round(p15 * r.uniform(0.1, 0.3))],
+                [code, "COM", "2023", "POP", "Y_GE15", "1", "_T", p15 // 2]]  # par sexe : jamais lu
+    _melodi(brutes / "S028", "DS_ETAT_CIVIL_NAIS_COMMUNES", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "EC_MEASURE",
+                                                             "OBS_VALUE"], nais)
+    _melodi(brutes / "S030", "DS_RP_MENAGES_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "NOC", "OCS",
+                                                     "COUPLE", "CIVIL_STATUS", "AGE", "OBS_VALUE"], seuls)
+    _melodi(brutes / "S032", "DS_RP_FAMILLE_COMP", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "TFN", "NCH",
+                                                    "OBS_VALUE"], fam)
+    _melodi(brutes / "S111", "DS_RP_DIPLOMES_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "AGE", "SEX",
+                                                      "EDUC", "OBS_VALUE"], dip)
+
+    # S116 GASPAR : archive de plusieurs tables, dont les arrêtés de catastrophe naturelle (un arrêté, plusieurs lignes).
+    (brutes / "S116").mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(brutes / "S116" / "gaspar.zip", "w") as z:
+        lignes = ["cod_nat_catnat;cod_commune;lib_commune;num_risque_jo;lib_risque_jo;dat_deb;dat_fin;dat_pub_arrete;"
+                  "dat_pub_jo;dat_maj"]
+        cat = ["id_gaspar;code_commune;lib_commune;code_risque;lib_risque_jo;date_debut;date_fin;date_signature_arrete;"
+               "date_publication_jo;date_maj"]
+        for i, (code, pop, _) in enumerate(communes):
+            for k in range(r.randint(0, 3) if pop > 50 else 0):
+                arrete = f"INTE{i:05d}{k}A"
+                for _ in range(2):  # plusieurs périls pour un même arrêté
+                    cat.append(f"{arrete};{code};x;1;Inondations et/ou Coulées de Boue;2010-0{k + 1}-01;"
+                               f"2010-0{k + 1}-02;201{k}-06-01;201{k}-06-15;2020-01-01")
+        z.writestr("catnat_gaspar_2026.csv", "\n".join(cat) + "\n")
+        z.writestr("azi_gaspar.csv", "\n".join(lignes) + "\n")  # autre table : jamais lue
+
+    # S075 SRU : cp1252, une ligne irrégulière, « Pas d'inventaire » au lieu d'un taux.
+    (brutes / "S075").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S075" / "donnees-sru-data-gouv-2026.csv", "w", newline="", encoding="cp1252") as f:
+        f.write("Code_INSEE_commune;Commune;Taux_SRU_au_01_01_2025;Taux_cible_commune;"
+                "commune_deficitaire_au_01-01-2025;Commune_carencee_2023_2025;Commune_exemptee_2026_2028\n")
+        for code, pop, _ in communes:
+            if pop > 3500:
+                f.write(f"{code};Égly;{r.uniform(5, 40):.2f}%;25%;Oui;Non;Non\n".replace(".", ","))
+        f.write(f"{communes[0][0]};Égly;Pas d'inventaire;;;;\n")
+
+    # S112 délinquance : csv.gz, « ndiff » sous le seuil de diffusion.
+    (brutes / "S112").mkdir(parents=True, exist_ok=True)
+    with gzip.open(brutes / "S112" / "donnee-comm-data.gouv-2025.csv.gz", "wt", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["CODGEO_2026", "annee", "indicateur", "unite_de_compte", "nombre", "taux_pour_mille",
+                    "est_diffuse", "insee_pop"])
+        for code, pop, _ in communes:
+            for annee in ("2023", "2024"):
+                for ind in ("Cambriolages de logement", "Vols de véhicules"):
+                    n = round(pop * r.uniform(0, 0.01))
+                    diff = "diff" if n >= 5 else "ndiff"
+                    w.writerow([code, annee, ind, "Infraction", n if diff == "diff" else "",
+                                f"{n / pop * 1000:.2f}".replace(".", ",") if diff == "diff" and pop else "", diff, pop])
 
     # S033 Filosofi : secret sous 100 habitants (médiane) et sous 1 000 habitants (taux de pauvreté).
     lignes = []

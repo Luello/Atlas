@@ -65,6 +65,15 @@ S027:
     titre: Emploi au lieu de travail - Principaux indicateurs (dossier complet)
     url: https://api.insee.fr/melodi/file/DS_RP_EMPLOI_LT_PRINC/DS_RP_EMPLOI_LT_PRINC_2023_CSV_FR
   nom: Recensement de la population 2023, emploi au lieu de travail (principaux indicateurs)
+S028:
+  acquis_le: '2026-11-11T10:08:42Z'
+  fichiers:
+  - fichier: S028/DS_ETAT_CIVIL_NAIS_COMMUNES_CSV_FR.zip
+    sha256: 324db607cdc118770d60a1a61786327e4f2a0317abaf3035e2096783edd8aaba
+    taille: 3068710
+    titre: Nombre de naissances annuelles par commune
+    url: https://api.insee.fr/melodi/file/DS_ETAT_CIVIL_NAIS_COMMUNES/DS_ETAT_CIVIL_NAIS_COMMUNES_2025_CSV_FR
+  nom: Naissances domiciliées par commune (état civil)
 S029:
   acquis_le: '2026-11-07T19:14:36Z'
   fichiers:
@@ -74,6 +83,24 @@ S029:
     titre: 'Population active et chômage - Principaux indicateurs (dossier complet) '
     url: https://api.insee.fr/melodi/file/DS_RP_EMPLOI_LR_PRINC/DS_RP_EMPLOI_LR_PRINC_2023_CSV_FR
   nom: Recensement de la population 2023, population active (principaux indicateurs)
+S030:
+  acquis_le: '2026-11-11T10:08:57Z'
+  fichiers:
+  - fichier: S030/DS_RP_MENAGES_PRINC_CSV_FR.zip
+    sha256: 9177de747577081f43850a55cea94d20688425eaa97bafe611cc82cc4cf1a08d
+    taille: 35782638
+    titre: Ménages et couple – Principaux indicateurs (dossier complet)
+    url: https://api.insee.fr/melodi/file/DS_RP_MENAGES_PRINC/DS_RP_MENAGES_PRINC_2023_CSV_FR
+  nom: Recensement de la population 2023, ménages et couples (principaux indicateurs)
+S032:
+  acquis_le: '2026-11-11T10:09:03Z'
+  fichiers:
+  - fichier: S032/DS_RP_FAMILLE_COMP_CSV_FR.zip
+    sha256: 6c6bf03ce11c6c6359611b29361146d5904f9c72f02f8b4bdb0a99357a1a69f7
+    taille: 11043483
+    titre: Famille – Principaux indicateurs (dossier complet)
+    url: https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2023_CSV_FR
+  nom: Recensement de la population 2023, familles (exploitation complémentaire)
 S033:
   acquis_le: '2026-11-05T20:49:03Z'
   fichiers:
@@ -121,6 +148,15 @@ S066:
     titre: Lovac_opendata_Communes.csv
     url: https://static.data.gouv.fr/resources/logements-vacants-du-parc-prive-par-commune-departement-region-france/20260625-163627/lovac-opendata-communes26.csv
   nom: Logements vacants du parc privé (LOVAC open data), 2020 à 2026
+S075:
+  acquis_le: '2026-11-11T10:09:19Z'
+  fichiers:
+  - fichier: S075/donnees-sru-data-gouv-2026.csv
+    sha256: f4405d1c042693687a8b8352264e4282327d2e2e1409fceac5224abbaa99f893
+    taille: 355808
+    titre: donnees-sru-data-gouv-2026.csv
+    url: https://static.data.gouv.fr/resources/communes-et-inventaire-sru/20260811-123753/donnees-sru-data-gouv-2026.csv
+  nom: Communes et inventaire SRU
 S077:
   acquis_le: '2026-11-05T21:13:00Z'
   fichiers:
@@ -148,6 +184,35 @@ S096:
     titre: Indicateur d'APL aux médecins généralistes.xlsx
     url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_medecins_generalistes_xlsx
   nom: Accessibilité potentielle localisée (APL) aux médecins généralistes
+S111:
+  acquis_le: '2026-11-11T10:09:16Z'
+  fichiers:
+  - fichier: S111/DS_RP_DIPLOMES_PRINC_CSV_FR.zip
+    sha256: b4a0103718a868c415e5b2f71679352cc3a93b8a5ea57274ae7e504392bc2d77
+    taille: 25725242
+    titre: Diplômes et Formation – Principaux indicateurs (dossier complet)
+    url: https://api.insee.fr/melodi/file/DS_RP_DIPLOMES_PRINC/DS_RP_DIPLOMES_PRINC_2023_CSV_FR
+  nom: Recensement de la population 2023, diplômes et formation (principaux indicateurs)
+S112:
+  acquis_le: '2026-11-11T10:09:21Z'
+  fichiers:
+  - fichier: S112/COM_-_Base_statistique_communale_de_la_délinquance_enregistrée_par_la_police_et_la_gendarmerie_nationales_fichier_csv_compressé_.csv.gz
+    sha256: bb17d7c142c96da85297071c8505c1fde32779909cd1f7463c0421a43ec2ee74
+    taille: 39932450
+    titre: COM - Base statistique communale de la délinquance enregistrée par la police
+      et la gendarmerie nationales (fichier csv compressé)
+    url: https://static.data.gouv.fr/resources/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales/20260709-115942/donnee-data.gouv-2025-geographie2026-produit-le2026-06-25.csv.gz
+  nom: Base statistique communale de la délinquance enregistrée par la police et la
+    gendarmerie
+S116:
+  acquis_le: '2026-11-11T10:09:18Z'
+  fichiers:
+  - fichier: S116/gaspar.zip
+    sha256: 52d14f1f09b516501338d6785759a4d81843960172a5d6630480dcac59edf0f2
+    taille: 8128549
+    titre: ''
+    url: http://files.georisques.fr/GASPAR/gaspar.zip
+  nom: Arrêtés de catastrophe naturelle (base GASPAR)
 S151:
   acquis_le: '2026-11-05T20:52:24Z'
   fichiers:

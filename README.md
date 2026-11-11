@@ -70,7 +70,7 @@ la chaîne : ses indicateurs restent « pas encore disponibles ».
 contrats/sources.yaml        contrat de chaque source : mode d'acquisition, mesures, colonnes, secret, licence
 contrats/sources.lock.yaml   verrou : URL et empreinte sha256 de chaque fichier téléchargé (généré, versionné)
 registres/                   registres de conception (fonctions, règles, décisions, hypothèses, modules)
-registres/indicateurs_prototype.yaml   les 17 indicateurs du prototype et leur calcul
+registres/indicateurs_prototype.yaml   les indicateurs calculés par le prototype et leur calcul
 proto/                       la chaîne : acquisition, chargement, vérification, calcul, comparaison,
                              points signalés, contrôles H3 et H4, publication, empreintes (H1)
 tests/                       tests sur sources SYNTHÉTIQUES (forme réelle, valeurs tirées au hasard)
@@ -91,12 +91,24 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S015 | Grille communale de densité à 7 niveaux, 2026 | INSEE | fichier |
 | S023 | Recensement 2023, population par sexe et âge | INSEE | Melodi `DS_RP_TD_POPULATION_AGESEX_PRINC` |
 | S024 | Populations municipales (séries, 1968 à 2023) | INSEE | Melodi `DS_POPULATIONS_HISTORIQUES` |
+| S026 | Recensement 2023, déplacements domicile-travail | INSEE | Melodi `DS_RP_NAVETTES_PRINC` |
+| S027 | Recensement 2023, emploi au lieu de travail | INSEE | Melodi `DS_RP_EMPLOI_LT_PRINC` |
+| S028 | Naissances domiciliées par commune (état civil) | INSEE | Melodi `DS_ETAT_CIVIL_NAIS_COMMUNES` |
+| S029 | Recensement 2023, population active | INSEE | Melodi `DS_RP_EMPLOI_LR_PRINC` |
+| S030 | Recensement 2023, ménages et couples | INSEE | Melodi `DS_RP_MENAGES_PRINC` |
+| S032 | Recensement 2023, familles (exploitation complémentaire) | INSEE | Melodi `DS_RP_FAMILLE_COMP` |
 | S033 | Revenus localisés (Filosofi) | INSEE | Melodi `DS_FILOSOFI_CC` |
 | S065 | Recensement 2023, logement | INSEE | Melodi `DS_RP_LOGEMENT_PRINC` |
+| S075 | Communes et inventaire SRU | Ministère de la Transition écologique | data.gouv.fr (cp1252) |
 | S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | data.gouv.fr |
 | S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | data.gouv.fr |
+| S042 | Établissements et effectifs salariés (Flores) | INSEE | Melodi `DS_FLORES_A17` |
+| S049 | Créations d'entreprises (SIDE) | INSEE | Melodi `DS_SIDE_CREA_COM` |
 | S085 | Base permanente des équipements | INSEE | Melodi `DS_BPE` |
 | S096 | Accessibilité potentielle localisée aux médecins généralistes | DREES | data.gouv.fr |
+| S111 | Recensement 2023, diplômes et formation | INSEE | Melodi `DS_RP_DIPLOMES_PRINC` |
+| S112 | Délinquance enregistrée par la police et la gendarmerie, par commune | Ministère de l'Intérieur (SSMSI) | data.gouv.fr (csv.gz) |
+| S116 | Arrêtés de catastrophe naturelle (GASPAR) | Ministère de la Transition écologique | fichier zip, une table lue |
 | S151 | Comptes des communes (agrégats) | OFGL | data.ofgl.fr |
 | S209 | Subventions DETR, DSIL, DPV, DSID | DGCL | data.gouv.fr |
 
@@ -104,8 +116,9 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 
 - **Sept états** d'une donnée (RG17) : valeur, zéro, secret, non diffusé à cette échelle, hors du champ,
   pas encore disponible, sans objet. Un zéro n'est jamais un secret.
-- **Secret** du producteur repris tel quel (RG42). Absence dans LOVAC ou Filosofi = secret ; absence dans la BPE
-  ou dans les fichiers DETR = zéro.
+- **Secret** du producteur repris tel quel (RG42). Absence dans LOVAC ou Filosofi = secret ; absence dans la BPE,
+  dans les fichiers DETR ou dans GASPAR = zéro ; absence de l'inventaire SRU = hors du champ. Délinquance : « ndiff »
+  reste « non diffusé », et une somme qui en contient un n'est pas calculée.
 - **Petits effectifs** (RG16) : dénominateur sous 20, non publié ; sous 100, fiabilité abaissée. Recensement (RG41) :
   « fiable » à partir de 500, « prudence » de 200 à 499, « indicatif » sous 200 ; exploitation complémentaire non
   publiée sous 2 000 habitants.
@@ -137,8 +150,8 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 - **Territoire** : portrait (résumé, carte de situation, chiffres clés, points signalés, thèmes à approfondir, ce que la fiche
   ne dit pas), puis une page par thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
 - **Thème** : points signalés, chiffres clés, vues détaillées tirées des mêmes fichiers (`proto/approfondissement.py`), à
-  l'échelle de la commune, de l'intercommunalité ou du département. Sept thèmes sur quinze attendent leurs sources : ils sont
-  annoncés, sans aucun chiffre.
+  l'échelle de la commune, de l'intercommunalité ou du département. Deux thèmes sur quinze (énergie, numérique) attendent
+  leurs sources : ils sont annoncés, sans aucun chiffre. Sécurité n'a que des vues détaillées, sans chiffre clé.
 - **Indicateurs** : catalogue des 57 indicateurs, fiche de chacun (définition, calcul, écart avec la cible, répartition, valeurs
   par commune par ordre alphabétique, CSV).
 - **Cartes** : atlas et explorateur en SVG, sans bibliothèque (`proto/cartographie.py`) : aplats par classes pour les taux,
