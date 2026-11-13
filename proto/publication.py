@@ -17,7 +17,7 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import approfondissement, cartographie, methode
+from . import approfondissement, cartographie, enjeux, methode
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -585,6 +585,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "points": points.get(c["code"], {"attention": [], "forts": []}),
             "resume": resume(blocs, True),
             "qui_vit_ici": qui_vit_ici(vues["commune", c["code"]]),
+            "enjeux": enjeux.enjeux(blocs),
             "situation": situation.get(c["code"]),
             "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
             "non_dit": non_dit(blocs),
@@ -621,6 +622,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                           "population_texte": formater(m["population"])} for m in membres],
             "resume": resume(blocs, False),
             "qui_vit_ici": qui_vit_ici(vues["epci", code]),
+            "enjeux": enjeux.enjeux(blocs),
             "themes": synthese_themes(blocs, None, vues["epci", code], v1),
             "non_dit": non_dit(blocs),
         }

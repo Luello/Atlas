@@ -51,6 +51,30 @@
 	</section>
 {/if}
 
+{#if d.enjeux.length}
+	<section class="bloc" aria-labelledby="titre-enjeux">
+		<h2 id="titre-enjeux">Enjeux croisés</h2>
+		<div class="enjeux">
+			{#each d.enjeux as e (e.id)}
+				<article class="enjeu">
+					<h3>{e.titre}</h3>
+					<p class="legende">{e.question}</p>
+					<ul>
+						{#each e.lignes as l (l.id)}
+							<li><a href={lienInd(l.id)}>{l.texte}</a></li>
+						{/each}
+					</ul>
+					<p class="enjeu__bilan">{e.bilan}</p>
+				</article>
+			{/each}
+		</div>
+		<p class="legende">
+			Chaque enjeu lit ensemble des indicateurs de thèmes différents, situés parmi les communes semblables ; aucune note
+			ni classement. Choix des indicateurs et modèles de phrases provisoires, à valider.
+		</p>
+	</section>
+{/if}
+
 <section class="bloc" aria-labelledby="titre-portrait">
 	<h2 id="titre-portrait">L'essentiel</h2>
 	<ul class="en-bref">

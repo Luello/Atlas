@@ -431,6 +431,15 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
     )
     sortie.append(
         {
+            "indicateur": "Synthèses par enjeu",
+            "id": None,
+            "texte": "Cinq enjeux du portrait (vieillissement et soins, précarité énergétique, fragilités sociales, "
+            "attractivité résidentielle, dépendance à la voiture) : choix des indicateurs croisés et modèles de phrases "
+            "rédigés par le prototype, à valider.",
+        }
+    )
+    sortie.append(
+        {
             "indicateur": "Détecteurs d'anomalies",
             "id": None,
             "texte": f"Seuils de détection : valeur isolée au-delà de {formater(cfg.anomalie_ecarts_mad, 0)} écarts absolus "

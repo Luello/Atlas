@@ -39,6 +39,7 @@ export function portrait(dossier, slug) {
 	return {
 		resume: f.resume,
 		quiVitIci: f.qui_vit_ici ?? [],
+		enjeux: f.enjeux ?? [],
 		cartes,
 		dimensions: { largeur, hauteur },
 		points: f.points ?? null,
