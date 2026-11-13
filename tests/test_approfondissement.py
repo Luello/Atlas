@@ -292,3 +292,15 @@ def test_qui_vit_ici_en_phrases_par_modeles(chaine):
     assert phrases[-1] == "Commune-centre du pôle de l'aire d'attraction de Dijon."
     # Une répartition absente ne donne pas de phrase, et aucune phrase ne cite de date écrite en dur.
     assert not any(re.search(r"\b(19|20)\d\d\b", p) for p in phrases)
+
+
+def test_flux_domicile_travail_par_zone_sans_classement(chaine):
+    mobilites = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["mobilites"]}
+    lieux = mobilites["lieux_de_travail"]
+    parts = {ligne["libelle"]: ligne["mesure"] for ligne in lieux["lignes"]}
+    assert parts["Dans la commune"] == 50.0 and parts["Hors du département"] == 10.0
+    # Aucune commune de destination citée : les flux sont regroupés par zone (RG20).
+    assert not any("Dijon" in ligne["libelle"] for ligne in lieux["lignes"])
+    dijon = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["mobilites"]}
+    assert dijon["origine_des_actifs"]["lignes"][0]["libelle"] == "Dans la commune"
+    assert any(p.endswith("habitent ailleurs.") for p in lire("communes/21231-dijon.json")["qui_vit_ici"])

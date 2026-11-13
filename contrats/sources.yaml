@@ -822,6 +822,26 @@ sources:
     exploitation: complementaire
     verifie_le: 2026-11-11
 
+  - id: S314
+    nom: Mobilités professionnelles, flux domicile - lieu de travail entre communes (recensement)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # Dernière édition accessible à une adresse stable : recensement 2020 (géographie au 1er janvier 2022).
+      url: https://www.insee.fr/fr/statistiques/fichier/7630376/base-flux-mobilite-domicile-lieu-travail-2020-csv.zip
+      format: zip
+    geographie: COG au 1er janvier 2022, rattaché au COG 2026 par la table de passage ; Paris, Lyon et Marseille par arrondissement
+    exploitation: complementaire
+    verifie_le: 2026-11-13
+    lecture:
+      membre: "\\.csv$"
+      options: {delim: ";"}
+    colonnes:
+      residence: {nom: CODGEO}
+      travail: {nom: DCLT}
+      actifs: {nom: NBFLUX_C20_ACTOCC15P}
+
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)
     producteur: INSEE

@@ -449,6 +449,21 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     _melodi(brutes / "S313", "DS_RP_POPULATION_COMP", ["GEO", "GEO_OBJECT", "SEX", "PCS", "AGE", "RP_MEASURE",
                                                        "TIME_PERIOD", "OBS_VALUE"], lignes)
 
+    # S314 flux domicile-travail : chaque commune envoie une part de ses actifs à Dijon, le reste travaille sur place ;
+    # un flux vers un autre département.
+    (brutes / "S314").mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(brutes / "S314" / "base-flux-mobilite-domicile-lieu-travail-2020-csv.zip", "w") as z:
+        flux = ["CODGEO;LIBGEO;DCLT;L_DCLT;NBFLUX_C20_ACTOCC15P"]
+        for code, pop, dep in communes:
+            if dep != "21" or pop < 50:
+                continue
+            actifs = pop * 0.4
+            flux.append(f"{code};x;{code};x;{actifs * 0.5}")
+            if code != "21231":
+                flux.append(f"{code};x;21231;Dijon;{actifs * 0.4}")
+            flux.append(f"{code};x;75056;Paris;{actifs * 0.1}")
+        z.writestr("base-flux-mobilite-domicile-lieu-travail-2020.csv", "\n".join(flux) + "\n")
+
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S034" / "caf_prestations_communes.csv", "w", newline="", encoding="utf-8-sig") as f:

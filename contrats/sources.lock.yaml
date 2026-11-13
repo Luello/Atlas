@@ -511,3 +511,13 @@ S313:
     url: https://api.insee.fr/melodi/file/DS_RP_POPULATION_COMP/DS_RP_POPULATION_COMP_2023_CSV_FR
   nom: Recensement de la population 2023, population par catégorie socioprofessionnelle
     (exploitation complémentaire)
+S314:
+  acquis_le: '2026-11-13T18:24:55Z'
+  fichiers:
+  - fichier: S314/base-flux-mobilite-domicile-lieu-travail-2020-csv.zip
+    sha256: 55868e9a8497032df04184698c1d9db1bd9e177383439afb2a3211a2227d162d
+    taille: 11771647
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/7630376/base-flux-mobilite-domicile-lieu-travail-2020-csv.zip
+  nom: Mobilités professionnelles, flux domicile - lieu de travail entre communes
+    (recensement)

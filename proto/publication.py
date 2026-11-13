@@ -209,6 +209,11 @@ def qui_vit_ici(vues: dict[str, list[dict]]) -> list[str]:
     if v := rep("logement", "emmenagement"):
         ici, ref = part(v, ("Moins de 2 ans", "De 2 à 4 ans"))
         phrases.append(f"{formater(ici, 1)} % des ménages ont emménagé depuis moins de cinq ans{contre(ref, v)}.")
+    if v := next((x for x in vues.get("mobilites", []) if x["id"] == "origine_des_actifs"
+                  and x["type"] == "repartition"), None):
+        sur_place = v["lignes"][0]["mesure"] if v["lignes"][0]["libelle"].startswith("Dans") else 0.0
+        phrases.append(f"{v['total_texte']} actifs travaillent ici, dont {formater(100 - sur_place, 1)} % habitent "
+                       "ailleurs.")
     aire = next((v for v in vues.get("contexte-territorial", []) if v["id"] == "aire_attraction"), None)
     if aire and aire["lignes"]:
         faits = {x["libelle"]: x["valeur_texte"] for x in aire["lignes"]}

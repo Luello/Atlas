@@ -1320,6 +1320,11 @@ METHODES_VUES |= {
         "calculée.",
         "Taux pour 1 000 habitants publié par le ministère, sans recalcul.",
     ],
+    "lieux_de_travail": ["Actifs occupés de 15 ans ou plus qui habitent le territoire, selon la commune où ils "
+                         "travaillent (base des flux de mobilité de l'INSEE), regroupés par zone.",
+                         "Les communes de destination ne sont pas listées par nombre d'actifs : aucun classement."],
+    "origine_des_actifs": ["Actifs occupés qui travaillent dans le territoire, selon leur commune de résidence, "
+                           "regroupés par zone."],
     "categories_sociales": ["Personnes de 15 ans ou plus selon leur catégorie socioprofessionnelle, retraités et "
                             "autres inactifs compris. Exploitation complémentaire du recensement : rien n'est publié "
                             "sous 2 000 habitants.", RP],
@@ -2085,6 +2090,77 @@ def vues_ecoles(con, p: Portee) -> dict:
     return sortie
 
 
+def vues_flux(con, p: Portee) -> dict:
+    """Où travaillent les actifs qui habitent le territoire, et d'où viennent ceux qui y travaillent, par zone.
+
+    Aucune liste de communes triée par nombre d'actifs (RG20) : les flux sont regroupés en zones emboîtées (la
+    commune, son intercommunalité, le département, au-delà)."""
+    if not _a_colonnes(con, "brut_S314", "CODGEO", "DCLT"):
+        return {}
+    from .indicateurs import commune_des_arrondissements
+
+    passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall())
+    geo = {c: (e, d) for c, e, d in con.execute("SELECT code, epci, departement FROM ref_communes").fetchall()}
+    dep = p.departement.code
+
+    def actuel(code: str) -> str:
+        c = commune_des_arrondissements(str(code).strip())
+        return passage.get(c, c)
+
+    flux: dict[tuple[str, str], float] = {}
+    for o, d, n in con.execute(
+        "SELECT CODGEO, DCLT, TRY_CAST(NBFLUX_C20_ACTOCC15P AS DOUBLE) FROM brut_S314 "
+        "WHERE left(CODGEO, 2) = ? OR left(DCLT, 2) = ?", [dep, dep]
+    ).fetchall():
+        k = (actuel(o), actuel(d))
+        flux[k] = flux.get(k, 0.0) + (n or 0.0)
+
+    def zone(t: Territoire, autre: str) -> str:
+        e, d = geo.get(autre, (None, None))
+        if t.type == "commune":
+            if autre == t.code:
+                return "commune"
+            if e and e == geo.get(t.code, (None,))[0]:
+                return "epci"
+        elif t.type == "epci" and e == t.code:
+            return "epci"
+        return "departement" if d == dep else "ailleurs"
+
+    libelles = {"commune": "Dans la commune", "epci": "Ailleurs dans l'intercommunalité",
+                "departement": "Ailleurs dans le département", "ailleurs": "Hors du département"}
+    sortie: dict = {}
+    for t in p.tous:
+        membres = set(p.communes_de(t))
+        sorties: dict[str, float] = {}
+        entrees: dict[str, float] = {}
+        for (o, d), n in flux.items():
+            if o in membres:
+                z = "commune" if t.type != "commune" and d in membres else zone(t, d)
+                sorties[z] = sorties.get(z, 0.0) + n
+            if d in membres:
+                z = "commune" if t.type != "commune" and o in membres else zone(t, o)
+                entrees[z] = entrees.get(z, 0.0) + n
+        if t.type == "epci":
+            libs = {"commune": "Dans l'intercommunalité", "departement": "Ailleurs dans le département",
+                    "ailleurs": "Hors du département"}
+        elif t.type == "departement":
+            libs = {"commune": "Dans le département", "ailleurs": "Hors du département"}
+        else:
+            libs = libelles
+        cats = list(libs.items())
+        vues = []
+        for ident, titre, v in (("lieux_de_travail", "Où travaillent les actifs qui habitent ici", sorties),
+                                ("origine_des_actifs", "D'où viennent les actifs qui travaillent ici", entrees)):
+            if v:
+                vue = repartition(ident, titre, "S314", "2020", cats, v, [], unite="actifs")
+                vue.setdefault("notes", []).append("Recensement de 2020 : dernière édition de la base des flux "
+                                                   "accessible à une adresse stable.")
+                vues.append(vue)
+        if vues:
+            sortie[t.cle] = vues
+    return sortie
+
+
 TRANCHES_RFR = ["0 à 10 000", "10 001 à 12 000", "12 001 à 15 000", "15 001 à 20 000", "20 001 à 30 000",
                 "30 001 à 50 000", "50 001 à 100 000", "+ de 100 000"]
 
@@ -2221,6 +2297,7 @@ COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
                                           vues_soldes(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
+    "Emploi et économie": vues_flux,
     "Éducation": vues_ecoles,
     "Revenus et social": vues_ircom,
     "Foncier": vues_friches,
@@ -2236,7 +2313,8 @@ def _fusion(*dicts: dict) -> dict:
             sortie.setdefault(k, []).extend(v)
     return sortie
 
-DEPLACEES = {"voitures": "mobilites", "transport": "mobilites"}
+DEPLACEES = {"voitures": "mobilites", "transport": "mobilites", "lieux_de_travail": "mobilites",
+             "origine_des_actifs": "mobilites"}
 
 
 def calculer_vues(con: duckdb.DuckDBPyConnection, p: Portee) -> dict[tuple[str, str], dict[str, list[dict]]]:
