@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { lienCentreTheme, lienComparaison, lienSources, lienTerritoire, lienTheme } from '../liens.js';
+	import { lienCentreTheme, lienComparaison, lienFiche, lienSources, lienTerritoire, lienTheme } from '../liens.js';
 	import { dateLongue } from '../texte.js';
 	import FilAriane from './FilAriane.svelte';
 
@@ -77,6 +77,7 @@
 					<a href={lienComparaison(t.slug)} aria-current={route.endsWith('/comparaison') ? 'page' : undefined}>Comparaison</a>
 				{/if}
 				<a href={lienSources(t.type, t.slug)} aria-current={route.endsWith('/sources') ? 'page' : undefined}>Sources et export</a>
+				<a href={lienFiche(t.type, t.slug)} aria-current={route.endsWith('/fiche') ? 'page' : undefined}>Fiche à imprimer</a>
 			</div>
 			<details class="terr__avenir">
 				<summary>{aVenir.length} thèmes à venir</summary>

@@ -1,5 +1,5 @@
 <script>
-	import { lienApercu, lienCarte, lienComparaison, lienCentreTheme, lienSources, lienTerritoire, lienTheme } from '../liens.js';
+	import { lienApercu, lienCarte, lienComparaison, lienCentreTheme, lienFiche, lienSources, lienTerritoire, lienTheme } from '../liens.js';
 	import PointsSignales from './PointsSignales.svelte';
 
 	let { t, d } = $props();
@@ -168,4 +168,5 @@
 <p class="suite">
 	{#if t.type === 'commune'}<a href={lienComparaison(t.slug)}>Voir toute la comparaison</a>{/if}
 	<a href={lienSources(t.type, t.slug)}>Sources, texte pour un dossier et export</a>
+	<a href={lienFiche(t.type, t.slug)}>Fiche d'une page à imprimer</a>
 </p>

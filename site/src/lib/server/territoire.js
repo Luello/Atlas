@@ -96,6 +96,43 @@ export function pageComparaison(dossier, slug) {
 	};
 }
 
+/** Fiche d'une page (F-DOC-01) : seulement des textes déjà composés par modèles et les chiffres clés des thèmes,
+ * avec la valeur du département en repère. Ni classement, ni points d'attention (leur affichage reste à décider),
+ * ni enjeux croisés (provisoires, et trop longs pour tenir sur la page). */
+export function ficheImprimable(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	const parId = Object.fromEntries(f.indicateurs.map((b) => [b.id, b]));
+	const themes = f.themes
+		.filter((t) => t.disponible)
+		.map((t) => ({
+			theme: t.theme,
+			lignes: (t.cartes ?? [])
+				.map((c) => parId[c.id])
+				.filter(Boolean)
+				.map((b) => ({
+					id: b.id,
+					libelle: b.libelle,
+					etat: b.etat,
+					valeur_texte: b.valeur_texte,
+					unite: b.unite,
+					periode: b.periode,
+					departement: b.references?.find((r) => r.niveau === 'departement')?.valeur_texte ?? null,
+					producteur: b.source?.producteur ?? null
+				}))
+		}))
+		.filter((t) => t.lignes.length);
+	const producteurs = [...new Set(themes.flatMap((t) => t.lignes.map((l) => l.producteur)).filter(Boolean))].sort((a, b) =>
+		a.localeCompare(b, 'fr')
+	);
+	return {
+		resume: f.resume,
+		quiVitIci: f.qui_vit_ici ?? [],
+		themes,
+		producteurs,
+		departement: lireMeta().departement.nom
+	};
+}
+
 export function pageSources(dossier, slug) {
 	const f = lireFiche(dossier, slug);
 	const vus = new Map();

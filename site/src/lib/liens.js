@@ -27,6 +27,13 @@ export function lienSources(niveau, slug) {
 		: resolve('/intercommunalites/[slug]/sources', { slug }) + '/';
 }
 
+/** Fiche d'une page à imprimer (commune ou intercommunalité). */
+export function lienFiche(niveau, slug) {
+	return niveau === 'commune'
+		? resolve('/communes/[slug]/fiche', { slug }) + '/'
+		: resolve('/intercommunalites/[slug]/fiche', { slug }) + '/';
+}
+
 export const lienCentreTheme = (theme) => resolve('/indicateurs/themes/[theme]', { theme }) + '/';
 export const lienIndicateur = (slug) => resolve('/indicateurs/[slug]', { slug }) + '/';
 export const lienCarte = (couche) => resolve('/cartes/[couche]', { couche }) + '/';
