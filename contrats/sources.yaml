@@ -990,6 +990,97 @@ sources:
     geographie: COG au 1er janvier 2026
     verifie_le: 2026-11-13
 
+  # Recensement agricole 2020 : Agreste ne publie ses résultats communaux que sous forme de cartes (Cartostat).
+  # Les tableaux ci-dessous en sont la reprise par l'outil TACCT de l'ADEME, publiée sur data.gouv.fr ; les
+  # codes communaux y ont perdu leur zéro initial (1005 pour 01005), rétabli au calcul.
+  - id: S317
+    nom: Orientation technico-économique dominante des communes (OTEX en 12 postes), recensement agricole 2020
+    producteur: ADEME (TACCT), d'après le recensement agricole 2020 d'Agreste
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6a4f65b1a179383dd8839e15
+      ressource: {titre: "(?i)otex", format: csv}
+    geographie: COG du fichier de l'ADEME, rattaché au COG 2026 par la table de passage
+    # Trois cas distincts : valeur vide (pas de donnée), « Sans exploitation » (aucune exploitation dans la
+    # commune), « Exploitations non classées » (aucune production n'atteint les deux tiers de la production).
+    verifie_le: 2026-11-13
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_geographique}
+      otex: {nom: otex_12_postes}
+
+  - id: S318
+    nom: Part des chefs d'exploitation et coexploitants de 55 ans ou plus, recensement agricole 2020
+    producteur: ADEME (TACCT), d'après le recensement agricole 2020 d'Agreste
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6a4f674851c7e447519ef235
+      ressource: {titre: "(?i)55", format: csv}
+    geographie: COG du fichier de l'ADEME, rattaché au COG 2026 par la table de passage
+    secret: Valeur vide quand le nombre d'exploitants est trop faible (secret statistique d'Agreste)
+    verifie_le: 2026-11-13
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_geographique}
+      part: {nom: agriculture_part_over_55}
+
+  - id: S319
+    nom: Part de la surface agricole utilisée irriguée, recensement agricole 2020
+    producteur: ADEME (TACCT), d'après le recensement agricole 2020 d'Agreste
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6a4f5ee2eb13692dab1b1062
+      ressource: {titre: "(?i)irrigu", format: csv}
+    geographie: COG du fichier de l'ADEME, rattaché au COG 2026 par la table de passage ; métropole seule
+    secret: Valeur vide quand le nombre d'exploitations est trop faible (secret statistique d'Agreste)
+    verifie_le: 2026-11-13
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_geographique}
+      part: {nom: part_irr_SAU_2020}
+
+  - id: S320
+    nom: Surface agricole utilisée et exploitations par type de culture et par intercommunalité, recensement agricole 2020
+    producteur: ADEME (TACCT), d'après le recensement agricole 2020 d'Agreste
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6a574761e33c8cfc6713bd95
+      ressource: {titre: "(?i)surface", format: csv}
+    geographie: EPCI du fichier de l'ADEME
+    secret: Cellules vides couvertes par le secret statistique d'Agreste
+    verifie_le: 2026-11-13
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      epci: {nom: epci}
+      superficie: {nom: superficie_sau}
+      exploitations: {nom: exploitation_sau}
+
+  - id: S321
+    nom: État écologique des cours d'eau par commune (directive-cadre sur l'eau)
+    producteur: ADEME (TACCT), d'après les agences de l'eau (portail Qualité Rivière)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6a4f6df9f49ddc6eacd8fa81
+      ressource: {titre: "(?i)cours", format: csv}
+    geographie: COG du fichier de l'ADEME, rattaché au COG 2026 par la table de passage
+    # Classes 1 (très bon état) à 5 (mauvais état) ; « U » : état non déterminé.
+    verifie_le: 2026-11-13
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_geographique}
+      cours_d_eau: {nom: cours_d_eau}
+      etat: {nom: etat_ecologique}
+
   - id: S151
     nom: Comptes des communes (agrégats OFGL)
     producteur: OFGL, DGCL, DGFiP

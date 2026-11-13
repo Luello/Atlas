@@ -431,6 +431,17 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
     )
     sortie.append(
         {
+            "indicateur": "Agriculture et climat",
+            "id": None,
+            "texte": "Le recensement agricole est lu dans sa reprise par l'outil TACCT de l'ADEME (S317 à S320) : Agreste "
+            "ne publie ses résultats communaux qu'en cartes. Le registre V1 n'a pas d'indicateur agricole : les vues "
+            "sont rangées dans « Emploi et économie », en attendant un éventuel thème. Le climat futur (EN3) renvoie "
+            "vers Climadiag Commune : les projections ne sont ouvertes que sur une grille de 8 km. Identifiants S317 "
+            "à S321 créés faute de catalogue.",
+        }
+    )
+    sortie.append(
+        {
             "indicateur": "Synthèses par enjeu",
             "id": None,
             "texte": "Cinq enjeux du portrait (vieillissement et soins, précarité énergétique, fragilités sociales, "

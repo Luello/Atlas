@@ -489,6 +489,39 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     _melodi(brutes / "S316", "DS_TOUR_CAP", ["GEO", "GEO_OBJECT", "ACTIVITY", "UNIT_LOC_RANKING", "L_STAY",
                                              "TOUR_MEASURE", "TIME_PERIOD", "OBS_VALUE"], lignes)
 
+    # S317 à S319 recensement agricole (ADEME) : codes sans zéro initial ; Dijon sans exploitation, Montbard en
+    # grandes cultures avec l'âge des exploitants au secret (cellule vide), Agencourt en viticulture.
+    entete = "index;code_geographique;libelle_geographique;epci;departement"
+    for sid, nom, col, valeur in (
+        ("S317", "otex_12_postes.csv", "otex_12_postes",
+         lambda c: {"21231": "Sans exploitation", "21425": "Grandes cultures", "21001": "Viticulture"}.get(
+             c, "Polyculture, polyélevage")),
+        ("S318", "part_exploitants_plus_de_55_ans.csv", "agriculture_part_over_55",
+         lambda c: {"21231": "", "21425": ""}.get(c, "40")),
+        ("S319", "part_superficie_irriguee_SAU.csv", "part_irr_SAU_2020",
+         lambda c: {"21231": "0", "21425": "2.5"}.get(c, "0")),
+    ):
+        (brutes / sid).mkdir(parents=True, exist_ok=True)
+        lignes = [f"{entete};{col}"] + [f"{i};{code.lstrip('0')};x;;{dep};{valeur(code)}"
+                                        for i, (code, _, dep) in enumerate(communes)]
+        (brutes / sid / nom).write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    # S320 surface agricole par intercommunalité : céréales au secret pour Dijon Métropole.
+    (brutes / "S320").mkdir(parents=True, exist_ok=True)
+    cultures = ["", "_terres_arables", "_terres_arables_cereales", "_terres_arables_oleagineux",
+                "_terres_arables_fourrageres", "_cultures_permanentes", "_cultures_permanentes_vigne",
+                "_cultures_permanentes_fruits", "_herbe"]
+    tete = ["index", "epci"] + [f"exploitation_sau{k}" for k in cultures] + [f"superficie_sau{k}" for k in cultures]
+    valeurs = ["100", "70", "", "40", "30", "20", "15", "5", "40"] + ["9000", "8000", "", "2000", "600", "400",
+                                                                       "300", "30", "600"]
+    (brutes / "S320" / "surfaces_agricoles.csv").write_text(
+        ";".join(tete) + "\n" + ";".join(["0", "242100410"] + valeurs) + "\n", encoding="utf-8")
+    # S321 état écologique des cours d'eau : deux cours d'eau à Montbard, dont l'un traverse aussi Dijon.
+    (brutes / "S321").mkdir(parents=True, exist_ok=True)
+    (brutes / "S321" / "etat_cours_d_eau.csv").write_text(
+        "index;code_geographique;libelle_geographique;cours_d_eau;etat_ecologique\n"
+        "0;21425;Montbard;la Brenne;3\n1;21425;Montbard;canal de Bourgogne;2\n2;21231;Dijon;canal de Bourgogne;2\n",
+        encoding="utf-8")
+
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S034" / "caf_prestations_communes.csv", "w", newline="", encoding="utf-8-sig") as f:

@@ -134,6 +134,9 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S314 | Flux domicile - lieu de travail entre communes (recensement 2020) | INSEE | fichier zip |
 | S315 | APL aux infirmiers, kinésithérapeutes, chirurgiens-dentistes, sages-femmes | DREES | data.gouv.fr, quatre classeurs |
 | S316 | Capacités d'hébergement touristique | INSEE | Melodi `DS_TOUR_CAP` |
+| S317 à S319 | Recensement agricole 2020 par commune : orientation dominante, exploitants de 55 ans ou plus, irrigation | ADEME (TACCT), d'après Agreste | data.gouv.fr |
+| S320 | Surface agricole utilisée par type de culture et par intercommunalité (recensement agricole 2020) | ADEME (TACCT), d'après Agreste | data.gouv.fr |
+| S321 | État écologique des cours d'eau par commune | ADEME (TACCT), d'après les agences de l'eau | data.gouv.fr |
 
 ## Règles appliquées
 

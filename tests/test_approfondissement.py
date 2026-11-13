@@ -172,7 +172,8 @@ def test_chaque_vue_et_chaque_carte_citent_leur_source(chaine):
     sources = lire("meta.json")["sources"]
     for fichier in ("themes/communes/21425-montbard.json", "themes/departement.json"):
         for vues in lire(fichier).values():
-            assert all(v["source"] in sources for v in vues)
+            # Une vue sans donnée calculée (renvoi vers un service extérieur) n'a pas de source mais un lien.
+            assert all(v["source"] in sources or (v["source"] is None and v.get("lien")) for v in vues)
     assert all(c["source"] for c in lire("cartes/couches.json"))
 
 
@@ -319,3 +320,38 @@ def test_autres_soignants_et_hebergement_touristique(chaine):
     vues = lire("themes/communes/21001-agencourt.json").get("emploi-et-economie", [])
     vide = next(v for v in vues if v["id"] == "hebergement_touristique")
     assert not vide["lignes"] and vide["lecture"].startswith("Aucun hôtel")
+
+
+def test_agriculture_secret_et_absence_distingues(chaine):
+    montbard = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["emploi-et-economie"]}
+    faits = {f["libelle"]: f["valeur_texte"] for f in montbard["agriculture"]["lignes"]}
+    assert faits["Orientation agricole dominante"] == "Grandes cultures"
+    # Cellule vide : secret d'Agreste, jamais un zéro ; 2.5 au point décimal devient « 2,5 % ».
+    assert faits["Chefs d'exploitation et coexploitants de 55 ans ou plus"] == "couverte par le secret statistique"
+    assert faits["Part de la surface agricole irriguée"] == "2,5 %"
+    assert montbard["agriculture"]["periode"] == "2020"  # lu dans l'adresse du jeu, au verrou
+    dijon = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["emploi-et-economie"]}
+    faits = {f["libelle"]: f["valeur_texte"] for f in dijon["agriculture"]["lignes"]}
+    assert faits["Orientation agricole dominante"].startswith("aucune exploitation")
+    assert faits["Part de la surface agricole irriguée"] == "sans objet, aucune exploitation"
+    # Code sans zéro initial dans le fichier : rétabli.
+    agencourt = {v["id"]: v for v in lire("themes/communes/21001-agencourt.json")["emploi-et-economie"]}
+    assert agencourt["agriculture"]["lignes"][0]["valeur_texte"] == "Viticulture"
+    metropole = {v["id"]: v for v in lire("themes/intercommunalites/242100410-dijon-metropole.json")["emploi-et-economie"]}
+    sau = {r["libelle"]: r["cellules"] for r in metropole["surface_agricole"]["lignes"]}
+    assert sau["Céréales"][0]["etat"] == "secret" and sau["Terres arables"][1]["texte"] == "89 %"
+    assert sau["Vergers"][1]["texte"] == "0,3 %"
+    dep = {v["id"]: v for v in lire("themes/departement.json")["emploi-et-economie"]}
+    orient = {r["libelle"]: r["cellules"][0]["texte"] for r in dep["orientations_agricoles"]["lignes"]}
+    assert orient["Sans exploitation"] == "1" and dep["orientations_agricoles"]["lignes"][-1]["libelle"] == (
+        "Sans exploitation")
+
+
+def test_cours_d_eau_et_renvoi_climat(chaine):
+    env = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["environnement-et-risques"]}
+    assert [r["libelle"] for r in env["cours_d_eau"]["lignes"]] == ["Canal de Bourgogne", "La Brenne"]
+    assert env["cours_d_eau"]["lecture"].startswith("1 cours d'eau sur 2")
+    assert env["climat_futur"]["lien"]["url"].startswith("https://meteofrance.com/")
+    dep = {v["id"]: v for v in lire("themes/departement.json")["environnement-et-risques"]}
+    # Le canal traverse deux communes : il compte une fois.
+    assert dep["cours_d_eau"]["lecture"].startswith("2 cours d'eau")

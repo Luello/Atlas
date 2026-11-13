@@ -448,6 +448,10 @@ html {
 .vue__note {
 	margin-top: -2px !important;
 }
+.vue__lien {
+	font-size: 14px;
+	font-weight: 500;
+}
 .vue__source {
 	margin-top: auto !important;
 	padding-top: 8px;

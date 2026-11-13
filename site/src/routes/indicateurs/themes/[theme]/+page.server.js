@@ -6,7 +6,7 @@ export function load({ params }) {
 	const meta = lireMeta();
 	const theme = meta.themes.find((t) => t.slug === params.theme);
 	const vues = lireVuesDepartement()[params.theme] ?? [];
-	const utiles = new Set(vues.map((v) => v.source));
+	const utiles = new Set(vues.map((v) => v.source).filter(Boolean));
 	const liste = meta.themes.filter((t) => t.disponible);
 	const i = liste.findIndex((t) => t.slug === params.theme);
 	return {

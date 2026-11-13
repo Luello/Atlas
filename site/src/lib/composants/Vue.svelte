@@ -55,6 +55,7 @@
 			</dl>
 		{/if}
 		{#each vue.notes ?? [] as n, i (i)}<p class="legende vue__note">{n}</p>{/each}
+		{#if vue.lien}<p class="vue__lien"><a href={vue.lien.url} rel="external noopener">{vue.lien.texte}</a></p>{/if}
 	{/if}
 	{#if source}
 		<p class="vue__source" title={source.nom}>Source : {source.producteur}{#if periode}{' · '}<span class="num">{periode}</span>{/if}</p>

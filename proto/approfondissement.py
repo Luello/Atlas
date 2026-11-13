@@ -1362,6 +1362,29 @@ METHODES_VUES |= {
         "Risques recensés commune par commune par le dossier départemental des risques majeurs (base GASPAR).",
         "Un risque est précisé par ses formes quand le dossier les donne (crue lente, coulée de boue…).",
     ],
+    "agriculture": [
+        "Orientation technico-économique de la commune en 12 postes : la production qui fait au moins les deux tiers "
+        "de la production brute standard de ses exploitations ; sinon « exploitations non classées ».",
+        "Part des chefs d'exploitation et coexploitants de 55 ans ou plus, et part de la surface agricole utilisée "
+        "irriguée au moins une fois dans l'année, telles que publiées.",
+        "Une valeur absente du fichier est un secret statistique d'Agreste, jamais un zéro. Une commune issue d'une "
+        "fusion après le recensement n'a pas de part calculable : les effectifs ne sont pas publiés.",
+    ],
+    "orientations_agricoles": [
+        "Communes du territoire comptées selon leur orientation agricole dominante, sans pondération par la surface.",
+    ],
+    "surface_agricole": [
+        "Surface agricole utilisée des exploitations ayant leur siège dans l'intercommunalité, par type de culture ; "
+        "les sous-catégories (« dont ») n'épuisent pas leur catégorie.",
+        "Part de la surface : hectares de la culture rapportés à la surface agricole utilisée totale.",
+    ],
+    "cours_d_eau": [
+        "Cours d'eau ou tronçons nommés qui traversent la commune, avec leur état écologique (cinq classes).",
+        "Pour une intercommunalité ou le département, chaque cours d'eau compte une fois.",
+    ],
+    "climat_futur": [
+        "Aucune projection n'est calculée ici : la page renvoie vers le service de Météo-France.",
+    ],
 }
 
 
@@ -2363,6 +2386,196 @@ def vues_risques_majeurs(con, p: Portee) -> dict:
     return sortie
 
 
+# ------------------------------------------------------------------------- agriculture, cours d'eau, climat
+
+SANS_EXPLOITATION = "Sans exploitation"
+SECRET_AGRESTE = {"texte": "secret statistique", "etat": "secret"}
+
+
+def _millesime_url(sid: str) -> str | None:
+    """Millésime écrit dans l'adresse du jeu (« …-en-2020-… »), lu au verrou : aucune date en dur."""
+    for f in lire_verrou().get(sid, {}).get("fichiers", []):
+        m = re.search(r"-en-(\d{4})(?:-|/)", f.get("url", ""))
+        if m:
+            return m.group(1)
+    return None
+
+
+def _une_valeur(lignes: list) -> tuple[str, str | None]:
+    """Valeur communale d'un fichier par commune : (« valeur », texte), (« secret », None), (« plusieurs », None)
+    quand plusieurs communes du fichier sont devenues une seule, ou (« absente », None)."""
+    if not lignes:
+        return "absente", None
+    if len(lignes) > 1:
+        return "plusieurs", None
+    v = lignes[0][0]
+    return ("valeur", str(v).strip()) if v is not None and str(v).strip() else ("secret", None)
+
+
+def _part_agricole(lignes: list, sans_exploitation: bool) -> str | None:
+    etat, v = _une_valeur(lignes)
+    if sans_exploitation:
+        return "sans objet, aucune exploitation"
+    if etat == "valeur":
+        x = nombre(v)
+        return f"{formater(x, 0 if x == round(x) else 1)} %" if x is not None else None
+    return {"secret": "couverte par le secret statistique",
+            "plusieurs": "non calculable (communes fusionnées depuis le recensement)"}.get(etat)
+
+
+SAU_CULTURES = [
+    ("terres_arables", "Terres arables", None),
+    ("terres_arables_cereales", "Céréales", "dont"),
+    ("terres_arables_oleagineux", "Oléagineux", "dont"),
+    ("terres_arables_fourrageres", "Cultures fourragères", "dont"),
+    ("cultures_permanentes", "Cultures permanentes", None),
+    ("cultures_permanentes_vigne", "Vigne", "dont"),
+    ("cultures_permanentes_fruits", "Vergers", "dont"),
+    ("herbe", "Surfaces toujours en herbe", None),
+]
+
+
+def vues_agriculture(con, p: Portee) -> dict:
+    """Recensement agricole 2020, repris par l'ADEME (TACCT) : orientation, âge des exploitants, irrigation par
+    commune ; surface agricole utilisée par type de culture pour l'intercommunalité."""
+    if not _a_colonnes(con, "brut_S317", "code_geographique", "otex_12_postes"):
+        return {}
+    annee = _millesime_url("S317")
+    otex = _vers_communes(con, _par_commune(con, "SELECT code_geographique, otex_12_postes FROM brut_S317"))
+    age = (_vers_communes(con, _par_commune(con, "SELECT code_geographique, agriculture_part_over_55 FROM brut_S318"))
+           if _a_colonnes(con, "brut_S318", "agriculture_part_over_55") else None)
+    irr = (_vers_communes(con, _par_commune(con, "SELECT code_geographique, part_irr_SAU_2020 FROM brut_S319"))
+           if _a_colonnes(con, "brut_S319", "part_irr_SAU_2020") else None)
+    sau = ({r[0]: r[1:] for r in con.execute(
+        "SELECT epci, " + ", ".join(f"superficie_sau{'_' + k if k else ''}, exploitation_sau{'_' + k if k else ''}"
+                                    for k in [""] + [c for c, *_ in SAU_CULTURES]) + " FROM brut_S320").fetchall()}
+           if _a_colonnes(con, "brut_S320", "superficie_sau", "epci") else {})
+    note_ademe = ("Résultats communaux du recensement agricole d'Agreste, repris par l'outil TACCT de l'ADEME ; une "
+                  "exploitation est rattachée à la commune de son siège.")
+    sortie: dict = {}
+    for t in p.tous:
+        vues = []
+        if t.type == "commune":
+            etat, lib = _une_valeur(otex.get(t.code, []))
+            if etat == "absente":
+                continue
+            sans = lib == SANS_EXPLOITATION
+            orientation = ("aucune exploitation agricole n'a son siège dans la commune" if sans
+                           else lib if etat == "valeur" else
+                           "non calculable (communes fusionnées depuis le recensement)" if etat == "plusieurs"
+                           else "non renseignée")
+            faits = [("Orientation agricole dominante", orientation)]
+            if age is not None and (x := _part_agricole(age.get(t.code, []), sans)):
+                faits.append(("Chefs d'exploitation et coexploitants de 55 ans ou plus", x))
+            if irr is not None and (x := _part_agricole(irr.get(t.code, []), sans)):
+                faits.append(("Part de la surface agricole irriguée", x))
+            vues.append({"id": "agriculture", "type": "faits", "titre": "Agriculture", "source": "S317",
+                         "periode": annee, "lecture": None, "notes": [note_ademe],
+                         "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]})
+        else:
+            compte: dict[str, int] = {}
+            for c in p.communes_de(t):
+                etat, lib = _une_valeur(otex.get(c, []))
+                if etat == "valeur":
+                    compte[lib] = compte.get(lib, 0) + 1
+            if compte:
+                n = sum(compte.values())
+                rangs = [{"libelle": lib, "cellules": [cellule(k), {"texte": f"{formater(100 * k / n)} %",
+                                                                    "etat": "valeur"}]}
+                         for lib, k in sorted(compte.items(), key=lambda kv: (kv[0] == SANS_EXPLOITATION, -kv[1],
+                                                                                kv[0]))]
+                vues.append(grille("orientations_agricoles", "Orientation agricole dominante des communes", "S317",
+                                   annee, ["Orientation", "Communes", "Part des communes"], rangs,
+                                   f"{formater(n)} communes classées ; une commune est rattachée à la production qui "
+                                   "fait au moins les deux tiers de la production de ses exploitations.",
+                                   [note_ademe]))
+        if t.type == "epci" and t.code in sau:
+            x = sau[t.code]
+            total = _num(x[0])
+            rangs = []
+            for i, (_, lib, dont) in enumerate(SAU_CULTURES, start=1):
+                surf, expl = _num(x[2 * i]), _num(x[2 * i + 1])
+                rangs.append({"libelle": lib, "precision": dont,
+                              "cellules": [cellule(surf) if surf is not None else SECRET_AGRESTE,
+                                           ({"texte": f"{formater(100 * surf / total, 1 if surf < total / 100 else 0)} %",
+                                             "etat": "valeur"}
+                                            if surf is not None and total else SECRET_AGRESTE),
+                                           cellule(expl) if expl is not None else SECRET_AGRESTE]})
+            lecture = (f"{formater(total)} hectares de surface agricole utilisée, exploités par "
+                       f"{formater(_num(x[1]))} exploitations ayant leur siège dans l'intercommunalité."
+                       if total is not None and _num(x[1]) is not None else None)
+            vues.append(grille("surface_agricole", "Surface agricole utilisée par type de culture", "S320", annee,
+                               ["Culture", "Hectares", "Part de la surface", "Exploitations"], rangs, lecture,
+                               ["Surfaces des exploitations ayant leur siège dans l'intercommunalité, où qu'elles "
+                                "soient situées. Une exploitation compte dans chaque culture qu'elle pratique.",
+                                "Une cellule couverte par le secret statistique ne veut pas dire que la culture est "
+                                "absente."]))
+        if vues:
+            sortie[t.cle] = vues
+    return sortie
+
+
+ETATS_ECOLOGIQUES = {"1": "Très bon", "2": "Bon", "3": "Moyen", "4": "Médiocre", "5": "Mauvais", "U": "Non déterminé"}
+
+
+def vues_cours_d_eau(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S321", "code_geographique", "cours_d_eau", "etat_ecologique"):
+        return {}
+    lignes = _vers_communes(con, _par_commune(
+        con, "SELECT code_geographique, cours_d_eau, etat_ecologique FROM brut_S321 WHERE cours_d_eau IS NOT NULL"))
+    notes = ["État écologique évalué par les agences de l'eau pour la directive-cadre sur l'eau, réévalué tous les "
+             "six ans ; un cours d'eau sans station de mesure est évalué d'après les pressions qu'il subit.",
+             "Le bon état écologique ne dit rien de la baignade, qui relève d'un contrôle sanitaire distinct."]
+    sortie: dict = {}
+    for t in p.tous:
+        if t.type == "commune":
+            ls = sorted(set(lignes.get(t.code, [])), key=lambda x: (str(x[0]).lower()))
+            if not ls:
+                continue
+            rangs = [{"libelle": nom[:1].upper() + nom[1:], "valeur_texte": ETATS_ECOLOGIQUES.get(str(e), "—")}
+                     for nom, e in ls]
+            bons = sum(1 for _, e in ls if str(e) in ("1", "2"))
+            sortie[t.cle] = [{"id": "cours_d_eau", "type": "faits", "titre": "État écologique des cours d'eau",
+                              "source": "S321", "periode": None, "notes": notes, "lignes": rangs,
+                              "lecture": f"{formater(bons)} cours d'eau sur {formater(len(ls))} en bon ou très bon "
+                                         "état écologique."}]
+            continue
+        noms: dict[str, str] = {}
+        for c in p.communes_de(t):
+            for nom, e in lignes.get(c, []):
+                noms.setdefault(nom, str(e))
+        if not noms:
+            continue
+        compte: dict[str, int] = {}
+        for e in noms.values():
+            compte[e] = compte.get(e, 0) + 1
+        rangs = [{"libelle": lib, "cellules": [cellule(compte[k]), {"texte": f"{formater(100 * compte[k] / len(noms))} %",
+                                                                     "etat": "valeur"}]}
+                 for k, lib in ETATS_ECOLOGIQUES.items() if k in compte]
+        sortie[t.cle] = [grille("cours_d_eau", "État écologique des cours d'eau", "S321", None,
+                                ["État écologique", "Cours d'eau", "Part des cours d'eau"], rangs,
+                                f"{formater(len(noms))} cours d'eau ou tronçons nommés traversent le territoire.",
+                                notes)]
+    return sortie
+
+
+CLIMADIAG = "https://meteofrance.com/climadiag-commune"
+
+
+def vues_climat_futur(con, p: Portee) -> dict:
+    """Aucun tableau ouvert par commune : renvoi vers le service de Météo-France (fonction F-EVO-04)."""
+    sortie: dict = {}
+    for t in p.tous:
+        sortie[t.cle] = [{"id": "climat_futur", "type": "faits", "titre": "Climat futur", "source": None,
+                          "periode": None, "notes": [], "lignes": [],
+                          "lecture": "Les projections de jours très chauds, de sécheresse et de précipitations selon la "
+                                     "trajectoire de réchauffement de référence pour l'adaptation ne sont pas encore "
+                                     "reprises ici : Météo-France ne les publie par commune que dans son service "
+                                     "Climadiag Commune, et en données brutes sur une grille de 8 km.",
+                          "lien": {"texte": "Ouvrir Climadiag Commune (Météo-France)", "url": CLIMADIAG}}]
+    return sortie
+
+
 CONSTRUCTEURS = {
     "Démographie": vues_demographie,
     "Revenus et social": vues_revenus,
@@ -2385,12 +2598,13 @@ COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
                                           vues_soldes(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
-    "Emploi et économie": lambda con, p: _fusion(vues_flux(con, p), vues_tourisme(con, p)),
+    "Emploi et économie": lambda con, p: _fusion(vues_flux(con, p), vues_tourisme(con, p), vues_agriculture(con, p)),
     "Santé": vues_soignants,
     "Éducation": vues_ecoles,
     "Revenus et social": vues_ircom,
     "Foncier": vues_friches,
-    "Environnement et risques": vues_risques_majeurs,
+    "Environnement et risques": lambda con, p: _fusion(vues_risques_majeurs(con, p), vues_cours_d_eau(con, p),
+                                                       vues_climat_futur(con, p)),
     "Contexte territorial": acteurs.vues_aire_attraction,
 }
 

@@ -60,7 +60,7 @@ export function pageTheme(dossier, slug, themeSlug) {
 	const ids = new Set(blocs.map((b) => b.id));
 	const garder = (l) => (l ?? []).filter((p) => ids.has(p.indicateur));
 	const vues = lireVues(dossier, slug)[themeSlug] ?? [];
-	const utiles = new Set(vues.map((v) => v.source));
+	const utiles = new Set(vues.map((v) => v.source).filter(Boolean)); // une vue de renvoi n'a pas de source
 	return {
 		theme: liste[i],
 		blocs,
