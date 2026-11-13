@@ -328,6 +328,127 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             w.writerow([f"D{i}-R", f"D{i}-0", code, "D", "2025-05-01"])
         w.writerow(["D-X", "", "", "G", "2024-01-01"])  # adresse non géocodée : sans commune
 
+    # Lot 5 : répertoire national des élus (avec des colonnes personnelles jamais chargées), cantons et
+    # circonscriptions, participation, dispositifs de l'ANCT, aires d'attraction.
+    personnel = ["Code sexe", "Date de naissance", "Code de la catégorie socio-professionnelle",
+                 "Libellé de la catégorie socio-professionnelle"]
+    for sid in ("S301", "S302", "S303", "S304", "S305", "S306", "S307", "S308", "S309", "S310", "S311", "S312"):
+        (brutes / sid).mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S301" / "elus-conseillers-municipaux-cm.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code du département", "Code de la commune", "Libellé de la commune", "Nom de l'élu",
+                    "Prénom de l'élu", *personnel, "Date de début du mandat", "Libellé de la fonction",
+                    "Date de début de la fonction", "Code nationalité"])
+        for i, (code, _, dep) in enumerate(communes):
+            fonctions = [""] if i == 7 else ["2ème adjoint au Maire", "Maire", "1er adjoint au Maire", ""]
+            for k, fonction in enumerate(fonctions):
+                w.writerow([dep, code, "x", f"NOM{i}-{k}", f"Prénom{k}", "F", "1970-01-01", "38", "Cadre",
+                            "2026-03-15", fonction, "2026-03-20" if fonction else "", "FR"])
+    with open(brutes / "S302" / "elus-conseillers-communautaires-epci.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code du département", "N° SIREN", "Libellé de l'EPCI", "Nom de l'élu", "Prénom de l'élu",
+                    *personnel, "Date de début du mandat", "Libellé de la fonction", "Date de début de la fonction"])
+        # Dijon Métropole a ses fonctions ; le Montbardois n'en a pas dans le répertoire.
+        for siren, fonctions in (("242100410", ["Président du conseil communautaire",
+                                                "2eme Vice-président du conseil communautaire",
+                                                "10eme Vice-président du conseil communautaire",
+                                                "1er Vice-président du conseil communautaire", ""]),
+                                 ("242101491", ["", ""])):
+            for k, fonction in enumerate(fonctions):
+                w.writerow(["21", siren, "x", f"EPCI{k}", "Élu", "M", "1960-01-01", "37", "Cadre", "2026-03-15",
+                            fonction, "2026-04-16" if fonction else ""])
+    with open(brutes / "S303" / "elus-conseillers-departementaux-cd.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code du département", "Libellé du département", "Code du canton", "Libellé du canton",
+                    "Nom de l'élu", "Prénom de l'élu", *personnel, "Date de début du mandat", "Libellé de la fonction",
+                    "Date de début de la fonction"])
+        for canton, lib in (("2108", "Dijon-1"), ("2109", "Dijon-2"), ("2119", "Montbard")):
+            for k in range(2):
+                fonction = "Président du conseil départemental" if canton == "2119" and k == 0 else ""
+                w.writerow(["21", "Côte-d'Or", canton, lib, f"CD{canton}-{k}", "Élu", "F", "1965-01-01", "33", "x",
+                            "2021-07-01", fonction, "2021-07-01" if fonction else ""])
+    with open(brutes / "S304" / "elus-deputes-dep.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code du département", "Libellé du département", "Code de la collectivité à statut particulier",
+                    "Libellé de la collectivité à statut particulier", "Code de la circonscription législative",
+                    "Libellé de la circonscription législative", "Nom de l'élu", "Prénom de l'élu", *personnel,
+                    "Date de début du mandat"])
+        for c in ("2101", "2104"):
+            w.writerow(["21", "Côte-d'Or", "", "", c, "x", f"DEP{c}", "Élue", "F", "1980-01-01", "33", "x", "2024-07-08"])
+    with open(brutes / "S305" / "elus-senateurs-sen.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code du département", "Libellé du département", "Code de la collectivité à statut particulier",
+                    "Libellé de la collectivité à statut particulier", "Nom de l'élu", "Prénom de l'élu", *personnel,
+                    "Date de début du mandat"])
+        w.writerow(["21", "Côte-d'Or", "", "", "SENA", "Teur", "M", "1950-01-01", "74", "x", "2020-10-01"])
+    with open(brutes / "S306" / "v_commune_2026.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=",", quoting=csv.QUOTE_ALL)
+        w.writerow(["TYPECOM", "COM", "REG", "DEP", "CTCD", "ARR", "TNCC", "NCC", "NCCENR", "LIBELLE", "CAN",
+                    "COMPARENT"])
+        for code, _, dep in communes:
+            w.writerow(["COM", code, "", dep, "", "", "", "", "", "x", "2199" if code == "21231" else "2119", ""])
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["CODE DPT", "NOM DPT", "CODE COMMUNE", "NOM COMMUNE", "CODE CIRC LEGISLATIVE", "CODE CANTON",
+               "NOM CANTON"])
+    for code, _, dep in communes:
+        if dep != "21":
+            continue
+        if code == "21231":  # Dijon : deux cantons, deux circonscriptions
+            ws.append([21, "Côte-d'Or", 231, "Dijon", 1, 8, "Dijon-1"])
+            ws.append([21, "Côte-d'Or", 231, "Dijon", 4, 9, "Dijon-2"])
+        else:
+            ws.append([21, "Côte-d'Or", int(code[2:]), "x", 4, 19, "Montbard"])
+    ws.append(["ZA", "Guadeloupe", 101, "Les Abymes", 1, 1, "Les Abymes-1"])  # code du ministère : non officiel
+    wb.save(brutes / "S307" / "Table_de_correspondance_circo_legislatives2017-1.xlsx")
+    with open(brutes / "S308" / "Municipales_2026_-_Resultats_-_Communes_2026-03-20.csv", "w", newline="",
+              encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code département", "Libellé département", "Code commune", "Libellé commune", "Inscrits", "Votants",
+                    "% Votants", "Nuance liste 1", "Nom candidat 1"])
+        for i, (code, pop, dep) in enumerate(communes):
+            if i == 3:
+                continue  # pas de résultat publié
+            inscrits = max(1, round(pop * 0.75))
+            w.writerow([dep, "x", code, "x", inscrits, round(inscrits * r.uniform(0.4, 0.8)), "x", "LDIV", "CANDIDAT"])
+    with open(brutes / "S309" / "Liste_des_communes_beneficiaires_COG_2026_.csv", "w", newline="",
+              encoding="utf-8") as f:
+        f.write('"insee_com","lib_com","id_pvd","date_signature"\n"21425","Montbard","pvd-27-21-7","18/06/2021"\n')
+    with open(brutes / "S310" / "villes_action_coeur_de_ville.csv", "w", newline="", encoding="utf-8") as f:
+        f.write("insee_com;id_acv;lib_acv;date_signature\n21231;ACV999;Dijon;2018-03-27\n")
+    with open(brutes / "S311" / "Liste_des_communes_beneficiaires_COG_2026_.csv", "w", newline="",
+              encoding="utf-8") as f:
+        f.write('"insee_com","lib_com","id_fs","lib_fs"\n"21425","Montbard","1","France services de Montbard"\n'
+                '"21231","Dijon","2","France services Dijon Grésilles"\n"21231","Dijon","3","France services Dijon Nord"\n')
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "AAV2020"
+    ws.append(["Aires d'attraction des villes 2020"])
+    comp = wb.create_sheet("Composition_communale")
+    comp.append(["Aires d'attraction des villes 2020"])
+    comp.append(["Code géographique", "Libellé géographique", "Aire", "Libellé", "Catégorie", "Département", "Région"])
+    comp.append(["CODGEO", "LIBGEO", "AAV2020", "LIBAAV2020", "CATEAAV2020", "DEP", "REG"])
+    for code, pop, dep in communes:
+        cat, aire, lib = ((11, "028", "Dijon") if code == "21231" else (11, "442", "Montbard") if code == "21425"
+                          else (20, "028", "Dijon") if pop > 300 else (30, "000", "Commune hors attraction des villes"))
+        comp.append([code, "x", aire, lib, cat, dep, ""])
+    import io
+
+    tampon = io.BytesIO()
+    wb.save(tampon)
+    with zipfile.ZipFile(brutes / "S312" / "AAV2020_au_01-01-2026.zip", "w") as z:
+        z.writestr("AAV2020_au_01-01-2026.xlsx", tampon.getvalue())
+
+    # S313 catégories socioprofessionnelles des 15 ans ou plus (exploitation complémentaire).
+    lignes = []
+    for code, pop, _ in communes:
+        parts = [0.01, 0.04, 0.10, 0.14, 0.15, 0.12, 0.30, 0.14]
+        for pcs, part_ in zip(("1", "2", "3", "4", "5", "6", "7", "9"), parts, strict=True):
+            lignes.append([code, "COM", "_T", pcs, "Y_GE15", "POP", "2023", round(pop * 0.85 * part_, 1)])
+        lignes.append([code, "COM", "_T", "_T", "Y_GE15", "POP", "2023", round(pop * 0.85, 1)])
+    _melodi(brutes / "S313", "DS_RP_POPULATION_COMP", ["GEO", "GEO_OBJECT", "SEX", "PCS", "AGE", "RP_MEASURE",
+                                                       "TIME_PERIOD", "OBS_VALUE"], lignes)
+
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S034" / "caf_prestations_communes.csv", "w", newline="", encoding="utf-8-sig") as f:

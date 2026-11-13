@@ -99,33 +99,71 @@ def dbf_vers_csv(chemin: Path) -> Path:
     return cible
 
 
-def xls_vers_csv(chemin: Path, regle: dict) -> Path:
-    """Tableau d'un ancien classeur Excel (.xls) copié en CSV UTF-8, à côté du fichier brut.
+def _lignes_tableur(chemin: Path, feuille: str | None) -> list[list]:
+    """Lignes d'une feuille de classeur, .xls (xlrd) ou .xlsx (openpyxl). Un .xlsx dont la feuille de styles est
+    invalide (aires d'attraction des villes de l'INSEE) est relu sans elle : les valeurs n'en dépendent pas."""
+    if chemin.suffix.lower() == ".xls":
+        import xlrd  # seulement pour les sources livrées en .xls
 
-    `regle` : `apres`, texte de la cellule d'en-tête à partir de laquelle commencent les données (après
-    `lignes_entete` lignes) ; `colonnes`, noms donnés aux colonnes ; `code`, colonnes département et commune dont
-    l'assemblage donne le code officiel (« 210 » et « 425 » : 21425)."""
-    import xlrd  # seulement pour les sources livrées en .xls
+        wb = xlrd.open_workbook(chemin)
+        f = wb.sheet_by_name(feuille) if feuille else wb.sheet_by_index(0)
+        return [f.row_values(i) for i in range(f.nrows)]
 
-    feuille = xlrd.open_workbook(chemin).sheet_by_index(0)
-    debut = next(i for i in range(feuille.nrows) if regle["apres"] in [str(v).strip() for v in feuille.row_values(i)])
-    noms = regle["colonnes"]
+    try:
+        wb = load_workbook(chemin, read_only=True, data_only=True)
+    except ValueError:
+        sans_styles = chemin.parent / "csv" / (chemin.stem + "_sans_styles.xlsx")
+        sans_styles.parent.mkdir(exist_ok=True)
+        with zipfile.ZipFile(chemin) as src, zipfile.ZipFile(sans_styles, "w") as dst:
+            for i in src.infolist():
+                if i.filename != "xl/styles.xml":
+                    dst.writestr(i, src.read(i.filename))
+        wb = load_workbook(sans_styles, read_only=True, data_only=True)
+    ws = wb[feuille] if feuille else wb.worksheets[0]
+    ws.reset_dimensions()  # dimensions parfois fausses dans le fichier : toutes les colonnes sont relues
+    lignes = [list(r) for r in ws.iter_rows(values_only=True)]
+    wb.close()
+    return lignes
+
+
+def code_assemble(departement: str, commune: str) -> str:
+    """Code officiel à partir du département et du numéro de commune : « 210 » et « 425 » (IRCOM), ou « 21 » et
+    « 3 » (ministère de l'Intérieur) ; un code d'outre-mer du ministère (« ZA ») n'est pas un code officiel."""
+    d, c = departement.strip(), commune.strip()
+    if not c.isdigit():
+        return ""
+    d = d[:2] if len(d) == 3 else d.zfill(2)
+    return d + c.zfill(3) if re.fullmatch(r"\d\d|2[AB]", d) or (d == "97" and len(c) == 3) else ""
+
+
+def tableur_vers_csv(chemin: Path, regle: dict) -> Path:
+    """Tableau d'un classeur (.xls ou .xlsx) copié en CSV UTF-8, à côté du fichier brut.
+
+    `regle` : `feuille` (la première par défaut) ; `apres`, texte d'une cellule de la ligne d'en-tête ; les données
+    commencent `lignes_entete` lignes plus bas (1 par défaut) ; `colonnes`, noms donnés aux colonnes (sinon ceux de
+    l'en-tête) ; `code`, colonnes département et commune dont l'assemblage donne le code officiel."""
+    lignes = _lignes_tableur(chemin, regle.get("feuille"))
+    debut = next(i for i, r in enumerate(lignes) if regle["apres"] in [str(v).strip() for v in r if v is not None])
+    noms = regle.get("colonnes") or [str(v).strip() for v in lignes[debut] if v is not None]
     code = regle.get("code")
     cible = chemin.parent / "csv" / (chemin.stem + ".csv")
     cible.parent.mkdir(exist_ok=True)
 
     def texte(v) -> str:
+        if v is None:
+            return ""
         return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v).strip()
 
     with open(cible, "w", encoding="utf-8", newline="") as s:
         w = csv.writer(s, delimiter=";", lineterminator="\n")
         w.writerow(noms + (["code_commune"] if code else []))
-        for i in range(debut + regle.get("lignes_entete", 2), feuille.nrows):
-            ligne = [texte(v) for v in feuille.row_values(i)][: len(noms)]
+        for r in lignes[debut + regle.get("lignes_entete", 1):]:
+            ligne = [texte(v) for v in r][: len(noms)]
+            if not any(ligne):
+                continue
             ligne += [""] * (len(noms) - len(ligne))
             if code:
-                d, c = ligne[noms.index(code["departement"])], ligne[noms.index(code["commune"])]
-                ligne.append(d[:2] + c if len(d) == 3 and len(c) == 3 else "")
+                ligne.append(code_assemble(ligne[noms.index(code["departement"])], ligne[noms.index(code["commune"])]))
             w.writerow(ligne)
     return cible
 
@@ -229,12 +267,14 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
                                     z.extract(nom, dossier / "extrait")
                                     fichiers.append(dossier / "extrait" / nom)
                 else:
-                    fichiers = sorted(p for p in [*dossier.glob("*.csv"), *dossier.glob("*.csv.gz")]
+                    classeurs = [*dossier.glob("*.xls"), *dossier.glob("*.xlsx")] if lecture.get("tableur") else []
+                    fichiers = sorted(p for p in [*dossier.glob("*.csv"), *dossier.glob("*.csv.gz"), *classeurs]
                                       if not p.name.startswith("resolution"))
                 if lecture.get("encodage"):
                     fichiers = [transcoder(p, lecture["encodage"]) for p in fichiers]
                 fichiers = [dbf_vers_csv(p) if p.suffix.lower() == ".dbf" else p for p in fichiers]
-                fichiers = [xls_vers_csv(p, lecture["xls"]) if p.suffix.lower() == ".xls" else p for p in fichiers]
+                fichiers = [tableur_vers_csv(p, lecture["tableur"]) if p.suffix.lower() in (".xls", ".xlsx") and
+                            lecture.get("tableur") else p for p in fichiers]
                 if fichiers:
                     rapport[sid] = {"lignes": charger_csv(con, table_brute(sid), fichiers, None, lecture.get("options"),
                                                           lecture.get("garder"))}

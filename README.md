@@ -122,6 +122,15 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S148 | Déploiements du haut et très haut débit fixe, par commune | Arcep | data.gouv.fr (couche, table .dbf lue) |
 | S151 | Comptes des communes (agrégats) | OFGL | data.ofgl.fr |
 | S209 | Subventions DETR, DSIL, DPV, DSID | DGCL | data.gouv.fr |
+| S071 | DPE des logements existants (depuis juillet 2021) | ADEME | API data-fair, export paginé de cinq champs |
+| S210 | Impôt sur le revenu par collectivité (IRCOM) | DGFiP | data.gouv.fr, un .xls par département |
+| S301 à S305 | Répertoire national des élus : municipaux, communautaires, départementaux, députés, sénateurs | Ministère de l'Intérieur | data.gouv.fr ; noms, fonctions et dates seulement |
+| S306 | Code officiel géographique 2026 (canton de chaque commune) | INSEE | fichier |
+| S307 | Correspondance communes, cantons et circonscriptions législatives | Ministère de l'Intérieur | data.gouv.fr (xlsx) |
+| S308 | Municipales 2026, premier tour : inscrits et votants par commune | Ministère de l'Intérieur | data.gouv.fr ; ni liste, ni nuance |
+| S309 à S311 | Petites villes de demain, Action cœur de ville, France services | ANCT, Banque des Territoires | data.gouv.fr, export Opendatasoft |
+| S312 | Aires d'attraction des villes 2020, communes au 1er janvier 2026 | INSEE | fichier (xlsx, styles ignorés) |
+| S313 | Recensement 2023, population par catégorie socioprofessionnelle | INSEE | Melodi `DS_RP_POPULATION_COMP` |
 
 ## Règles appliquées
 

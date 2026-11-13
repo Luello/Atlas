@@ -147,7 +147,9 @@ def construire_fond(contours: dict[str, dict], epci_de: dict[str, str | None], l
 def seuils_quantiles(valeurs: list[float], decimales: int, classes: int = 5) -> list[float]:
     """Seuils de classes à effectifs voisins, arrondis à la précision de l'indicateur, sans doublon."""
     tri = sorted(valeurs)
-    seuils = []
+    seuils: list[float] = []
+    if not tri:  # aucune valeur diffusée dans le département : une seule classe, la carte dit l'état de chaque commune
+        return seuils
     for i in range(1, classes):
         s = round(tri[min(len(tri) - 1, i * len(tri) // classes)], decimales)
         if s > tri[0] and s not in seuils and s <= tri[-1]:

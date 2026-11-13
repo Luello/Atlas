@@ -662,3 +662,19 @@ indicateurs:
     portrait: false
     absence: hors_couverture
     phrase: "{territoire} est classée « {valeur} » dans la grille communale de densité."
+
+  - id: A01
+    theme: Acteurs et gouvernance
+    libelle: Participation au premier tour des élections municipales
+    unite: "%"
+    calcul: {type: agregat, source: S308, code: code_commune, valeur: votants, denominateur: inscrits, facteur: 100, periode_titre: 'Municipales (\d{4})'}
+    source: S308
+    agregation: ratio
+    comparable: true
+    sens: neutre
+    fiabilite_base: A
+    decimales: 1
+    portrait: false
+    absence: hors_couverture
+    absence_raison: "Pas de résultat du premier tour publié pour cette commune."
+    phrase: "{valeur} % des inscrits ont voté au premier tour des élections municipales de {fin}."

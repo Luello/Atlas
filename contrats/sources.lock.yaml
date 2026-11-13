@@ -392,3 +392,122 @@ S210:
     url: https://static.data.gouv.fr/resources/limpot-sur-le-revenu-par-collectivite-territoriale-ircom/20260526-131537/ircom-2025-revenus-2024.zip
   nom: Impôt sur le revenu par collectivité territoriale (IRCOM), dernier millésime
     publié
+S301:
+  acquis_le: '2026-11-11T22:35:13Z'
+  fichiers:
+  - fichier: S301/elus-conseillers-municipaux-cm.csv
+    sha256: 4f789c80187fe14aa1e557b0c5c65b1891d0d67f586835693dd5d709d0ee9f2d
+    taille: 65305658
+    titre: elus-conseillers-municipaux-cm.csv
+    url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-154802/elus-conseiller-municipal-cm.csv
+  nom: Répertoire national des élus, conseillers municipaux (maires et adjoints)
+S302:
+  acquis_le: '2026-11-11T22:35:14Z'
+  fichiers:
+  - fichier: S302/elus-conseillers-communautaires-epci.csv
+    sha256: a17640b8944f30197c4f9c1dcd56c9c459b4aff2415d9df0419b935136353472
+    taille: 9952941
+    titre: elus-conseillers-communautaires-epci.csv
+    url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-154854/elus-conseiller-communautaire-epci.csv
+  nom: Répertoire national des élus, conseillers communautaires
+S303:
+  acquis_le: '2026-11-11T22:35:14Z'
+  fichiers:
+  - fichier: S303/elus-conseillers-departementaux-cd.csv
+    sha256: 7af7a47ebab9c1512c5365f54760310c3d7740602edaed864021fa3bd6f1a121
+    taille: 534173
+    titre: elus-conseillers-departementaux-cd.csv
+    url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-154909/elus-conseiller-departemental-cd.csv
+  nom: Répertoire national des élus, conseillers départementaux
+S304:
+  acquis_le: '2026-11-11T22:35:15Z'
+  fichiers:
+  - fichier: S304/elus-deputes-dep.csv
+    sha256: bca393b45f63780681080050959186fdc776c8af357f070f8f627d096652a2b7
+    taille: 73423
+    titre: elus-deputes-dep.csv
+    url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-155035/elus-depute-dep.csv
+  nom: Répertoire national des élus, députés
+S305:
+  acquis_le: '2026-11-11T22:35:15Z'
+  fichiers:
+  - fichier: S305/elus-senateurs-sen.csv
+    sha256: 678d9397de5fa4f1b43b5170bf14975f9a1c8d1d94131fe4a9e29cded4f78b5c
+    taille: 34586
+    titre: elus-senateurs-sen.csv
+    url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-155016/elus-senateur-sen.csv
+  nom: Répertoire national des élus, sénateurs
+S306:
+  acquis_le: '2026-11-11T22:35:17Z'
+  fichiers:
+  - fichier: S306/v_commune_2026.csv
+    sha256: 7be1153de3a63df48fa0ca77f8490c8a0c5c9c4eb12f5cec1ca7f70b0237b1d3
+    taille: 3565935
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/8740222/v_commune_2026.csv
+  nom: Code officiel géographique 2026, communes et leur canton
+S307:
+  acquis_le: '2026-11-11T22:35:17Z'
+  fichiers:
+  - fichier: S307/Table_de_correspondance_circo_legislatives2017-1.xlsx
+    sha256: 46ff9b58d8ee4cb67fdfb3999be2ee6cd83d6df10486244a2bbda634d64a8220
+    taille: 1682216
+    titre: Table_de_correspondance_circo_legislatives2017-1.xlsx
+    url: https://static.data.gouv.fr/resources/circonscriptions-legislatives-table-de-correspondance-des-communes-et-des-cantons-pour-les-elections-legislatives-de-2012-et-sa-mise-a-jour-pour-les-elections-legislatives-2017/20170411-141128/Table_de_correspondance_circo_legislatives2017-1.xlsx
+  nom: Table de correspondance des communes, cantons et circonscriptions législatives
+S308:
+  acquis_le: '2026-11-11T22:35:18Z'
+  fichiers:
+  - fichier: S308/Municipales_2026_-_Résultats_-_Communes_2026-03-20.csv
+    sha256: bc17b6186012da734d5073f3fe95cdcac4cef1c26fe512d50b578cea85b61275
+    taille: 14423228
+    titre: Municipales 2026 - Résultats - Communes_2026-03-20.csv
+    url: https://static.data.gouv.fr/resources/elections-municipales-2026-resultats-du-premier-tour/20260320-164339/municipales-2026-resultats-communes-2026-03-20.csv
+  nom: Élections municipales 2026, résultats du premier tour par commune (participation)
+S309:
+  acquis_le: '2026-11-11T22:35:18Z'
+  fichiers:
+  - fichier: S309/Liste_des_communes_bénéficiaires_COG_2026_.csv
+    sha256: 072c600d11d9d967cca9886491a2d1739d6b58a280b973f89e03436d38ae831b
+    taille: 85072
+    titre: Liste des communes bénéficiaires (COG 2026)
+    url: https://static.data.gouv.fr/resources/programme-petites-villes-de-demain/20260819-140115/liste-pvd-com2026-20260819.csv
+  nom: Programme Petites villes de demain, communes bénéficiaires
+S310:
+  acquis_le: '2026-11-11T22:35:19Z'
+  fichiers:
+  - fichier: S310/villes_action_coeur_de_ville.csv
+    sha256: 92f6c4e0271997a85b5ad4c9803c9fcceabd9a5251191825d6749641d99d7fc8
+    taille: 8918
+    titre: ''
+    url: https://opendata.caissedesdepots.fr/api/explore/v2.1/catalog/datasets/villes_action_coeurdeville/exports/csv?select=insee_com,id_acv,lib_acv,date_signature&delimiter=%3B
+  nom: Programme Action cœur de ville, villes bénéficiaires
+S311:
+  acquis_le: '2026-11-11T22:35:19Z'
+  fichiers:
+  - fichier: S311/Liste_des_communes_bénéficiaires_COG_2026_.csv
+    sha256: 09e35c3cefb6b78c547a27c6d010a9129629277b83161b466c9a028a9b49aaa2
+    taille: 197634
+    titre: "Liste des communes bénéficiaires (COG 2026)\t"
+    url: https://static.data.gouv.fr/resources/liste-des-structures-labellisees-france-services/20261103-133328/liste-fs-com2025-20260902.csv
+  nom: Structures labellisées France services, par commune d'implantation
+S312:
+  acquis_le: '2026-11-11T22:35:20Z'
+  fichiers:
+  - fichier: S312/AAV2020_au_01-01-2026.zip
+    sha256: d97eef10acc2f5d174999cf98673ac1a3c4d5237ca39930774085f0bd2b13493
+    taille: 1104423
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/4803954/AAV2020_au_01-01-2026.zip
+  nom: Aires d'attraction des villes 2020, composition communale au 1er janvier 2026
+S313:
+  acquis_le: '2026-11-11T22:53:49Z'
+  fichiers:
+  - fichier: S313/DS_RP_POPULATION_COMP_CSV_FR.zip
+    sha256: 550c0726443b9e576029006b79d7b58fe7a5e9cff8ad52cc09282f2875cb4c12
+    taille: 79250624
+    titre: Évolution et structure de la population – Principaux indicateurs (dossier
+      complet)
+    url: https://api.insee.fr/melodi/file/DS_RP_POPULATION_COMP/DS_RP_POPULATION_COMP_2023_CSV_FR
+  nom: Recensement de la population 2023, population par catégorie socioprofessionnelle
+    (exploitation complémentaire)

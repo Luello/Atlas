@@ -38,6 +38,7 @@ export function portrait(dossier, slug) {
 	const { largeur, hauteur } = lireFond();
 	return {
 		resume: f.resume,
+		quiVitIci: f.qui_vit_ici ?? [],
 		cartes,
 		dimensions: { largeur, hauteur },
 		points: f.points ?? null,

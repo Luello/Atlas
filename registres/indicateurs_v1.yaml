@@ -992,3 +992,23 @@ indicateurs:
       numerateur: null
       denominateur: null
       requete: null
+  # Ajouté par le prototype le 11 novembre 2026 (décision de T : thème « Acteurs et gouvernance ») ; à reporter
+  # dans le dossier de conception.
+  - id: "A01"
+    theme: "Acteurs et gouvernance"
+    libelle: "Participation au premier tour des élections municipales"
+    definition: "Votants / inscrits x 100, premier tour du dernier scrutin municipal"
+    unite: "%"
+    sources: ["S308"]
+    maille_min: "Commune"
+    agregation: "Ratio recalculable"
+    comparaison: "G"
+    sens: "Neutre (contexte)"
+    vigilance: "—"
+    fiabilite_base: "A"
+    usages: ["POR", "THE", "RDV"]
+    phrase_type: "{valeur} % des inscrits ont voté au premier tour des élections municipales."
+    calcul:  # à compléter à l'implémentation
+      numerateur: null
+      denominateur: null
+      requete: null

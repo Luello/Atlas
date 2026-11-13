@@ -317,6 +317,17 @@ html {
 .bloc > .legende {
 	margin: 8px 0 0;
 }
+.qui-vit-ici {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	max-width: 70ch;
+}
+.qui-vit-ici li {
+	padding: 8px 0;
+	border-bottom: 1px solid var(--filet);
+	line-height: 24px;
+}
 .page-tete {
 	display: flex;
 	flex-wrap: wrap;

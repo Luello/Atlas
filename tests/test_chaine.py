@@ -331,3 +331,17 @@ def test_lot_revenu_fiscal_et_dpe(chaine):
                            "WHERE numero_dpe_remplace <> '')", [code]).fetchone()
         assert v[("L06", code)][3] == n[0] and abs(v[("L06", code)][0] - n[1] / n[0] * 100) < 1e-9
     assert any(x[1] == "hors_couverture" for (i, _), x in v.items() if i == "L06")
+
+
+def test_participation_aux_municipales(chaine):
+    v = {r[0]: r[1:] for r in chaine.execute(
+        "SELECT code, valeur, etat, periode, raisons FROM valeurs WHERE type = 'commune' AND indicateur = 'A01'"
+    ).fetchall()}
+    inscrits, votants = chaine.execute(
+        "SELECT TRY_CAST(Inscrits AS DOUBLE), TRY_CAST(Votants AS DOUBLE) FROM brut_S308 WHERE \"Code commune\" = '21425'"
+    ).fetchone()
+    assert abs(v["21425"][0] - votants / inscrits * 100) < 1e-9
+    absentes = [x for x in v.values() if x[1] == "hors_couverture"]
+    assert absentes and all("premier tour" in x[3] for x in absentes)
+    # Ni nuance ni candidat chargés.
+    assert {r[0] for r in chaine.execute("DESCRIBE brut_S308").fetchall()} <= {"Code commune", "Inscrits", "Votants"}

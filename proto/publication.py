@@ -173,6 +173,53 @@ def resume(blocs: list[dict], comparee: bool) -> list[str]:
     return phrases
 
 
+def qui_vit_ici(vues: dict[str, list[dict]]) -> list[str]:
+    """« Qui vit ici » : la composition sociale en phrases par modèles (RG30), tirées des répartitions des thèmes et
+    comparées à la première référence (le département). Une répartition absente ou non diffusée ne donne pas de phrase."""
+
+    def rep(slug: str, ident: str) -> dict | None:
+        return next((v for v in vues.get(slug, []) if v["id"] == ident and v["type"] == "repartition"), None)
+
+    def part(v: dict, libelles: tuple[str, ...]) -> tuple[float, float | None]:
+        lignes = [x for x in v["lignes"] if x["libelle"].startswith(libelles)]
+        ici = sum(x["mesure"] for x in lignes)
+        refs = [x["refs"][0]["mesure"] for x in lignes if x["refs"]]
+        return ici, (sum(refs) if len(refs) == len(lignes) and refs else None)
+
+    def contre(ref: float | None, v: dict) -> str:
+        return f", contre {formater(ref, 1)} % en {v['references'][0]}" if ref is not None and v["references"] else ""
+
+    phrases = []
+    if v := rep("demographie", "ages"):
+        ici, ref = part(v, ("60 à 74", "75 ans"))
+        phrases.append(f"{formater(ici, 1)} % des habitants ont 60 ans ou plus{contre(ref, v)}.")
+    if v := rep("demographie", "categories_sociales"):
+        actives = [x for x in v["lignes"] if not x["libelle"].startswith(("Retraités", "Autres inactifs"))]
+        retraites, ref = part(v, ("Retraités",))
+        phrase = f"Parmi les 15 ans ou plus, {formater(retraites, 1)} % sont retraités{contre(ref, v)}"
+        if actives:
+            m = max(actives, key=lambda x: x["mesure"])
+            phrase += f" ; la catégorie active la plus nombreuse : {m['libelle'].lower()} ({m['mesure_texte']} %)"
+        phrases.append(phrase + ".")
+    if v := rep("logement", "statut"):
+        ici, ref = part(v, ("Propriétaire",))
+        social, _ = part(v, ("Locataire du parc social",))
+        phrases.append(f"{formater(ici, 1)} % des ménages sont propriétaires de leur logement{contre(ref, v)}, "
+                       f"{formater(social, 1)} % locataires d'un logement social.")
+    if v := rep("logement", "emmenagement"):
+        ici, ref = part(v, ("Moins de 2 ans", "De 2 à 4 ans"))
+        phrases.append(f"{formater(ici, 1)} % des ménages ont emménagé depuis moins de cinq ans{contre(ref, v)}.")
+    aire = next((v for v in vues.get("contexte-territorial", []) if v["id"] == "aire_attraction"), None)
+    if aire and aire["lignes"]:
+        faits = {x["libelle"]: x["valeur_texte"] for x in aire["lignes"]}
+        nom_aire = faits.get("Aire d'attraction")
+        if nom_aire:
+            phrases.append(f"{faits['Position']} de l'aire d'attraction de {nom_aire}.")
+        elif "Position" in faits:
+            phrases.append(f"{faits['Position']}.")
+    return phrases
+
+
 def synthese_themes(blocs: list[dict], points: dict | None, vues: dict[str, list[dict]], v1: dict) -> list[dict]:
     """Une entrée par thème, pour orienter depuis le portrait : ses chiffres, ses points signalés, sa première lecture."""
     attention = {p["indicateur"] for p in (points or {}).get("attention", [])}
@@ -537,6 +584,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "portrait": portrait(blocs, points.get(c["code"], {}).get("attention", []), v1),
             "points": points.get(c["code"], {"attention": [], "forts": []}),
             "resume": resume(blocs, True),
+            "qui_vit_ici": qui_vit_ici(vues["commune", c["code"]]),
             "situation": situation.get(c["code"]),
             "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
             "non_dit": non_dit(blocs),
@@ -572,6 +620,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "communes": [{"code": m["code"], "nom": m["nom"], "slug": m["slug"] if m["departement"] == dep else None,
                           "population_texte": formater(m["population"])} for m in membres],
             "resume": resume(blocs, False),
+            "qui_vit_ici": qui_vit_ici(vues["epci", code]),
             "themes": synthese_themes(blocs, None, vues["epci", code], v1),
             "non_dit": non_dit(blocs),
         }

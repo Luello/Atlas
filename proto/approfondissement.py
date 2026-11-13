@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import duckdb
 
+from . import acteurs
 from .acquisition import contrat, lire_verrou
 from .anomalies import ruptures
 from .chargement import _colonne, colonnes, existe, filtre_ofgl, lire_tableur
@@ -47,6 +48,7 @@ THEMES = [
     ("Numérique", "Quelle couverture en très haut débit ?"),
     ("Finances locales", "Quels moyens et quelles marges pour la collectivité ?"),
     ("Contexte territorial", "Dans quels ensembles le territoire s'inscrit-il ?"),
+    ("Acteurs et gouvernance", "Qui décide sur le territoire, et avec quels dispositifs ?"),
 ]
 OBJET_MELODI = {"commune": "COM", "epci": "EPCI", "departement": "DEP"}
 TRANCHES_AGE = [
@@ -1318,6 +1320,20 @@ METHODES_VUES |= {
         "calculée.",
         "Taux pour 1 000 habitants publié par le ministère, sans recalcul.",
     ],
+    "categories_sociales": ["Personnes de 15 ans ou plus selon leur catégorie socioprofessionnelle, retraités et "
+                            "autres inactifs compris. Exploitation complémentaire du recensement : rien n'est publié "
+                            "sous 2 000 habitants.", RP],
+    "executif_communal": ["Maire et adjoints du Répertoire national des élus (ministère de l'Intérieur), avec la date "
+                          "de début de leur fonction. Ni âge, ni profession, ni nuance politique."],
+    "executif_intercommunal": ["Président et vice-présidents du conseil communautaire, d'après le Répertoire national des "
+                               "élus ; certaines intercommunalités n'y ont pas encore leurs fonctions."],
+    "conseillers_departementaux": ["Conseillers départementaux du ou des cantons de la commune (table du ministère de "
+                                   "l'Intérieur, communes rattachées au code officiel 2026)."],
+    "parlementaires": ["Député de la ou des circonscriptions de la commune, sénateurs du département, d'après le "
+                       "Répertoire national des élus."],
+    "dispositifs": ["Petites villes de demain et France services (ANCT), Action cœur de ville (Banque des Territoires), "
+                    "par commune bénéficiaire ou d'implantation."],
+    "aire_attraction": ["Zonage en aires d'attraction des villes 2020 de l'INSEE, communes au 1er janvier 2026."],
     "tranches_rfr": [
         "Foyers fiscaux par tranche de revenu fiscal de référence (IRCOM de la DGFiP), dernier millésime publié.",
         "La DGFiP ne détaille par tranche que les communes assez peuplées ; une tranche secrète rend le détail "
@@ -1606,6 +1622,23 @@ def vues_demographie_menages(con, p: Portee) -> dict:
                  ("11", "Père seul avec enfant")]
         _repartitions(con, p, sortie, "brut_S032", "S032", "familles", "Types de familles",
                       {"RP_MEASURE": "NBFAM", "NCH": "_T"}, "TFN", types, "familles")
+    return sortie
+
+
+CATEGORIES_SOCIALES = [
+    ("1", "Agriculteurs exploitants"), ("2", "Artisans, commerçants et chefs d'entreprise"),
+    ("3", "Cadres et professions intellectuelles supérieures"), ("4", "Professions intermédiaires"),
+    ("5", "Employés"), ("6", "Ouvriers"), ("7", "Retraités"), ("9", "Autres inactifs"),
+]
+
+
+def vues_categories_sociales(con, p: Portee) -> dict:
+    """Population de 15 ans ou plus par catégorie socioprofessionnelle (exploitation complémentaire du recensement)."""
+    sortie: dict = {}
+    if _a_colonnes(con, "brut_S313", "PCS", "AGE"):
+        _repartitions(con, p, sortie, "brut_S313", "S313", "categories_sociales",
+                      "Population de 15 ans ou plus par catégorie socioprofessionnelle",
+                      {"RP_MEASURE": "POP", "SEX": "_T", "AGE": "Y_GE15"}, "PCS", CATEGORIES_SOCIALES, "personnes")
     return sortie
 
 
@@ -2181,15 +2214,18 @@ CONSTRUCTEURS = {
     "Environnement et risques": vues_risques,
     "Énergie": vues_energie,
     "Numérique": vues_numerique,
+    "Acteurs et gouvernance": acteurs.vues_acteurs,
 }
 # Vues ajoutées à un thème déjà construit, et vues déplacées d'un thème à l'autre (par identifiant).
 COMPLEMENTS = {
-    "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_soldes(con, p)),
+    "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
+                                          vues_soldes(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
     "Éducation": vues_ecoles,
     "Revenus et social": vues_ircom,
     "Foncier": vues_friches,
     "Environnement et risques": vues_risques_majeurs,
+    "Contexte territorial": acteurs.vues_aire_attraction,
 }
 
 

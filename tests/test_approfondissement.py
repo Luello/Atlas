@@ -1,6 +1,8 @@
+
 """Vues détaillées par thème : mêmes règles que les indicateurs (secret, petits effectifs, aucun classement)."""
 
 import json
+import re
 
 from proto import approfondissement as a
 from proto import cartographie as k
@@ -13,7 +15,7 @@ def lire(chemin):
 
 
 def test_quinze_themes_du_registre_avec_une_adresse_stable():
-    assert len(a.THEMES) == 15
+    assert len(a.THEMES) == 16
     assert a.slug_theme("Équipements et services") == "equipements-et-services"
     assert a.slug_theme("Démographie") == "demographie"
 
@@ -99,9 +101,9 @@ def test_calcul_ecrit_d_apres_le_registre():
 
 def test_publication_des_themes_et_du_catalogue(chaine):
     meta = lire("meta.json")
-    assert len(meta["themes"]) == 15 and sum(t["disponible"] for t in meta["themes"]) == 15
+    assert len(meta["themes"]) == 16 and sum(t["disponible"] for t in meta["themes"]) == 16
     catalogue = lire("catalogue.json")
-    assert len(catalogue) == 60 and sum(e["calcule"] for e in catalogue) == 42
+    assert len(catalogue) == 61 and sum(e["calcule"] for e in catalogue) == 43
     vues = lire("themes/communes/21425-montbard.json")
     assert "logement" in vues
     assert "demographie" in lire("themes/departement.json")
@@ -258,3 +260,35 @@ def test_tranches_de_revenu_fiscal_par_commune(chaine):
     # Pas de tranches pour une intercommunalité : la DGFiP ne les publie pas à cette échelle.
     epci = lire("themes/intercommunalites/242100410-dijon-metropole.json")
     assert "tranches_rfr" not in {v["id"] for v in epci.get("revenus-et-social", [])}
+
+
+def test_theme_acteurs_et_gouvernance(chaine):
+    acteurs = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["acteurs-et-gouvernance"]}
+    # Maire d'abord, puis les adjoints dans leur ordre ; aucune colonne personnelle chargée.
+    assert [ligne["libelle"] for ligne in acteurs["executif_communal"]["lignes"]] == [
+        "Maire", "1er adjoint au Maire", "2ème adjoint au Maire"]
+    colonnes = {r[0] for r in chaine.execute("DESCRIBE brut_S301").fetchall()}
+    assert not colonnes & {"Date de naissance", "Code sexe", "Code nationalité",
+                           "Libellé de la catégorie socio-professionnelle"}
+    # Le répertoire ne renseigne pas les fonctions du Montbardois : la fiche le dit.
+    assert "ne renseigne pas" in acteurs["executif_intercommunal"]["lecture"]
+    dispositifs = {ligne["libelle"]: ligne["valeur_texte"] for ligne in acteurs["dispositifs"]["lignes"]}
+    assert dispositifs["Petites villes de demain"] == "oui, convention signée le 18/06/2021"
+    # Dijon : deux cantons et deux circonscriptions ; Dijon Métropole : président puis vice-présidents dans l'ordre.
+    dijon = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["acteurs-et-gouvernance"]}
+    assert len(dijon["conseillers_departementaux"]["lignes"]) == 2
+    assert [ligne["libelle"][:3] for ligne in dijon["executif_intercommunal"]["lignes"]] == ["Pré", "1er", "2em", "10e"]
+    contexte = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["contexte-territorial"]}
+    assert contexte["aire_attraction"]["lignes"][-1]["valeur_texte"] == "Commune-centre du pôle"
+
+
+def test_qui_vit_ici_en_phrases_par_modeles(chaine):
+    fiche = lire("communes/21231-dijon.json")
+    phrases = fiche["qui_vit_ici"]
+    assert any("ont 60 ans ou plus" in p for p in phrases)
+    # Les données synthétiques n'ont pas de répartition par statut d'occupation : pas de phrase inventée.
+    assert not any("propriétaires" in p for p in phrases)
+    assert any(p.startswith("Parmi les 15 ans ou plus, 30,0 % sont retraités") for p in phrases)
+    assert phrases[-1] == "Commune-centre du pôle de l'aire d'attraction de Dijon."
+    # Une répartition absente ne donne pas de phrase, et aucune phrase ne cite de date écrite en dur.
+    assert not any(re.search(r"\b(19|20)\d\d\b", p) for p in phrases)

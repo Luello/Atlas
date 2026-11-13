@@ -38,6 +38,19 @@
 	</div>
 </section>
 
+{#if d.quiVitIci.length}
+	<section class="bloc" aria-labelledby="titre-qui">
+		<h2 id="titre-qui">Qui vit ici</h2>
+		<ul class="qui-vit-ici">
+			{#each d.quiVitIci as phrase, i (i)}<li>{phrase}</li>{/each}
+		</ul>
+		<p class="legende">
+			Phrases composées par des modèles à partir des détails des thèmes Démographie, Logement et Contexte
+			territorial (recensement de l'INSEE, aires d'attraction des villes).
+		</p>
+	</section>
+{/if}
+
 <section class="bloc" aria-labelledby="titre-portrait">
 	<h2 id="titre-portrait">L'essentiel</h2>
 	<ul class="en-bref">

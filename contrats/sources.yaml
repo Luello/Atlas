@@ -559,8 +559,9 @@ sources:
     lecture:
       # Un classeur .xls par département ; les fichiers régionaux, national et des non-résidents ne sont pas lus.
       membre: "^\\d[\\dAB]\\d\\.xls$"
-      xls:
+      tableur:
         apres: Commune
+        lignes_entete: 2  # en-tête sur deux lignes
         colonnes: [vide, departement, commune, libelle, tranche, foyers, revenu_fiscal, impot_net, foyers_imposes,
                    revenu_fiscal_imposes, salaires_foyers, salaires, pensions_foyers, pensions]
         code: {departement: departement, commune: commune}
@@ -571,6 +572,255 @@ sources:
       foyers: {nom: foyers}
       revenu_fiscal: {nom: revenu_fiscal}
       foyers_imposes: {nom: foyers_imposes}
+
+  - id: S301
+    nom: Répertoire national des élus, conseillers municipaux (maires et adjoints)
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5c34c4d1634f4173183a64f1
+      ressource: {titre: "^elus-conseillers-municipaux-cm\\.csv$", format: csv}
+    geographie: COG en vigueur à la date d'extraction du répertoire
+    donnees_personnelles: Noms, fonctions et dates seulement ; ni date de naissance, ni profession, ni nationalité chargées
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      garder: [Code de la commune, Nom de l'élu, Prénom de l'élu, Libellé de la fonction, Date de début de la fonction]
+    colonnes:
+      code_commune: {nom: Code de la commune}
+      nom: {nom: Nom de l'élu}
+      prenom: {nom: Prénom de l'élu}
+      fonction: {nom: Libellé de la fonction}
+      depuis: {nom: Date de début de la fonction}
+
+  - id: S302
+    nom: Répertoire national des élus, conseillers communautaires
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5c34c4d1634f4173183a64f1
+      ressource: {titre: "^elus-conseillers-communautaires-epci\\.csv$", format: csv}
+    geographie: intercommunalités en vigueur à la date d'extraction
+    donnees_personnelles: Noms, fonctions et dates seulement
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      garder: [N° SIREN, Nom de l'élu, Prénom de l'élu, Libellé de la fonction, Date de début de la fonction]
+    colonnes:
+      siren: {nom: N° SIREN}
+      nom: {nom: Nom de l'élu}
+      prenom: {nom: Prénom de l'élu}
+      fonction: {nom: Libellé de la fonction}
+      depuis: {nom: Date de début de la fonction}
+
+  - id: S303
+    nom: Répertoire national des élus, conseillers départementaux
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5c34c4d1634f4173183a64f1
+      ressource: {titre: "^elus-conseillers-departementaux-cd\\.csv$", format: csv}
+    geographie: cantons en vigueur à la date d'extraction
+    donnees_personnelles: Noms, fonctions et dates seulement
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      garder: [Code du département, Code du canton, Libellé du canton, Nom de l'élu, Prénom de l'élu,
+               Libellé de la fonction, Date de début du mandat]
+    colonnes:
+      departement: {nom: Code du département}
+      canton: {nom: Code du canton}
+      libelle_canton: {nom: Libellé du canton}
+      nom: {nom: Nom de l'élu}
+      prenom: {nom: Prénom de l'élu}
+      fonction: {nom: Libellé de la fonction}
+      depuis: {nom: Date de début du mandat}
+
+  - id: S304
+    nom: Répertoire national des élus, députés
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5c34c4d1634f4173183a64f1
+      ressource: {titre: "^elus-deputes-dep\\.csv$", format: csv}
+    geographie: circonscriptions législatives en vigueur
+    donnees_personnelles: Noms et dates seulement
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      garder: [Code du département, Code de la circonscription législative, Libellé de la circonscription législative,
+               Nom de l'élu, Prénom de l'élu, Date de début du mandat]
+    colonnes:
+      departement: {nom: Code du département}
+      circonscription: {nom: Code de la circonscription législative}
+      libelle: {nom: Libellé de la circonscription législative}
+      nom: {nom: Nom de l'élu}
+      prenom: {nom: Prénom de l'élu}
+      depuis: {nom: Date de début du mandat}
+
+  - id: S305
+    nom: Répertoire national des élus, sénateurs
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5c34c4d1634f4173183a64f1
+      ressource: {titre: "^elus-senateurs-sen\\.csv$", format: csv}
+    geographie: départements
+    donnees_personnelles: Noms et dates seulement
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      garder: [Code du département, Nom de l'élu, Prénom de l'élu, Date de début du mandat]
+    colonnes:
+      departement: {nom: Code du département}
+      nom: {nom: Nom de l'élu}
+      prenom: {nom: Prénom de l'élu}
+      depuis: {nom: Date de début du mandat}
+
+  - id: S306
+    nom: Code officiel géographique 2026, communes et leur canton
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.insee.fr/fr/statistiques/fichier/8740222/v_commune_2026.csv
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ","}
+      garder: [TYPECOM, COM, DEP, CAN]
+    colonnes:
+      type: {nom: TYPECOM}
+      code_commune: {nom: COM}
+      canton: {nom: CAN}
+
+  - id: S307
+    nom: Table de correspondance des communes, cantons et circonscriptions législatives
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5369a160a3a729239d2065bc
+      ressource: {titre: "legislatives2017", format: xlsx}
+    geographie: communes de 2017, rattachées au COG 2026 par la table de passage ; circonscriptions inchangées depuis 2010
+    verifie_le: 2026-11-11
+    lecture:
+      tableur:
+        apres: CODE DPT
+        # Le ministère numérote les communes sans le département (« 3 » pour Ahuy) : le code officiel est assemblé.
+        code: {departement: CODE DPT, commune: CODE COMMUNE}
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_commune}
+      circonscription: {nom: CODE CIRC LEGISLATIVE}
+      canton: {nom: CODE CANTON}
+      libelle_canton: {nom: NOM CANTON}
+
+  - id: S308
+    nom: Élections municipales 2026, résultats du premier tour par commune (participation)
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 69b82a7de5d58cc06ad35ce0
+      ressource: {titre: "^Municipales 2026 - Résultats - Communes_", format: csv}
+    geographie: COG en vigueur au scrutin
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+      # Participation seulement : ni liste, ni candidat, ni nuance ne sont chargés.
+      garder: [Code commune, Inscrits, Votants]
+    colonnes:
+      code_commune: {nom: Code commune}
+      inscrits: {nom: Inscrits}
+      votants: {nom: Votants}
+
+  - id: S309
+    nom: Programme Petites villes de demain, communes bénéficiaires
+    producteur: Agence nationale de la cohésion des territoires (ANCT)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5fc1259b703620ed60a49d97
+      ressource: {titre: "COG 2026", format: csv}
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ","}
+    colonnes:
+      code_commune: {nom: insee_com}
+      signature: {nom: date_signature}
+
+  - id: S310
+    nom: Programme Action cœur de ville, villes bénéficiaires
+    producteur: Caisse des Dépôts (Banque des Territoires), d'après l'ANCT
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: "https://opendata.caissedesdepots.fr/api/explore/v2.1/catalog/datasets/villes_action_coeurdeville/exports/csv?select=insee_com,id_acv,lib_acv,date_signature&delimiter=%3B"
+      fichier: villes_action_coeur_de_ville.csv
+    geographie: COG en vigueur à la date de l'export
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: insee_com}
+      programme: {nom: lib_acv}
+      signature: {nom: date_signature}
+
+  - id: S311
+    nom: Structures labellisées France services, par commune d'implantation
+    producteur: Agence nationale de la cohésion des territoires (ANCT)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 62503e25bc0f6370f4a651ce
+      ressource: {titre: "^Liste des communes", format: csv}
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    lecture:
+      options: {delim: ","}
+    colonnes:
+      code_commune: {nom: insee_com}
+      structure: {nom: lib_fs}
+
+  - id: S312
+    nom: Aires d'attraction des villes 2020, composition communale au 1er janvier 2026
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.insee.fr/fr/statistiques/fichier/4803954/AAV2020_au_01-01-2026.zip
+      format: zip
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-11
+    lecture:
+      membre: "\\.xlsx$"
+      # La feuille de styles du classeur est invalide : elle est ignorée à la lecture.
+      tableur: {feuille: Composition_communale, apres: CODGEO}
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: CODGEO}
+      aire: {nom: AAV2020}
+      libelle_aire: {nom: LIBAAV2020}
+      categorie: {nom: CATEAAV2020}
+
+  - id: S313
+    nom: Recensement de la population 2023, population par catégorie socioprofessionnelle (exploitation complémentaire)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_POPULATION_COMP
+      charger_seulement: {SEX: _T, AGE: Y_GE15, RP_MEASURE: POP}
+    geographie: COG au 1er janvier 2026
+    exploitation: complementaire
+    verifie_le: 2026-11-11
 
   - id: S065
     nom: Recensement de la population 2023, logement (principaux indicateurs)
