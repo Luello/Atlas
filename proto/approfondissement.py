@@ -1320,6 +1320,10 @@ METHODES_VUES |= {
         "calculée.",
         "Taux pour 1 000 habitants publié par le ministère, sans recalcul.",
     ],
+    "autres_soignants": ["Indicateur d'accessibilité potentielle localisée de la DREES (dernier millésime) aux "
+                         "infirmiers, masseurs-kinésithérapeutes, chirurgiens-dentistes et sages-femmes."],
+    "hebergement_touristique": ["Capacités d'hébergement touristique de l'INSEE au 1er janvier : établissements et "
+                                "chambres, emplacements ou lits selon le type d'hébergement."],
     "lieux_de_travail": ["Actifs occupés de 15 ans ou plus qui habitent le territoire, selon la commune où ils "
                          "travaillent (base des flux de mobilité de l'INSEE), regroupés par zone.",
                          "Les communes de destination ne sont pas listées par nombre d'actifs : aucun classement."],
@@ -2090,6 +2094,90 @@ def vues_ecoles(con, p: Portee) -> dict:
     return sortie
 
 
+PROFESSIONS_APL = [("infirmiers", "Infirmiers"), ("kinésithérapeutes", "Masseurs-kinésithérapeutes"),
+                   ("chirurgiens-dentistes", "Chirurgiens-dentistes"), ("sages-femmes", "Sages-femmes")]
+
+
+def vues_soignants(con, p: Portee) -> dict:
+    """Accessibilité potentielle localisée aux autres professions de santé de proximité (DREES).
+
+    Une intercommunalité ou le département : moyenne des APL communaux pondérée par la population standardisée,
+    comme la DREES le prescrit pour agréger l'indicateur."""
+    if not _a_colonnes(con, "brut_S315", "apl", "population_standardisee"):
+        return {}
+    passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall())
+    apl: dict[tuple[str, str], list[float]] = {}
+    for code, valeur, poids, fichier in con.execute(
+        "SELECT code_commune, TRY_CAST(apl AS DOUBLE), TRY_CAST(population_standardisee AS DOUBLE), fichier "
+        "FROM brut_S315 WHERE code_commune IS NOT NULL"
+    ).fetchall():
+        prof = next((k for k, _ in PROFESSIONS_APL if k in fichier), None)
+        if prof is None or valeur is None or poids is None:
+            continue
+        x = apl.setdefault((passage.get(code, code), prof), [0.0, 0.0])
+        x[0] += valeur * poids
+        x[1] += poids
+
+    def moyenne(codes: list[str], prof: str) -> float | None:
+        s = [apl[c, prof] for c in codes if (c, prof) in apl]
+        poids = sum(x[1] for x in s)
+        return sum(x[0] for x in s) / poids if poids else None
+
+    tout = p.communes_de(p.departement)
+    sortie: dict = {}
+    for t in p.tous:
+        membres = p.communes_de(t)
+        rangs = []
+        for prof, lib in PROFESSIONS_APL:
+            ici = moyenne(membres, prof)
+            if ici is None:
+                continue
+            cells = [cellule(ici, decimales=1)]
+            if t.type != "departement":
+                cells.append(cellule(moyenne(tout, prof), decimales=1))
+            rangs.append({"libelle": lib, "precision": "ETP pour 100 000 habitants", "cellules": cells})
+        if not rangs:
+            continue
+        entetes = ["Profession", "Ce territoire"] + ([p.departement.nom] if t.type != "departement" else [])
+        sortie[t.cle] = [grille(
+            "autres_soignants", "Accès aux autres professionnels de santé", "S315", "2024", entetes, rangs,
+            "Équivalents temps plein accessibles pour 100 000 habitants, compte tenu de la distance et de l'âge de "
+            "la population (indicateur d'accessibilité potentielle localisée).",
+            [] if t.type == "commune" else ["Moyenne des communes pondérée par leur population standardisée, comme la "
+                                            "DREES le prescrit."])]
+    return sortie
+
+
+HEBERGEMENTS = [("I551", "Hôtels", "PLACE", "chambres"), ("I553", "Campings", "PLACE", "emplacements"),
+                ("I552B", "Résidences de tourisme", "BEDPLACE", "lits"),
+                ("I552A", "Villages vacances et maisons familiales", "BEDPLACE", "lits"),
+                ("I552C", "Auberges de jeunesse et centres sportifs", "BEDPLACE", "lits")]
+
+
+def vues_tourisme(con, p: Portee) -> dict:
+    if not _a_colonnes(con, "brut_S316", "ACTIVITY", "TOUR_MEASURE"):
+        return {}
+    annee = derniere_periode(con, "brut_S316")
+    d = melodi(con, "brut_S316", p, {"UNIT_LOC_RANKING": "_T", "L_STAY": "_T", "TIME_PERIOD": annee,
+                                     "ACTIVITY": [a for a, *_ in HEBERGEMENTS],
+                                     "TOUR_MEASURE": ["UNIT_LOC", "PLACE", "BEDPLACE"]}, ["ACTIVITY", "TOUR_MEASURE"])
+    sortie: dict = {}
+    for t in p.tous:
+        v = {k: x[0] for k, x in d.get(t.cle, {}).items()}
+        if not v:
+            continue
+        rangs = [{"libelle": lib, "precision": unite,
+                  "cellules": [cellule(v.get((act, "UNIT_LOC"))), cellule(v.get((act, mesure)))]}
+                 for act, lib, mesure, unite in HEBERGEMENTS if v.get((act, "UNIT_LOC"))]  # types absents : omis
+        total = sum(v.get((act, "UNIT_LOC")) or 0 for act, *_ in HEBERGEMENTS)
+        lecture = (f"{formater(total)} établissements d'hébergement touristique au 1er janvier {annee}."
+                   if total else f"Aucun hôtel, camping ni autre hébergement touristique recensé au 1er janvier {annee}.")
+        sortie[t.cle] = [grille("hebergement_touristique", "Hébergement touristique", "S316", annee,
+                                ["Hébergement", "Établissements", "Capacité"], rangs if total else [], lecture,
+                                ["Hors meublés de tourisme et chambres d'hôtes, que l'INSEE ne recense pas ici."])]
+    return sortie
+
+
 def vues_flux(con, p: Portee) -> dict:
     """Où travaillent les actifs qui habitent le territoire, et d'où viennent ceux qui y travaillent, par zone.
 
@@ -2297,7 +2385,8 @@ COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
                                           vues_soldes(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
-    "Emploi et économie": vues_flux,
+    "Emploi et économie": lambda con, p: _fusion(vues_flux(con, p), vues_tourisme(con, p)),
+    "Santé": vues_soignants,
     "Éducation": vues_ecoles,
     "Revenus et social": vues_ircom,
     "Foncier": vues_friches,

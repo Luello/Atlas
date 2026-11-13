@@ -131,6 +131,9 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S309 à S311 | Petites villes de demain, Action cœur de ville, France services | ANCT, Banque des Territoires | data.gouv.fr, export Opendatasoft |
 | S312 | Aires d'attraction des villes 2020, communes au 1er janvier 2026 | INSEE | fichier (xlsx, styles ignorés) |
 | S313 | Recensement 2023, population par catégorie socioprofessionnelle | INSEE | Melodi `DS_RP_POPULATION_COMP` |
+| S314 | Flux domicile - lieu de travail entre communes (recensement 2020) | INSEE | fichier zip |
+| S315 | APL aux infirmiers, kinésithérapeutes, chirurgiens-dentistes, sages-femmes | DREES | data.gouv.fr, quatre classeurs |
+| S316 | Capacités d'hébergement touristique | INSEE | Melodi `DS_TOUR_CAP` |
 
 ## Règles appliquées
 

@@ -521,3 +521,37 @@ S314:
     url: https://www.insee.fr/fr/statistiques/fichier/7630376/base-flux-mobilite-domicile-lieu-travail-2020-csv.zip
   nom: Mobilités professionnelles, flux domicile - lieu de travail entre communes
     (recensement)
+S315:
+  acquis_le: '2026-11-13T18:43:56Z'
+  fichiers:
+  - fichier: S315/Indicateur_d_APL_aux_sages-femmes.xlsx
+    sha256: 3784b978041f66fd6fec88a529e9ceeca74cb29025bf2999f5d5d967499cb1dc
+    taille: 5980103
+    titre: Indicateur d'APL aux sages-femmes.xlsx
+    url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_sages_femmes_xlsx
+  - fichier: S315/Indicateur_d_APL_aux_chirurgiens-dentistes.xlsx
+    sha256: 4ea8993bdecd3f374956e660b911543d1db7311c89185e3c3c6703100e999d26
+    taille: 4908165
+    titre: Indicateur d'APL aux chirurgiens-dentistes.xlsx
+    url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_chirurgiens_dentistes_xlsx
+  - fichier: S315/Indicateur_d_APL_aux_kinésithérapeutes.xlsx
+    sha256: 0670e8b29c5fee5fddffaa6b9f53c5d5d9e49e5c7634b2ca423ac9cbbe8bf366
+    taille: 5178955
+    titre: Indicateur d'APL aux kinésithérapeutes.xlsx
+    url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_kinesitherapeutes_xlsx
+  - fichier: S315/Indicateur_d_APL_aux_infirmiers.xlsx
+    sha256: 88ccec68ad2785f61540d63cf45e28721ffaef9656b2df48a28cd22fd53a56fd
+    taille: 4993560
+    titre: Indicateur d'APL aux infirmiers.xlsx
+    url: https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/530_l-accessibilite-potentielle-localisee-apl/attachments/indicateur_d_apl_aux_infirmiers_xlsx
+  nom: Accessibilité potentielle localisée (APL) aux infirmiers, kinésithérapeutes,
+    chirurgiens-dentistes et sages-femmes
+S316:
+  acquis_le: '2026-11-13T18:44:01Z'
+  fichiers:
+  - fichier: S316/DS_TOUR_CAP_CSV_FR.zip
+    sha256: b25119b975576f983858db23f9480bcc287ad6bc84ab6338a2fd579fae08787a
+    taille: 7326268
+    titre: Capacités d'hébergements touristiques
+    url: https://api.insee.fr/melodi/file/DS_TOUR_CAP/DS_TOUR_CAP_2026_CSV_FR
+  nom: Capacités d'hébergement touristique au 1er janvier

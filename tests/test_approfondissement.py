@@ -304,3 +304,18 @@ def test_flux_domicile_travail_par_zone_sans_classement(chaine):
     dijon = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["mobilites"]}
     assert dijon["origine_des_actifs"]["lignes"][0]["libelle"] == "Dans la commune"
     assert any(p.endswith("habitent ailleurs.") for p in lire("communes/21231-dijon.json")["qui_vit_ici"])
+
+
+def test_autres_soignants_et_hebergement_touristique(chaine):
+    sante = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["sante"]}
+    soignants = sante["autres_soignants"]
+    infirmiers = next(r for r in soignants["lignes"] if r["libelle"] == "Infirmiers")
+    assert infirmiers["cellules"][0]["texte"] == "200,0" and soignants["entetes"][-1] == "Côte-d'Or"
+    emploi = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["emploi-et-economie"]}
+    tourisme = emploi["hebergement_touristique"]
+    assert [r["libelle"] for r in tourisme["lignes"]] == ["Hôtels", "Campings"]
+    assert tourisme["lignes"][0]["cellules"][1]["texte"] == "300"
+    # Une commune sans hébergement : la lecture le dit, sans tableau de zéros.
+    vues = lire("themes/communes/21001-agencourt.json").get("emploi-et-economie", [])
+    vide = next(v for v in vues if v["id"] == "hebergement_touristique")
+    assert not vide["lignes"] and vide["lecture"].startswith("Aucun hôtel")

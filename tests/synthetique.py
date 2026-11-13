@@ -464,6 +464,31 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             flux.append(f"{code};x;75056;Paris;{actifs * 0.1}")
         z.writestr("base-flux-mobilite-domicile-lieu-travail-2020.csv", "\n".join(flux) + "\n")
 
+    # S315 APL aux autres soignants : un classeur par profession, feuille du dernier millésime, en-tête sur deux lignes.
+    (brutes / "S315").mkdir(parents=True, exist_ok=True)
+    for prof, base in (("infirmiers", 100), ("kinésithérapeutes", 80), ("chirurgiens-dentistes", 40),
+                       ("sages-femmes", 15)):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "APL 2024"
+        ws.append([f"Indicateur d'accessibilité potentielle localisée (APL) 2024 aux {prof}"])
+        ws.append(["Code commune INSEE", "Commune", f"APL aux {prof}", "Population standardisée", "Population totale"])
+        ws.append([None, None, "En ETP pour 100 000 habitants standardisés", "En nombre d'habitants", "En nombre"])
+        for code, pop, _ in communes:
+            ws.append([code, "x", base * (2 if code == "21231" else 1), max(pop, 1), pop])
+        wb.save(brutes / "S315" / f"Indicateur_d_APL_aux_{prof}.xlsx")
+
+    # S316 capacités touristiques : Dijon a des hôtels et un camping, Montbard un hôtel ; ailleurs rien.
+    lignes = []
+    for code, _, _ in communes:
+        hotels = 10 if code == "21231" else 1 if code == "21425" else 0
+        for act, mesure, n in (("I551", "UNIT_LOC", hotels), ("I551", "PLACE", hotels * 30),
+                               ("I553", "UNIT_LOC", 1 if code == "21231" else 0),
+                               ("I553", "PLACE", 120 if code == "21231" else 0)):
+            lignes.append([code, "COM", act, "_T", "_T", mesure, "2026", n])
+    _melodi(brutes / "S316", "DS_TOUR_CAP", ["GEO", "GEO_OBJECT", "ACTIVITY", "UNIT_LOC_RANKING", "L_STAY",
+                                             "TOUR_MEASURE", "TIME_PERIOD", "OBS_VALUE"], lignes)
+
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S034" / "caf_prestations_communes.csv", "w", newline="", encoding="utf-8-sig") as f:

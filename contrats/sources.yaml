@@ -956,6 +956,40 @@ sources:
       colonne_code: {motifs: ["^Code commune INSEE$"]}
       colonne_valeur: {motifs: ["^APL aux médecins généralistes$"]}
 
+  - id: S315
+    nom: Accessibilité potentielle localisée (APL) aux infirmiers, kinésithérapeutes, chirurgiens-dentistes et sages-femmes
+    producteur: DREES
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 62263314072c63d4d53e0c50
+      # Les fichiers de 2026 (« Indicateur d'APL aux … ») ; ceux de 2024 portent un autre titre.
+      ressource: {titre: "^Indicateur d'APL aux (infirmiers|kin|chirurgiens|sages)", format: vnd.openxmlformats-officedocument.spreadsheetml.sheet, toutes: true}
+    geographie: COG du millésime de l'indicateur, rattaché au COG 2026 par la table de passage
+    verifie_le: 2026-11-13
+    lecture:
+      # Une feuille par millésime : la dernière. Deux lignes d'en-tête (libellés, unités).
+      tableur:
+        feuille: APL 2024
+        apres: Code commune INSEE
+        lignes_entete: 2
+        colonnes: [code_commune, commune, apl, population_standardisee, population]
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_commune}
+      apl: {nom: apl}
+      population_standardisee: {nom: population_standardisee}
+
+  - id: S316
+    nom: Capacités d'hébergement touristique au 1er janvier
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_TOUR_CAP
+    geographie: COG au 1er janvier 2026
+    verifie_le: 2026-11-13
+
   - id: S151
     nom: Comptes des communes (agrégats OFGL)
     producteur: OFGL, DGCL, DGFiP
