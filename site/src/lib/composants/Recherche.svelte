@@ -20,7 +20,7 @@
 		const r = await fetch(resolve('/recherche.json'));
 		const index = await r.json();
 		entrees = index
-			.filter((e) => !theme || e.t === 'commune' || e.t === 'epci')
+			.filter((e) => !theme || e.t === 'commune' || e.t === 'epci' || e.t === 'departement')
 			.map((e) => ({
 				...e,
 				cle: normaliser(e.n),
@@ -59,7 +59,7 @@
 		// Un code postal complet renvoie toutes ses communes, sans plafond (F-TRO-01).
 		const plafond = /^\d{5}$/.test(q) ? Infinity : MAX;
 		const trouves = [];
-		const prime = { commune: 0.2, epci: 0.1, theme: 0.3, ancienne: 0, indicateur: -0.1 };
+		const prime = { commune: 0.2, epci: 0.1, departement: 0.25, theme: 0.3, ancienne: 0, indicateur: -0.1 };
 		for (const e of entrees) {
 			let score = 0;
 			if (/^\d+$/.test(q)) {
@@ -171,7 +171,7 @@
 			>
 				<span>{e.n}</span>
 				<small>
-					{#if NOMS[e.t]}{NOMS[e.t]}{e.e ? ` · ${e.e}` : ''}{:else if e.t === 'commune' && /^\d+$/.test(normaliser(saisie)) && e.c.startsWith(normaliser(saisie))}Commune · code officiel {e.c} · {formaterNombre(e.p)} hab.{:else if e.t === 'commune'}Commune · {e.cps.join(', ')} · {formaterNombre(e.p)} hab.{:else if e.t === 'ancienne'}Ancienne commune, aujourd'hui {e.a}{:else}Intercommunalité · {formaterNombre(e.p)} hab.{/if}
+					{#if NOMS[e.t]}{NOMS[e.t]}{e.e ? ` · ${e.e}` : ''}{:else if e.t === 'commune' && /^\d+$/.test(normaliser(saisie)) && e.c.startsWith(normaliser(saisie))}Commune · code officiel {e.c} · {formaterNombre(e.p)} hab.{:else if e.t === 'commune'}Commune · {e.cps.join(', ')} · {formaterNombre(e.p)} hab.{:else if e.t === 'ancienne'}Ancienne commune, aujourd'hui {e.a}{:else if e.t === 'departement'}Département · {formaterNombre(e.p)} hab.{:else}Intercommunalité · {formaterNombre(e.p)} hab.{/if}
 				</small>
 			</li>
 		{/each}

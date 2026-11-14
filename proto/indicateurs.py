@@ -642,51 +642,57 @@ def calculer(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         bilan[ind] = {"etats": etats, "raison": raison}
 
     references(con)
-    # Valeurs d'EPCI : recalculées depuis les numérateurs et dénominateurs (RG10), avec leur couverture.
-    con.execute("""
-        INSERT INTO valeurs
-        SELECT 'epci', r.code, r.indicateur, NULL, r.valeur, NULL, r.num, r.den, NULL, r.facteur, r.ecart,
-               r.agregation, FALSE,
-               CASE WHEN r.valeur IS NULL THEN 'non_diffuse_maille' WHEN r.valeur = 0 THEN 'zero' ELSE 'valeur' END,
-               NULL,
-               CASE WHEN r.couvertes < r.communes
-                    THEN '["calculée sur ' || r.couvertes || ' des ' || r.communes
-                         || ' communes : le producteur ne publie pas de valeur pour les autres (secret ou '
-                         || 'absence du fichier)"]'
-                    ELSE '[]' END,
-               (SELECT any_value(source) FROM valeurs w WHERE w.indicateur = r.indicateur)
-        FROM references_terr r WHERE r.niveau = 'epci'
-    """)
-    # Indicateurs non agrégeables : pas de valeur d'EPCI dans le prototype (à reprendre du producteur).
-    con.execute("""
-        INSERT INTO valeurs
-        SELECT 'epci', e.code, d.indicateur, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, d.agregation, FALSE,
-               'non_diffuse_maille', NULL, '["valeur d''intercommunalité à reprendre du producteur (V1)"]', d.source
-        FROM ref_epci e CROSS JOIN (SELECT DISTINCT indicateur, agregation, source FROM valeurs
-                                    WHERE agregation IN ('non_agregeable', 'categorie')) d
-    """)
-    # Période d'une valeur d'EPCI : celle de ses communes quand elles en ont une seule (sinon la phrase n'aurait pas
-    # d'année à citer).
-    con.execute("""
-        UPDATE valeurs e SET periode = p.periode
-        FROM (SELECT r.epci, v.indicateur, any_value(v.periode) AS periode
-              FROM valeurs v JOIN ref_communes r ON r.code = v.code
-              WHERE v.type = 'commune' AND v.periode IS NOT NULL AND v.etat IN ('valeur', 'zero')
-              GROUP BY 1, 2 HAVING count(DISTINCT v.periode) = 1) p
-        WHERE e.type = 'epci' AND e.code = p.epci AND e.indicateur = p.indicateur
-    """)
-    # Une somme sur des années qui diffèrent d'une commune à l'autre (subventions) couvre toutes leurs années.
-    con.execute("""
-        UPDATE valeurs e SET periode = CASE WHEN p.debut = p.fin THEN p.debut ELSE p.debut || '-' || p.fin END
-        FROM (SELECT r.epci, v.indicateur, min(left(v.periode, 4)) AS debut, max(right(v.periode, 4)) AS fin
-              FROM valeurs v JOIN ref_communes r ON r.code = v.code
-              WHERE v.type = 'commune' AND v.agregation = 'somme' AND v.etat IN ('valeur', 'zero')
-                AND regexp_matches(v.periode, '^\\d{4}(-\\d{4})?$')
-              GROUP BY 1, 2) p
-        WHERE e.type = 'epci' AND e.periode IS NULL AND e.code = p.epci AND e.indicateur = p.indicateur
-    """)
+    # Valeurs d'EPCI et de département (F-FIC-09) : recalculées depuis les numérateurs et dénominateurs (RG10), avec
+    # leur couverture. Même règle aux deux niveaux ; `rattachement` est la colonne de ref_communes qui y mène.
+    for niveau, referentiel, rattachement in (("epci", "ref_epci", "epci"),
+                                              ("departement", "ref_departements", "departement")):
+        con.execute(f"""
+            INSERT INTO valeurs
+            SELECT '{niveau}', r.code, r.indicateur, NULL, r.valeur, NULL, r.num, r.den, NULL, r.facteur, r.ecart,
+                   r.agregation, FALSE,
+                   CASE WHEN r.valeur IS NULL THEN 'non_diffuse_maille' WHEN r.valeur = 0 THEN 'zero' ELSE 'valeur' END,
+                   NULL,
+                   CASE WHEN r.couvertes < r.communes
+                        THEN '["calculée sur ' || r.couvertes || ' des ' || r.communes
+                             || ' communes : le producteur ne publie pas de valeur pour les autres (secret ou '
+                             || 'absence du fichier)"]'
+                        ELSE '[]' END,
+                   (SELECT any_value(source) FROM valeurs w WHERE w.indicateur = r.indicateur)
+            FROM references_terr r WHERE r.niveau = '{niveau}'
+        """)
+        # Indicateurs non agrégeables : pas de valeur à ce niveau dans le prototype (à reprendre du producteur).
+        quoi = "d''intercommunalité" if niveau == "epci" else "départementale"
+        con.execute(f"""
+            INSERT INTO valeurs
+            SELECT '{niveau}', e.code, d.indicateur, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, d.agregation,
+                   FALSE, 'non_diffuse_maille', NULL, '["valeur {quoi} à reprendre du producteur (V1)"]', d.source
+            FROM {referentiel} e CROSS JOIN (SELECT DISTINCT indicateur, agregation, source FROM valeurs
+                                             WHERE type = 'commune'
+                                               AND agregation IN ('non_agregeable', 'categorie')) d
+        """)
+        # Période : celle des communes quand elles en ont une seule (sinon la phrase n'aurait pas d'année à citer).
+        con.execute(f"""
+            UPDATE valeurs e SET periode = p.periode
+            FROM (SELECT r.{rattachement} AS cle, v.indicateur, any_value(v.periode) AS periode
+                  FROM valeurs v JOIN ref_communes r ON r.code = v.code
+                  WHERE v.type = 'commune' AND v.periode IS NOT NULL AND v.etat IN ('valeur', 'zero')
+                  GROUP BY 1, 2 HAVING count(DISTINCT v.periode) = 1) p
+            WHERE e.type = '{niveau}' AND e.code = p.cle AND e.indicateur = p.indicateur
+        """)
+        # Une somme sur des années qui diffèrent d'une commune à l'autre (subventions) couvre toutes leurs années.
+        con.execute(rf"""
+            UPDATE valeurs e SET periode = CASE WHEN p.debut = p.fin THEN p.debut ELSE p.debut || '-' || p.fin END
+            FROM (SELECT r.{rattachement} AS cle, v.indicateur, min(left(v.periode, 4)) AS debut,
+                         max(right(v.periode, 4)) AS fin
+                  FROM valeurs v JOIN ref_communes r ON r.code = v.code
+                  WHERE v.type = 'commune' AND v.agregation = 'somme' AND v.etat IN ('valeur', 'zero')
+                    AND regexp_matches(v.periode, '^\d{{4}}(-\d{{4}})?$')
+                  GROUP BY 1, 2) p
+            WHERE e.type = '{niveau}' AND e.periode IS NULL AND e.code = p.cle AND e.indicateur = p.indicateur
+        """)
     # La fiabilité d'une valeur d'EPCI reprend la fiabilité de base de l'indicateur.
     for ind, d in defs.items():
-        con.execute("UPDATE valeurs SET fiabilite = ? WHERE type = 'epci' AND indicateur = ? AND etat = 'valeur'",
+        con.execute("UPDATE valeurs SET fiabilite = ? WHERE type IN ('epci', 'departement') AND indicateur = ? "
+                    "AND etat = 'valeur'",
                     [d["fiabilite_base"], ind])
     return bilan

@@ -355,3 +355,27 @@ def test_cours_d_eau_et_renvoi_climat(chaine):
     dep = {v["id"]: v for v in lire("themes/departement.json")["environnement-et-risques"]}
     # Le canal traverse deux communes : il compte une fois.
     assert dep["cours_d_eau"]["lecture"].startswith("2 cours d'eau")
+
+
+def test_communes_voisines_publiees_par_ordre_alphabetique(chaine):
+    fiche = lire("communes/21001-agencourt.json")
+    voisines = fiche["voisines"]
+    assert voisines and [v["nom"] for v in voisines] == sorted(v["nom"] for v in voisines)
+    # La voisine de l'Yonne est nommée avec son département, sans lien : elle n'a pas de fiche.
+    yonne = [v for v in voisines if v["departement"]]
+    assert len(yonne) == 1 and yonne[0]["departement"] == "Yonne" and yonne[0]["slug"] is None
+    assert all(v["slug"] for v in voisines if not v["departement"])
+
+
+def test_fiche_du_departement(chaine):
+    fiche = lire("departements/21-cote-d-or.json")
+    blocs = {b["id"]: b for b in fiche["indicateurs"]}
+    population = sum(c["p"] or 0 for c in lire("index.json") if c["t"] == "commune")
+    assert blocs["D01"]["valeur"] == population == fiche["cartouche"]["population"]
+    assert blocs["D01"]["periode"] and blocs["D01"]["phrase"].startswith("Côte-d'Or")
+    # Un indicateur non additionnable n'a pas de valeur départementale inventée.
+    assert blocs["R01"]["etat"] == "non_diffuse_maille"
+    noms = [e["nom"] for e in fiche["intercommunalites"]]
+    assert noms == sorted(noms) and len(noms) == fiche["cartouche"]["nb_epci"]
+    assert lire("communes/21425-montbard.json")["fil"][2]["slug"] == "21-cote-d-or"
+    assert "demographie" in lire("themes/departements/21-cote-d-or.json")

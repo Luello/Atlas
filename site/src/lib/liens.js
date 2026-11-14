@@ -1,20 +1,21 @@
 import { resolve } from '$app/paths';
 
-const DOSSIERS = { commune: 'communes', epci: 'intercommunalites' };
+const DOSSIERS = { commune: 'communes', epci: 'intercommunalites', departement: 'departements' };
 
 /** Adresse de la fiche d'un territoire ; null pour les niveaux sans fiche dans le prototype. */
 export function lienTerritoire(niveau, slug) {
 	if (!slug) return null;
 	if (niveau === 'commune') return resolve('/communes/[slug]', { slug }) + '/';
 	if (niveau === 'epci') return resolve('/intercommunalites/[slug]', { slug }) + '/';
+	if (niveau === 'departement') return resolve('/departements/[slug]', { slug }) + '/';
 	return null;
 }
 
 /** Page d'un thème pour un territoire. */
 export function lienTheme(niveau, slug, theme) {
-	return niveau === 'commune'
-		? resolve('/communes/[slug]/[theme]', { slug, theme }) + '/'
-		: resolve('/intercommunalites/[slug]/[theme]', { slug, theme }) + '/';
+	if (niveau === 'commune') return resolve('/communes/[slug]/[theme]', { slug, theme }) + '/';
+	if (niveau === 'departement') return resolve('/departements/[slug]/[theme]', { slug, theme }) + '/';
+	return resolve('/intercommunalites/[slug]/[theme]', { slug, theme }) + '/';
 }
 
 export function lienComparaison(slug) {
@@ -22,16 +23,16 @@ export function lienComparaison(slug) {
 }
 
 export function lienSources(niveau, slug) {
-	return niveau === 'commune'
-		? resolve('/communes/[slug]/sources', { slug }) + '/'
-		: resolve('/intercommunalites/[slug]/sources', { slug }) + '/';
+	if (niveau === 'commune') return resolve('/communes/[slug]/sources', { slug }) + '/';
+	if (niveau === 'departement') return resolve('/departements/[slug]/sources', { slug }) + '/';
+	return resolve('/intercommunalites/[slug]/sources', { slug }) + '/';
 }
 
 /** Fiche d'une page à imprimer (commune ou intercommunalité). */
 export function lienFiche(niveau, slug) {
-	return niveau === 'commune'
-		? resolve('/communes/[slug]/fiche', { slug }) + '/'
-		: resolve('/intercommunalites/[slug]/fiche', { slug }) + '/';
+	if (niveau === 'commune') return resolve('/communes/[slug]/fiche', { slug }) + '/';
+	if (niveau === 'departement') return resolve('/departements/[slug]/fiche', { slug }) + '/';
+	return resolve('/intercommunalites/[slug]/fiche', { slug }) + '/';
 }
 
 export const lienCentreTheme = (theme) => resolve('/indicateurs/themes/[theme]', { theme }) + '/';

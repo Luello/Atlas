@@ -455,6 +455,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         "arrondissement": dict(con.execute("SELECT code, nom FROM ref_arrondissements").fetchall()),
         "epci": {r["code"]: r for r in _dict(con, "SELECT * FROM ref_epci")},
     }
+    dep_slug = f"{dep}-{slug(noms['departement'][dep])}"
     communes = _dict(con, "SELECT * FROM ref_communes WHERE departement = ? ORDER BY nom", [dep])
     codes = [c["code"] for c in communes]
     epci_codes = sorted({c["epci"] for c in communes if c["epci"]})
@@ -502,7 +503,8 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     def fil(c: dict | None, epci: str | None, region: str, departement: str) -> list[dict]:
         etapes = [{"niveau": "france", "nom": "France"},
                   {"niveau": "region", "nom": noms["region"].get(region)},
-                  {"niveau": "departement", "nom": noms["departement"].get(departement)}]
+                  {"niveau": "departement", "nom": noms["departement"].get(departement),
+                   **({"slug": dep_slug} if departement == dep else {})}]
         if epci:
             e = noms["epci"][epci]
             etapes.append({"niveau": "epci", "nom": e["nom"], "slug": e["slug"]})
@@ -531,6 +533,16 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                                                       for a in liste).items())],
     })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
+
+    # Communes voisines (F-TRO-06), par ordre alphabétique ; celles d'un autre département sont nommées sans lien.
+    voisines: dict[str, list[dict]] = {}
+    if existe(con, "ref_voisins"):
+        for code, v, nom, sl, d_v in con.execute(
+            "SELECT p.code, c.code, c.nom, c.slug, c.departement FROM ref_voisins p "
+            "JOIN ref_communes c ON c.code = p.voisin ORDER BY p.code, c.nom, c.code"
+        ).fetchall():
+            voisines.setdefault(code, []).append({"code": v, "nom": nom, "slug": sl if d_v == dep else None,
+                                                  "departement": None if d_v == dep else noms["departement"].get(d_v)})
 
     index = []
     for c in communes:
@@ -592,6 +604,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "qui_vit_ici": qui_vit_ici(vues["commune", c["code"]]),
             "enjeux": enjeux.enjeux(blocs),
             "situation": situation.get(c["code"]),
+            "voisines": voisines.get(c["code"], []),
             "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
             "non_dit": non_dit(blocs),
         }
@@ -634,6 +647,38 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         ecrire(sortie / "intercommunalites" / f"{e['slug']}.json", fiche)
         ecrire(sortie / "themes" / "intercommunalites" / f"{e['slug']}.json", vues["epci", code])
         index.append({"t": "epci", "c": code, "n": e["nom"], "s": e["slug"], "p": e["population"], "e": None, "cp": ""})
+
+    # Fiche du département (F-FIC-09) : mêmes blocs que l'intercommunalité ; ses intercommunalités au lieu de la liste
+    # des 698 communes, que la recherche et la carte donnent déjà.
+    dep_nom = noms["departement"][dep]
+    reg_dep = con.execute("SELECT any_value(region) FROM ref_communes WHERE departement = ?", [dep]).fetchone()[0]
+    dvals = {r["indicateur"]: r for r in _dict(con, "SELECT * FROM valeurs WHERE type = 'departement' AND code = ?",
+                                                [dep])}
+    blocs = [bloc_indicateur(d, dvals.get(ind), None, references_pour(ind, d, None, None, reg_dep), dep_nom,
+                             sources.get(d["source"]), None)
+             for ind, d in defs.items()]
+    population_dep = sum(c["population"] or 0 for c in communes)
+    ecrire(sortie / "departements" / f"{dep_slug}.json", {
+        "type": "departement", "code": dep, "nom": dep_nom, "slug": dep_slug,
+        "cartouche": {"surtitre": " · ".join(x for x in ("Département", noms["region"].get(reg_dep)) if x),
+                      "population": population_dep, "population_texte": formater(population_dep),
+                      "population_millesime": "2023", "nb_communes": len(communes), "nb_epci": len(epci_codes),
+                      "mise_a_jour": integre_le},
+        "fil": fil(None, None, reg_dep, dep),
+        "indicateurs": blocs,
+        # Ordre alphabétique (RG20).
+        "intercommunalites": [{"code": c, "nom": noms["epci"][c]["nom"], "slug": noms["epci"][c]["slug"],
+                               "nb_communes": noms["epci"][c]["nb_communes"],
+                               "population_texte": formater(noms["epci"][c]["population"])}
+                              for c in sorted(epci_codes, key=lambda c: noms["epci"][c]["nom"])],
+        "resume": resume(blocs, False),
+        "qui_vit_ici": qui_vit_ici(vues[portee_vues.departement.cle]),
+        "enjeux": [],
+        "themes": synthese_themes(blocs, None, vues[portee_vues.departement.cle], v1),
+        "non_dit": non_dit(blocs),
+    })
+    ecrire(sortie / "themes" / "departements" / f"{dep_slug}.json", vues[portee_vues.departement.cle])
+    index.append({"t": "departement", "c": dep, "n": dep_nom, "s": dep_slug, "p": population_dep, "e": None, "cp": ""})
 
     for gslug, info in groupes_publies.items():
         champ = "cle_region" if info["portee"] == "région" else "cle_nation"

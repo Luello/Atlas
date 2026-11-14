@@ -46,6 +46,10 @@
 					{#if c.codes_postaux?.length}<span>{c.codes_postaux.length > 1 ? 'Codes postaux' : 'Code postal'} <b class="num">{c.codes_postaux.join(', ')}</b></span>{/if}
 					{#if t.epci}<span><a href={lienTerritoire('epci', t.epci.slug)}>{t.epci.nom}</a></span>{/if}
 					{#if c.niveau_densite}<span>{c.niveau_densite}</span>{/if}
+				{:else if t.type === 'departement'}
+					<span><b class="num">{c.nb_communes}</b> communes</span>
+					<span><b class="num">{c.nb_epci}</b> intercommunalités</span>
+					<span>Code <b class="num">{t.code}</b></span>
 				{:else}
 					<span><b class="num">{c.nb_communes}</b> communes</span>
 					<span>SIREN <b class="num">{t.code}</b></span>

@@ -62,7 +62,40 @@ def charger_contours(con: duckdb.DuckDBPyConnection, chemin: Path, cfg=CONFIG) -
     lignes = [(x["properties"]["code"], json.dumps(x["geometry"], separators=(",", ":"))) for x in d["features"]
               if x["properties"].get("departement") == cfg.departement_pilote]
     inserer(con, "brut_S002", lignes)
+    con.execute("DROP TABLE IF EXISTS ref_voisins")
+    con.execute("CREATE TABLE ref_voisins (code VARCHAR, voisin VARCHAR)")
+    inserer(con, "ref_voisins", sorted(voisinages(d["features"], cfg.departement_pilote)))
     return len(lignes)
+
+
+def _segments(geometrie: dict) -> set[tuple]:
+    sortie = set()
+    for a in anneaux(geometrie):
+        for m, n in zip(a, a[1:], strict=False):
+            m, n = tuple(m[:2]), tuple(n[:2])
+            if m != n:
+                sortie.add((m, n) if m < n else (n, m))
+    return sortie
+
+
+def voisinages(features: list[dict], departement: str) -> set[tuple[str, str]]:
+    """Paires (commune du département, commune voisine) qui partagent au moins un segment de frontière (F-TRO-06).
+
+    Les frontières du fichier sont exactement partagées : un même segment appartient aux deux communes. Les voisines
+    d'un autre département sont trouvées de la même façon ; un simple point commun ne suffit pas."""
+    proprietaires: dict[tuple, list[str]] = {}
+    for x in features:
+        if x["properties"].get("departement") == departement:
+            for s in _segments(x["geometry"]):
+                proprietaires.setdefault(s, []).append(x["properties"]["code"])
+    paires = set()
+    for x in features:
+        code = x["properties"]["code"]
+        for s in _segments(x["geometry"]):
+            for autre in proprietaires.get(s, ()):
+                if autre != code:
+                    paires.add((autre, code))
+    return paires
 
 
 def anneaux(geometrie: dict) -> list[list[list[float]]]:

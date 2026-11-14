@@ -11,7 +11,7 @@
 		...(t.type === 'commune' ? [{ nom: t.nom, href: null }] : []),
 		...(t.type === 'commune' && t.epci ? [{ nom: 'Son intercommunalité', href: lienTheme('epci', t.epci.slug, d.theme.slug) }] : []),
 		...(t.type === 'epci' ? [{ nom: t.nom, href: null }] : []),
-		{ nom: d.departement.nom, href: lienCentreTheme(d.theme.slug) }
+		{ nom: d.departement.nom, href: t.type === 'departement' ? null : lienCentreTheme(d.theme.slug) }
 	]);
 </script>
 

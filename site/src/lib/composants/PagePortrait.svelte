@@ -154,6 +154,36 @@
 	</section>
 {/if}
 
+{#if d.intercommunalites?.length}
+	<section class="bloc" aria-labelledby="titre-epci">
+		<h2 id="titre-epci">Intercommunalités</h2>
+		<p class="legende">Par ordre alphabétique : aucune liste publique n'est classée par valeur.</p>
+		<ul class="membres">
+			{#each d.intercommunalites as m (m.code)}
+				<li>
+					<a href={lienTerritoire('epci', m.slug)}>{m.nom}</a>
+					<span class="legende num">{m.nb_communes} communes · {m.population_texte} hab.</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if d.voisines.length}
+	<section class="bloc" aria-labelledby="titre-voisines">
+		<h2 id="titre-voisines">Communes voisines</h2>
+		<p class="legende">Communes qui partagent une frontière avec {t.nom}, par ordre alphabétique.</p>
+		<ul class="membres">
+			{#each d.voisines as v (v.code)}
+				<li>
+					{#if v.slug}<a href={lienTerritoire('commune', v.slug)}>{v.nom}</a>{:else}{v.nom}{/if}
+					{#if v.departement}<span class="legende">{v.departement}</span>{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 {#if vides.length}
 	<section class="bloc" aria-labelledby="titre-non-dit">
 		<div class="non-dit">

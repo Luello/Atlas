@@ -35,6 +35,9 @@
 				<span>Code officiel <b class="num">{t.code}</b></span>
 				{#if c.codes_postaux?.length}<span>{c.codes_postaux.length > 1 ? 'Codes postaux' : 'Code postal'} <b class="num">{c.codes_postaux.join(', ')}</b></span>{/if}
 				{#if c.niveau_densite}<span>{c.niveau_densite}</span>{/if}
+			{:else if t.type === 'departement'}
+				<span><b class="num">{c.nb_communes}</b> communes</span>
+				<span><b class="num">{c.nb_epci}</b> intercommunalités</span>
 			{:else}
 				<span><b class="num">{c.nb_communes}</b> communes</span>
 				<span>SIREN <b class="num">{t.code}</b></span>
@@ -59,18 +62,18 @@
 
 	<section aria-labelledby="fa4-chiffres">
 		<h2 id="fa4-chiffres">Chiffres clés par thème</h2>
-		<p class="fiche-a4__note">Pour chaque indicateur (année de la donnée entre parenthèses) : valeur {t.type === 'commune' ? 'de la commune' : "de l'intercommunalité"}, puis, en gris, la valeur départementale ({d.departement}) en repère.</p>
+		<p class="fiche-a4__note">Pour chaque indicateur (année de la donnée entre parenthèses) : valeur {t.type === 'commune' ? 'de la commune' : t.type === 'departement' ? 'du département' : "de l'intercommunalité"}{#if t.type !== 'departement'}, puis, en gris, la valeur départementale ({d.departement}) en repère{/if}.</p>
 		<div class="fiche-a4__themes">
 			{#each d.themes as th (th.theme)}
 				<table class="fiche-a4__table">
 					<caption>{th.theme}</caption>
-					<colgroup><col /><col class="fiche-a4__col-valeur" /><col class="fiche-a4__col-dep" /></colgroup>
+					<colgroup><col /><col class="fiche-a4__col-valeur" />{#if t.type !== 'departement'}<col class="fiche-a4__col-dep" />{/if}</colgroup>
 					<tbody>
 						{#each th.lignes as l (l.id)}
 							<tr>
 								<th scope="row">{l.libelle}{#if l.periode}{' '}<small class="num">({l.periode.replace('-', '–')})</small>{/if}</th>
 								<td class="n num">{valeur(l)}</td>
-								<td class="n num fiche-a4__dep">{l.departement ?? '—'}</td>
+								{#if t.type !== 'departement'}<td class="n num fiche-a4__dep">{l.departement ?? '—'}</td>{/if}
 							</tr>
 						{/each}
 					</tbody>

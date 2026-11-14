@@ -651,6 +651,11 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         anneau = [[x, y], [x + 0.02, y], [x + 0.02, y + 0.02], [x, y + 0.02], [x, y]]
         entites.append({"type": "Feature", "properties": {"code": code, "departement": "21"},
                         "geometry": {"type": "Polygon", "coordinates": [[[round(a, 6), round(b, 6)] for a, b in anneau]]}})
+    # Une commune de l'Yonne touche le premier carré par son côté gauche : voisine d'un autre département.
+    yonne = next(c for c, _, d in communes if d == "89")
+    anneau = [[3.98, 47.0], [4.0, 47.0], [4.0, 47.02], [3.98, 47.02], [3.98, 47.0]]
+    entites.append({"type": "Feature", "properties": {"code": yonne, "departement": "89"},
+                    "geometry": {"type": "Polygon", "coordinates": [anneau]}})
     (brutes / "S002").mkdir(parents=True, exist_ok=True)
     with gzip.open(brutes / "S002" / "communes-100m.geojson.gz", "wt", encoding="utf-8") as f:
         json.dump({"type": "FeatureCollection", "features": entites}, f)
