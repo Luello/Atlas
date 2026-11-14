@@ -28,7 +28,7 @@ ENV = os.environ | {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 # page thème la plus fournie, fiche d'indicateur et explorateur de cartes.
 PAGES_MESUREES = ["/", "/communes/21425-montbard/", "/communes/21231-dijon/",
                   "/intercommunalites/242101434-cc-du-pays-chatillonnais/", "/communes/21231-dijon/logement/",
-                  "/indicateurs/r01-niveau-de-vie-median/", "/cartes/densite-de-population/"]
+                  "/indicateurs/r01-niveau-de-vie-median/", "/cartes/densite-de-population/", "/analyser/"]
 
 
 class Echec(Exception):
@@ -86,6 +86,13 @@ def tests() -> None:
     lancer(PY, "-m", "ruff", "check", "proto", "tests", "scripts", "orchestration", "taches.py")
     # Signale toute lecture ou écriture de texte sans encodage explicite (voir pyproject.toml).
     lancer(PY, "-m", "pytest", "-q", env=ENV | {"PYTHONWARNDEFAULTENCODING": "1"})
+
+
+def tests_rapides() -> None:
+    """version courte, sans exécuter la chaîne : registres, lint et tests unitaires (moins d'une minute)"""
+    lancer(PY, "scripts/verifier_registres.py")
+    lancer(PY, "-m", "ruff", "check", "proto", "tests", "scripts", "orchestration", "taches.py")
+    lancer(PY, "-m", "pytest", "-q", "-m", "not chaine", env=ENV | {"PYTHONWARNDEFAULTENCODING": "1"})
 
 
 def h1() -> None:
@@ -158,8 +165,8 @@ def propre() -> None:
         shutil.rmtree(RACINE / dossier, ignore_errors=True)
 
 
-TACHES = {f.__name__.replace("_", "-"): f for f in (installer, tout, hors_ligne, verifier, tests, h1, relecture,
-                                                      site, mesurer, dagster, propre)}
+TACHES = {f.__name__.replace("_", "-"): f for f in (installer, tout, hors_ligne, verifier, tests, tests_rapides, h1,
+                                                      relecture, site, mesurer, dagster, propre)}
 
 
 def main(argv: list[str]) -> int:

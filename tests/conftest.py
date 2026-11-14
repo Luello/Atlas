@@ -45,3 +45,11 @@ def chaine(dossier_donnees) -> duckdb.DuckDBPyConnection:
     cli.etape_calculer(con)
     publication.publier(con)
     return con
+
+
+def pytest_collection_modifyitems(items) -> None:
+    """Les tests qui exécutent la chaîne sur les sources synthétiques sont marqués « chaine » : la version courte
+    (`python taches.py tests-rapides`) les écarte."""
+    for item in items:
+        if {"chaine", "dossier_donnees"} & set(getattr(item, "fixturenames", ())):
+            item.add_marker(pytest.mark.chaine)

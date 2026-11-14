@@ -34,3 +34,4 @@ testpaths = ["tests"]
 # Avec PYTHONWARNDEFAULTENCODING=1 (intégration continue, `python taches.py tests`), toute lecture ou écriture
 # de texte sans encodage explicite échoue : sous Windows, elle passerait en cp1252.
 filterwarnings = ["error::EncodingWarning", "ignore::EncodingWarning:openpyxl.*"]
+markers = ["chaine: exécute la chaîne complète sur les sources synthétiques (plusieurs minutes)"]

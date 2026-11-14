@@ -95,7 +95,7 @@ NOTE_ECHELLE = ("L'INSEE ne projette la population qu'au département et à la r
 
 def vues(con, p) -> dict:
     """Vues « Projections » du thème Démographie, identiques pour tous les territoires du département."""
-    from .approfondissement import courbe, grille
+    from .vues.base import courbe, grille
 
     dep = p.departement
     scen = scenarios(con, dep.code)

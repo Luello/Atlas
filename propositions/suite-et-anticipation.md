@@ -1,0 +1,116 @@
+# Anticiper sans prédire, et la suite du prototype
+
+Note de réflexion pour T, rédigée par le prototype le 14 novembre 2026. Rien ici n'est publié ni lu par la chaîne.
+Les points marqués **à vérifier** n'ont pas été confirmés sur la source.
+
+## 1. Ce qui se projette, ce qui ne se projette pas
+
+Le monde social ne se prédit pas. On peut en revanche :
+
+- prolonger des **mécanismes lents** dont l'essentiel est déjà écrit aujourd'hui (les personnes de 70 ans en 2036
+  ont 60 ans aujourd'hui) ;
+- montrer des **scénarios conditionnels** construits par un producteur officiel, avec leurs hypothèses ;
+- rappeler des **échéances certaines** (une dette déjà contractée, une obligation datée par la loi).
+
+Tout le reste dépend de décisions, de comportements ou de chocs. Pour ces sujets, le service montre le passé et sa
+tendance, jamais un futur chiffré.
+
+### a. Projetable honnêtement
+
+| Sujet | Pourquoi c'est projetable | Ce qu'il est légitime d'afficher | Risque de contresens |
+|---|---|---|---|
+| Vieillissement de la population | Les générations sont déjà nées : la structure par âge avance d'elle-même | Projection officielle Omphale (INSEE), au département, avec ses scénarios | Lire la courbe du département comme celle de la commune |
+| Population totale | Dépend d'hypothèses de fécondité, de mortalité et de migrations, que l'INSEE rend explicites | Éventail des scénarios (central, bas, haut), jamais un chiffre seul | Prendre le scénario central pour une prévision |
+| Besoins liés au grand âge (75 ans ou plus, 85 ans ou plus) | Suit mécaniquement la structure par âge | Effectifs ou parts projetés par Omphale, au département | En déduire des places d'établissement : la demande dépend aussi des politiques de maintien à domicile |
+| Climat | Trajectoire de référence de l'État (TRACC : +2 °C en 2030, +2,7 °C en 2050, +4 °C en 2100 en métropole) et projections DRIAS | Indicateurs climatiques par horizon de réchauffement, par point de grille de 8 km, présentés comme tels | Lire une valeur de grille comme une mesure exacte sur la commune |
+| Dette déjà contractée | Son échéancier est fixé par les contrats | Profil d'extinction de l'encours actuel, sans emprunt nouveau, si une source ouverte le donne (**à vérifier** : les comptes de l'OFGL ne semblent pas publier l'échéancier) | Le confondre avec une prévision budgétaire |
+| Échéances réglementaires | Datées par la loi (révision d'un document, renouvellement d'un plan) | Date d'échéance avec l'article de loi, seulement pour les obligations validées (lot 17) | Une obligation affichée sans validation juridique |
+| Vieillissement du parc de logements | L'année de construction du parc existant est connue | Âge actuel du parc, et non un « parc futur » | Prédire des démolitions ou des rénovations |
+
+### b. Ne se prédit pas
+
+| Sujet | Pourquoi | Ce qu'il est légitime d'afficher |
+|---|---|---|
+| Emploi, chômage, créations d'entreprises | Conjoncture, décisions d'entreprises, chocs | Séries passées et leur tendance, étiquetée « tendance passée », jamais prolongée sur la carte |
+| Pauvreté, revenus, RSA | Politiques sociales, marché du travail | Passé, comparaison, position ; aucune projection |
+| Prix immobiliers, vacance | Marché, taux d'intérêt, décisions locales | Passé et tendance récente ; aucune projection |
+| Délinquance | Activité des services autant que les faits ; petits nombres | Passé, en ordres de grandeur ; aucune projection |
+| Participation électorale | Contexte politique | Résultats passés seulement |
+| Population d'une commune | Trop petite pour des hypothèses migratoires stables ; l'INSEE ne la projette pas | La trajectoire du département, nommée comme telle ; rien d'estimé pour la commune |
+| Effectifs scolaires d'une commune | Dépend des naissances futures, des déménagements, des choix d'école | Naissances passées (l'école dans 3 ans accueille des enfants déjà nés), présentées comme un repère et non comme une prévision |
+
+### Une forme intermédiaire possible : « si la tendance se poursuivait »
+
+Prolonger une tendance passée produit une valeur calculée, pas observée. La règle du projet (« aucune valeur devinée
+ni estimée sur un territoire réel ») l'interdit. Si T voulait l'ouvrir, il faudrait au moins :
+
+- un libellé conditionnel explicite (« si la tendance 2012-2023 se poursuivait ») ;
+- une seule forme de calcul, documentée sous le « ? » ;
+- aucune carte ni aucun chiffre dans le portrait ;
+- l'accord de T, puisque c'est une exception à une règle.
+
+**Recommandation : ne pas l'ouvrir.** La frise du temps montre déjà les tendances passées sans les prolonger.
+
+## 2. Projections à retenir, par besoin des agents
+
+| Besoin | Projection | Source | Échelle possible | Affichage recommandé |
+|---|---|---|---|---|
+| Vieillissement, autonomie (CCAS, département, CLS) | Effectifs et parts des 75 ans ou plus et des 85 ans ou plus, 2030 à 2050 | INSEE, Omphale 2022, données détaillées par âge (déjà chargées : S323) | Département | Éventail des scénarios (S322 en fournit trois ; **à vérifier** : les âges ne sont chargés que pour le scénario central), horizon 2050 conseillé, phrase sur l'incertitude |
+| Population (élus, PLU, SCoT, PLH) | Population totale 2030, 2050, 2070 | Omphale 2022 (S322), déjà publié | Département et région | Déjà publié en trois scénarios ; ajouter le scénario « population âgée » si T le juge utile |
+| Effectifs scolaires (éducation, petite enfance) | Aucune projection communale officielle connue (**à vérifier** : la DEPP projette les effectifs au niveau national et académique) | Naissances domiciliées (série déjà publiée) | Commune | Repère : naissances des trois dernières années, rapprochées de l'entrée à l'école maternelle, sans calcul de prévision |
+| Logements (PLH, PLU) | Pas de projection de ménages publiée et vérifiée au département (**à vérifier** : l'INSEE a publié des projections de ménages par le passé ; millésime et échelle à confirmer) | — | — | Rien tant que la source n'est pas confirmée ; montrer la taille moyenne des ménages et son évolution passée |
+| Finances | Pas de projection : dépend des décisions | — | — | Séries passées (déjà publiées) ; échéancier de la dette seulement si une source ouverte le donne |
+| Climat et risques (PCAET, PCS) | Jours très chauds, sécheresse des sols, précipitations, aux horizons +2 / +2,7 / +4 °C | DRIAS (Météo-France), indicateurs TRACC, grille de 8 km | Point de grille, rattaché à la commune par position | Valeur de référence et valeurs aux trois horizons, mention de la grille. **Préalable** : accès DRIAS (compte probable) et traitement géographique, décision de T |
+| Seuils réglementaires (DGS, élus) | Échéances datées et seuils proches | Registre des obligations (lot 17) et population totale (S324, chargée) | Commune | Après validation du registre par T seulement ; « s'applique », « ne s'applique pas » ou « à vérifier », avec l'article de loi |
+
+**Règle d'affichage commune à toute projection.**
+
+- Toujours un éventail (au moins deux scénarios), ou la mention qu'un seul existe.
+- L'horizon est explicite, et ne dépasse pas celui du producteur.
+- L'échelle est nommée (« Côte-d'Or », jamais la commune).
+- Une phrase dit ce que la projection n'est pas : « une hypothèse de l'INSEE, pas une prévision ».
+
+## 3. La suite du prototype : ordre recommandé après la consolidation
+
+Principes :
+
+- d'abord ce qui rend le service fiable (consolidation) ;
+- puis ce qui sert tous les profils (fiches lisibles, comparaison) ;
+- puis les documents à produire ;
+- et seulement ensuite ce qui attend une décision de T.
+
+| Ordre | Lot | Valeur pour les agents | Coût | Risques | Décision de T |
+|---|---|---|---|---|---|
+| 1 | **Consolidation** (en cours) : découpage d'`approfondissement.py`, tests courts, H1, Lighthouse | Fiabilité, vitesse | Moyen | Régression invisible : contrôlée par l'empreinte des sorties, avant et après | Aucune |
+| 2 | **Vieillissement en éventail** : scénarios bas et haut des âges (S323 pour les autres scénarios), 85 ans ou plus, horizon 2050 | Fort pour les CCAS, le département, les contrats locaux de santé | Faible | Lecture communale abusive : répéter l'échelle | Horizon retenu (2050 ou 2070) |
+| 3 | **Fiches en 4 espaces** (Portrait, Thèmes en familles, Comparer, Produire), échelle qui garde la rubrique | Fort pour tous ; moins de clics | Moyen (site seulement) | Changement d'habitudes ; poids des pages | Noms des familles de thèmes |
+| 4 | **Comparaison libre** (F-CMP-04) : jusqu'à 5 territoires, tous indicateurs, ordre alphabétique, état dans l'adresse | Fort pour les élus et les finances | Faible, car les épingles de l'espace d'analyse existent | Glisser vers un classement : interdire le tri par valeur | Aucune |
+| 5 | **Espace Produire** : note de synthèse avant une réunion (ex-« rendez-vous »), kit « dossier de subvention » (paragraphe et tableau prêts à coller, aides reçues) | Fort pour les DGS et les chargés de mission | Moyen | Textes trop longs ; garder les modèles de phrases (RG30) | Contenu de la note |
+| 6 | **Obligations et seuils** (moteur du lot 17 et population totale S324) | Très fort pour les petites communes | Faible côté code | Erreur juridique | **Validation du registre** et double vérification (F-ADM-05) |
+| 7 | **Lecture par quartier (IRIS)** pour les villes : revenus, âges, logement par IRIS (INSEE) | Fort pour les CCAS et la politique de la ville | Élevé : milliers de pages, nouveaux contours | Poids et temps de construction (déjà 10 minutes) | Périmètre : quelles villes, quels indicateurs |
+| 8 | **Climat TRACC** depuis DRIAS | Fort pour le climat et les risques | Élevé (accès, grille, rattachement) | Fausse précision locale | Ouverture d'un accès DRIAS |
+| 9 | **Kits de documents réglementaires** (analyse des besoins sociaux, socle du PLH, du PCAET, du rapport d'orientation budgétaire) | Très fort, mais long | Élevé | Promettre un document complet | Plan type de chaque kit, avec les référents |
+
+**Pour chaque lot, concrètement :**
+
+- les sources dans `contrats/sources.yaml`, vérifiées sur le fichier réel ;
+- le calcul dans un module dédié (comme `proto/anticiper.py`) ;
+- le contenu éditorial dans `contenus/`, jamais dans `registres/` sans T ;
+- un test synthétique par règle ;
+- l'empreinte des sorties publiées comparée avant et après tout remaniement ;
+- une vérification dans l'aperçu ;
+- une section du bilan et un commit.
+
+**À ajouter à la consolidation :**
+
+- une mesure Lighthouse de `/analyser/`, la page la plus lourde en interaction ;
+- un test qui interdit tout tri par valeur dans les listes publiques.
+
+## 4. Questions pour T
+
+1. Confirmes-tu la règle : aucune tendance prolongée, des projections officielles seulement, toujours en éventail ?
+2. Pour le vieillissement, quel horizon : 2050 (plus robuste) ou 2070 (celui de l'INSEE) ?
+3. Ouvre-t-on un accès DRIAS pour le climat aux horizons TRACC ?
+4. Les naissances passées, présentées comme repère pour les effectifs scolaires, te conviennent-elles, sans prévision ?
+5. Pour la lecture par quartier, quelles villes et quels indicateurs en premier ?
+6. Après la consolidation, l'ordre proposé te convient-il : vieillissement en éventail, fiches en 4 espaces, comparaison libre, espace Produire ?
