@@ -40,7 +40,7 @@
 	<section class="bloc" aria-labelledby="titre-chiffres">
 		<h2 id="titre-chiffres">Les chiffres clés</h2>
 		<div class="grille-indic">
-			{#each d.blocs as b (b.id)}<CarteIndicateur bloc={b} />{/each}
+			{#each d.blocs as b (b.id)}<CarteIndicateur bloc={b} territoire={t.nom} miseAJour={t.cartouche.mise_a_jour} />{/each}
 		</div>
 	</section>
 {/if}
@@ -56,7 +56,7 @@
 			</nav>
 		{/if}
 		<div class="vues">
-			{#each d.vues as v (v.id)}<Vue vue={v} sources={d.sources} />{/each}
+			{#each d.vues as v (v.id)}<Vue vue={v} sources={d.sources} territoire={t.nom} miseAJour={t.cartouche.mise_a_jour} />{/each}
 		</div>
 	</section>
 {/if}

@@ -29,6 +29,21 @@ export function graduations(min, max, n = 4) {
 export const dateLongue = (iso) =>
 	iso ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso)) : null;
 
+/** Texte cité avec sa source et la date des données (RG37, F-REU-03), prêt à coller dans un document. */
+export function citation({ texte, source, periode, miseAJour, territoire = null }) {
+	// Le territoire est toujours nommé : une phrase qui ne le dit pas est précédée de son nom.
+	let corps = texte.trim();
+	if (territoire && !corps.includes(territoire)) {
+		const premier = corps.split(' ')[0];
+		const garder = premier.length > 1 && premier === premier.toUpperCase();
+		corps = `${territoire} : ${garder ? corps : corps[0].toLowerCase() + corps.slice(1)}`;
+	}
+	const origine = [source?.producteur, source?.nom].filter(Boolean).join(', ');
+	const annees = periode ? `, ${periode.replace('-', ' à ')}` : '';
+	const date = miseAJour ? ` Données du ${dateLongue(miseAJour)}, Territoires (prototype).` : ' Territoires (prototype).';
+	return `${corps} Source : ${origine}${annees}.${date}`;
+}
+
 /** Enregistre un tableau au format CSV (séparateur « ; », avec BOM pour les tableurs français). */
 export function telechargerCsv(nom, entetes, lignes) {
 	const cellule = (x) => `"${String(x ?? '').replace(/"/g, '""')}"`;

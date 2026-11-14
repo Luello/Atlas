@@ -12,6 +12,7 @@ export function load({ params }) {
 	return {
 		theme,
 		departement: meta.departement,
+		miseAJour: meta.mise_a_jour,
 		vues,
 		sources: Object.fromEntries([...utiles].map((s) => [s, { nom: meta.sources[s].nom, producteur: meta.sources[s].producteur }])),
 		indicateurs: lireCatalogue().filter((e) => e.theme === theme.theme),

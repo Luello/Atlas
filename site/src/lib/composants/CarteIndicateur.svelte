@@ -1,10 +1,12 @@
 <script>
 	import { lienIndicateur } from '../liens.js';
+	import { citation } from '../texte.js';
+	import BoutonCopier from './BoutonCopier.svelte';
 	import BadgeFiabilite from './BadgeFiabilite.svelte';
 	import Methode from './Methode.svelte';
 	import RepereDePosition from './RepereDePosition.svelte';
 
-	let { bloc } = $props();
+	let { bloc, territoire, miseAJour } = $props();
 	const AVEC_VALEUR = ['valeur', 'zero'];
 	const TITRES_ETAT = {
 		secret: 'Secret statistique',
@@ -16,6 +18,18 @@
 	const aValeur = $derived(AVEC_VALEUR.includes(bloc.etat));
 	const anomalies = $derived(bloc.anomalies ?? []);
 	// Une anomalie qui remplace déjà la raison affichée n'est pas répétée sous la valeur.
+	// Une valeur copiée garde sa phrase ; un état se dit en clair, jamais comme un zéro.
+	const aCopier = $derived(
+		citation({
+			texte: aValeur && bloc.phrase
+				? bloc.phrase
+				: `${bloc.libelle} (${territoire}) : ${(TITRES_ETAT[bloc.etat] ?? bloc.etat).toLowerCase()}.${bloc.phrase_etat && bloc.etat !== 'pas_encore_disponible' ? ` ${bloc.phrase_etat}` : ''}`,
+			source: bloc.source,
+			periode: bloc.periode,
+			miseAJour,
+			territoire
+		})
+	);
 	const visibles = $derived(anomalies.filter((a) => a.niveau === 'attention' && !bloc.raisons.includes(a.texte)));
 </script>
 
@@ -71,10 +85,17 @@
 	<p class="at-indic__pied">
 		<span>Source : {bloc.source.producteur}</span>
 		{#if bloc.periode}<span class="num">{bloc.periode}</span>{/if}
+		{#if territoire && bloc.etat !== 'pas_encore_disponible'}<span class="pied__copier"><BoutonCopier texte={aCopier} sujet={bloc.libelle} /></span>{/if}
 	</p>
 </article>
 
 <style>
+	.at-indic__pied {
+		flex-wrap: wrap;
+	}
+	.pied__copier {
+		flex-basis: 100%;
+	}
 	.at-indic p {
 		margin: 0;
 	}

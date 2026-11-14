@@ -38,7 +38,7 @@
 		<section class="bloc" aria-labelledby="titre-dep">
 			<h2 id="titre-dep">En {data.departement.nom}</h2>
 			<div class="vues">
-				{#each data.vues as v (v.id)}<Vue vue={v} sources={data.sources} />{/each}
+				{#each data.vues as v (v.id)}<Vue vue={v} sources={data.sources} territoire={data.departement.nom} miseAJour={data.miseAJour} />{/each}
 			</div>
 		</section>
 	{/if}

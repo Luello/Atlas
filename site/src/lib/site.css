@@ -1816,3 +1816,25 @@ html {
 		font-size: 7.5pt;
 	}
 }
+
+/* Export d'un graphique en image (F-REU-05) */
+.vue__image button {
+	min-height: 24px;
+	padding: 0 2px;
+	border: 0;
+	background: none;
+	color: var(--action);
+	font: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+.vue__image button:hover {
+	color: var(--action-survol);
+}
+.citation {
+	max-width: var(--largeur-texte);
+	padding: 10px 14px;
+	border-left: 3px solid var(--filet-fort);
+	background: var(--surface);
+}

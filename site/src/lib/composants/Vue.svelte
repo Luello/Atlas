@@ -4,11 +4,14 @@
 	import Intervalles from './graphiques/Intervalles.svelte';
 	import Liste from './graphiques/Liste.svelte';
 	import Methode from './Methode.svelte';
+	import BoutonCopier from './BoutonCopier.svelte';
+	import { citation, normaliser } from '../texte.js';
+	import { enregistrerPng, enregistrerSvg, imageVue } from '../image.js';
 	import Grille from './graphiques/Grille.svelte';
 	import Projets from './graphiques/Projets.svelte';
 	import Repartition from './graphiques/Repartition.svelte';
 
-	let { vue, sources } = $props();
+	let { vue, sources, territoire = null, miseAJour = null } = $props();
 	const TITRES = {
 		secret: 'Secret statistique',
 		non_diffuse_maille: 'Non diffusé à cette échelle',
@@ -17,6 +20,23 @@
 	};
 	const source = $derived(sources?.[vue.source]);
 	const periode = $derived(vue.periode?.replace('-', ' à '));
+	// Seule la lecture en une phrase se copie : un tableau collé hors de la page perdrait son sens.
+	const aCopier = $derived(
+		territoire && source && vue.lecture
+			? citation({ texte: `${vue.titre} (${territoire}) : ${vue.lecture}`, source, periode: vue.periode, miseAJour })
+			: null
+	);
+	// Image d'un graphique (F-REU-05) : seulement pour les graphiques, calculée au clic.
+	const AVEC_IMAGE = ['courbe', 'empilees', 'repartition'];
+	let zone = $state();
+	function exporter(format) {
+		const image = imageVue(vue, zone, {
+			territoire,
+			citationSource: citation({ texte: '', source, periode: vue.periode, miseAJour }).trim()
+		});
+		const nom = `${normaliser(territoire ?? '').replace(/[^a-z0-9]+/g, '-')}-${vue.id}`;
+		(format === 'png' ? enregistrerPng : enregistrerSvg)(nom, image);
+	}
 </script>
 
 <article class="vue" id="vue-{vue.id}" aria-labelledby="titre-vue-{vue.id}">
@@ -32,9 +52,10 @@
 		</p>
 	{:else}
 		{#if vue.lecture}<p class="vue__lecture">{vue.lecture}</p>{/if}
-		{#if vue.type === 'courbe'}<Courbe {vue} />
-		{:else if vue.type === 'empilees'}<Empilees {vue} />
-		{:else if vue.type === 'repartition'}<Repartition {vue} />
+		{#if AVEC_IMAGE.includes(vue.type)}
+			<div bind:this={zone}>
+				{#if vue.type === 'courbe'}<Courbe {vue} />{:else if vue.type === 'empilees'}<Empilees {vue} />{:else}<Repartition {vue} />{/if}
+			</div>
 		{:else if vue.type === 'intervalles'}<Intervalles {vue} />
 		{:else if vue.type === 'liste'}<Liste {vue} />
 		{:else if vue.type === 'projets'}<Projets {vue} />
@@ -58,6 +79,8 @@
 		{#if vue.lien}<p class="vue__lien"><a href={vue.lien.url} rel="external noopener">{vue.lien.texte}</a></p>{/if}
 	{/if}
 	{#if source}
-		<p class="vue__source" title={source.nom}>Source : {source.producteur}{#if periode}{' · '}<span class="num">{periode}</span>{/if}</p>
+		<p class="vue__source" title={source.nom}>Source : {source.producteur}{#if periode}{' · '}<span class="num">{periode}</span>{/if}{#if aCopier}{' · '}<BoutonCopier texte={aCopier} sujet={vue.titre} />{/if}{#if territoire && AVEC_IMAGE.includes(vue.type)}{' · '}<span class="vue__image">Image :
+				<button type="button" onclick={() => exporter('svg')} aria-label="Enregistrer le graphique « {vue.titre} » en SVG">SVG</button>
+				<button type="button" onclick={() => exporter('png')} aria-label="Enregistrer le graphique « {vue.titre} » en PNG">PNG</button></span>{/if}</p>
 	{/if}
 </article>
