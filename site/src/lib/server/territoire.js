@@ -145,6 +145,75 @@ export function ficheImprimable(dossier, slug) {
 	};
 }
 
+/** Ce que les documents de l'espace « Produire » partagent : repères, aides reçues, élus, sources. */
+function socleDocuments(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	const vues = lireVues(dossier, slug);
+	const meta = lireMeta();
+	const vue = (theme, id) => (vues[theme] ?? []).find((v) => v.id === id) ?? null;
+	const ref = (b, niveau) => b.references?.find((r) => r.niveau === niveau)?.valeur_texte ?? null;
+	const indicateurs = f.indicateurs
+		.filter((b) => b.etat === 'valeur' || b.etat === 'zero')
+		.map((b) => ({
+			id: b.id,
+			theme: b.theme,
+			libelle: b.libelle,
+			valeur_texte: b.valeur_texte,
+			unite: b.unite,
+			periode: b.periode,
+			phrase: b.phrase,
+			departement: ref(b, 'departement'),
+			france: ref(b, 'france'),
+			source: b.source?.producteur ?? null,
+			portrait: Boolean(b.portrait)
+		}));
+	const subventions = vue('finances-locales', 'subventions');
+	const projets = vue('finances-locales', 'projets')?.lignes ?? [];
+	const executif = vue('acteurs-et-gouvernance', f.type === 'commune' ? 'executif_communal' : 'executif_intercommunal');
+	return { f, meta, vue, indicateurs, subventions, projets, executif };
+}
+
+/** Note de synthèse avant une réunion : l'essentiel en une page, avec une place pour les notes. */
+export function noteReunion(dossier, slug) {
+	const { f, meta, vue, indicateurs, subventions, projets, executif } = socleDocuments(dossier, slug);
+	const lignes = executif?.lignes ?? [];
+	const tete = lignes.find((l) => /^(maire|président)/i.test(l.libelle)) ?? null;
+	const adjoints = lignes.filter((l) => /adjoint|vice-président/i.test(l.libelle)).length;
+	const elus = [
+		...(tete ? [tete] : []),
+		...(adjoints ? [{ libelle: f.type === 'commune' ? 'Adjoints' : 'Vice-présidents', valeur_texte: String(adjoints) }] : []),
+		...(vue('acteurs-et-gouvernance', 'conseillers_departementaux')?.lignes ?? []),
+		...(vue('acteurs-et-gouvernance', 'parlementaires')?.lignes ?? []).filter((l) => /^Député/.test(l.libelle))
+	];
+	const producteurs = [
+		...new Set([...indicateurs.filter((i) => i.portrait).map((i) => i.source), meta.sources[executif?.source]?.producteur, meta.sources[subventions?.source]?.producteur].filter(Boolean))
+	].sort((a, b) => a.localeCompare(b, 'fr'));
+	return {
+		resume: f.resume,
+		quiVitIci: (f.qui_vit_ici ?? []).slice(0, 3),
+		reperes: indicateurs.filter((i) => i.portrait),
+		elus,
+		programmes: vue('acteurs-et-gouvernance', 'dispositifs')?.lignes ?? [],
+		aides: subventions ? { lecture: subventions.lecture, projets: projets.slice(0, 4) } : null,
+		producteurs,
+		departement: meta.departement.nom
+	};
+}
+
+/** Kit « dossier de subvention » (F-DOC-03) : indicateurs de contexte au choix, aides déjà reçues, sources. */
+export function kitSubvention(dossier, slug) {
+	const { f, meta, indicateurs, subventions, projets } = socleDocuments(dossier, slug);
+	const rang = (th) => meta.themes.findIndex((x) => x.theme === th);
+	return {
+		resume: f.resume,
+		quiVitIci: f.qui_vit_ici ?? [],
+		indicateurs: [...indicateurs].sort((a, b) => rang(a.theme) - rang(b.theme)),
+		aides: subventions ? { lecture: subventions.lecture, periode: subventions.periode, projets } : null,
+		sourceAides: subventions ? meta.sources[subventions.source]?.producteur : null,
+		departement: meta.departement.nom
+	};
+}
+
 export function pageSources(dossier, slug) {
 	const f = lireFiche(dossier, slug);
 	// Annexe des sources (F-DOC-05) : celles des indicateurs et celles des vues détaillées, avec leur date.

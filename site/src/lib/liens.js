@@ -38,6 +38,10 @@ export function lienFiche(niveau, slug) {
 /** Comparaison libre (F-CMP-04), avec les territoires donnés par leur code officiel. */
 export const lienComparer = (codes = []) => resolve('/comparer') + '/' + (codes.length ? `?t=${codes.join(',')}` : '');
 
+/** Espace « Produire » d'un territoire et ses documents. */
+const DOSSIER_NIVEAU = { commune: 'communes', epci: 'intercommunalites', departement: 'departements' };
+export const lienProduire = (niveau, slug, doc = '') => `${resolve('/')}${DOSSIER_NIVEAU[niveau]}/${slug}/produire/${doc ? `${doc}/` : ''}`;
+
 /** Fiche d'une source (F-QUA-03). */
 export const lienSource = (id) => resolve('/sources-et-methode/sources/[id]', { id: id.toLowerCase() }) + '/';
 export const lienGlossaire = () => resolve('/sources-et-methode/glossaire') + '/';

@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { lienCentreTheme, lienComparaison, lienComparer, lienFiche, lienSources, lienTerritoire, lienTheme } from '../liens.js';
+	import { lienCentreTheme, lienComparaison, lienComparer, lienFiche, lienProduire, lienSources, lienTerritoire, lienTheme } from '../liens.js';
 	import { dateLongue } from '../texte.js';
 	import FilAriane from './FilAriane.svelte';
 
@@ -19,7 +19,7 @@
 	const estPortrait = $derived(route.endsWith('[slug]'));
 	const espace = $derived(
 		route.endsWith('[theme]') ? 'themes' : route.endsWith('/comparaison') ? 'comparer'
-			: route.endsWith('/fiche') || route.endsWith('/sources') ? 'produire' : 'portrait'
+			: route.endsWith('/fiche') || route.endsWith('/sources') || route.includes('/produire') ? 'produire' : 'portrait'
 	);
 	// Familles de thèmes, dans l'ordre des dimensions d'analyse ; un thème sans famille reste à la fin.
 	const familles = $derived.by(() => {
@@ -38,6 +38,9 @@
 		if (espace === 'themes') return lienTheme(niveau, slug, page.params.theme);
 		if (route.endsWith('/fiche')) return lienFiche(niveau, slug);
 		if (route.endsWith('/sources')) return lienSources(niveau, slug);
+		if (route.endsWith('/reunion')) return lienProduire(niveau, slug, 'reunion');
+		if (route.endsWith('/subvention')) return lienProduire(niveau, slug, 'subvention');
+		if (route.endsWith('/produire')) return lienProduire(niveau, slug);
 		return lienTerritoire(niveau, slug);
 	}
 	const echelles = $derived(
@@ -111,7 +114,7 @@
 				<a role="listitem" href={accueil} aria-current={espace === 'portrait' ? 'page' : undefined}>Portrait</a>
 				<a role="listitem" href={lienTheme(t.type, t.slug, (familles[0]?.themes[0] ?? {}).slug)} aria-current={espace === 'themes' ? 'page' : undefined}>Thèmes</a>
 				<a role="listitem" href={t.type === 'commune' ? lienComparaison(t.slug) : lienComparer([t.code])} aria-current={espace === 'comparer' ? 'page' : undefined}>Comparer</a>
-				<a role="listitem" href={lienFiche(t.type, t.slug)} aria-current={espace === 'produire' ? 'page' : undefined}>Produire</a>
+				<a role="listitem" href={lienProduire(t.type, t.slug)} aria-current={espace === 'produire' ? 'page' : undefined}>Produire</a>
 			</div>
 			{#if espace === 'themes'}
 				<label class="terr__choix-theme">
@@ -143,6 +146,8 @@
 				<a href={resolve('/analyser') + '/'}>Sur la carte d'analyse</a>
 				<p class="terr__groupe">Produire</p>
 				<a href={lienFiche(t.type, t.slug)} aria-current={route.endsWith('/fiche') ? 'page' : undefined}>Fiche à imprimer</a>
+				<a href={lienProduire(t.type, t.slug, 'reunion')} aria-current={route.endsWith('/reunion') ? 'page' : undefined}>Note avant une réunion</a>
+				<a href={lienProduire(t.type, t.slug, 'subvention')} aria-current={route.endsWith('/subvention') ? 'page' : undefined}>Dossier de subvention</a>
 				<a href={lienSources(t.type, t.slug)} aria-current={route.endsWith('/sources') ? 'page' : undefined}>Texte, sources et export</a>
 			</div>
 			<details class="terr__avenir">
