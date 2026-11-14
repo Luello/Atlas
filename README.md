@@ -137,6 +137,8 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S317 à S319 | Recensement agricole 2020 par commune : orientation dominante, exploitants de 55 ans ou plus, irrigation | ADEME (TACCT), d'après Agreste | data.gouv.fr |
 | S320 | Surface agricole utilisée par type de culture et par intercommunalité (recensement agricole 2020) | ADEME (TACCT), d'après Agreste | data.gouv.fr |
 | S321 | État écologique des cours d'eau par commune | ADEME (TACCT), d'après les agences de l'eau | data.gouv.fr |
+| S322, S323 | Projections de population 2018-2070 (Omphale 2022), départements : trois scénarios, et âges du scénario central | INSEE | insee.fr (xlsx) |
+| S324 | Populations légales : municipale, comptée à part, totale | INSEE | Melodi `DS_POPULATIONS_REFERENCE` |
 
 ## Règles appliquées
 

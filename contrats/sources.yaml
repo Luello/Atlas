@@ -1081,6 +1081,58 @@ sources:
       cours_d_eau: {nom: cours_d_eau}
       etat: {nom: etat_ecologique}
 
+  # Axe « Anticiper » : projections Omphale 2022 de l'INSEE, au département et à la région seulement. L'INSEE n'en
+  # publie aucune à la commune ni à l'intercommunalité : le prototype n'en estime pas.
+  - id: S322
+    nom: Projections de population 2018-2070 des départements et des régions (Omphale 2022), trois scénarios
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.insee.fr/fr/statistiques/fichier/6652134/projdepreg_2021-2070_excel.zip
+      format: zip
+    geographie: Départements et régions ; population en milliers
+    verifie_le: 2026-11-14
+    lecture:
+      # Scénario central et scénarios de population basse et haute ; une feuille par niveau, une année par colonne.
+      membre: '^projections_scenario_(scenario_central|population_basse|population_haute)\.xlsx$'
+      tableur: {feuille: Population_DEP, apres: DEP}
+      options: {delim: ";"}
+    colonnes:
+      departement: {nom: DEP}
+      population_2018: {nom: POP_2018}
+      population_2070: {nom: POP_2070}
+
+  - id: S323
+    nom: Projections de population 2018-2070 par département, sexe et âge quinquennal (Omphale 2022, scénario central)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.insee.fr/fr/statistiques/fichier/7747107/donnees_det_Central.xlsx
+      format: xlsx
+    geographie: Départements, désignés par leur nom ; effectifs arrondis à la dizaine
+    verifie_le: 2026-11-14
+    lecture:
+      tableur: {feuille: Population, apres: ZONE}
+      options: {delim: ";"}
+    colonnes:
+      zone: {nom: ZONE}
+      sexe: {nom: SEXE}
+      age: {nom: TRAGE}
+      population_2018: {nom: POP_2018}
+
+  - id: S324
+    nom: Populations légales (municipale, comptée à part et totale)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_POPULATIONS_REFERENCE
+    geographie: COG du millésime de la population légale, rattaché au COG 2026 par la table de passage
+    # La population totale sert aux seuils réglementaires (règle de la population totale en vigueur).
+    verifie_le: 2026-11-14
+
   - id: S151
     nom: Comptes des communes (agrégats OFGL)
     producteur: OFGL, DGCL, DGFiP

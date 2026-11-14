@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import io
 import json
 import math
 import random
@@ -51,7 +52,6 @@ def _dbf(champs: list[tuple[str, str, int]], lignes: list[tuple]) -> bytes:
 
 def _xls_ircom(dep: str, membres: list[tuple[str, int]], r: random.Random) -> bytes:
     """Classeur .xls au format de l'IRCOM : bloc départemental, puis une ligne « Total » et des tranches par commune."""
-    import io
 
     import xlwt
 
@@ -432,7 +432,6 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         cat, aire, lib = ((11, "028", "Dijon") if code == "21231" else (11, "442", "Montbard") if code == "21425"
                           else (20, "028", "Dijon") if pop > 300 else (30, "000", "Commune hors attraction des villes"))
         comp.append([code, "x", aire, lib, cat, dep, ""])
-    import io
 
     tampon = io.BytesIO()
     wb.save(tampon)
@@ -521,6 +520,44 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         "index;code_geographique;libelle_geographique;cours_d_eau;etat_ecologique\n"
         "0;21425;Montbard;la Brenne;3\n1;21425;Montbard;canal de Bourgogne;2\n2;21231;Dijon;canal de Bourgogne;2\n",
         encoding="utf-8")
+
+    # S322 projections Omphale : une archive de trois classeurs (scénarios), une ligne par département, en milliers.
+    annees = list(range(2018, 2071))
+    (brutes / "S322").mkdir(parents=True, exist_ok=True)
+    deps = sorted({d for _, _, d in communes})
+    with zipfile.ZipFile(brutes / "S322" / "projdepreg_2021-2070_excel.zip", "w") as z:
+        for scenario, pente in (("scenario_central", -0.5), ("population_basse", -2.0), ("population_haute", 1.0)):
+            wb = Workbook()
+            ws = wb.active
+            ws.title = "Population_DEP"
+            ws.append(["Évolution de la population de 2018 à 2070"])
+            ws.append([])
+            ws.append(["DEP", "LIBDEP"] + [f"POP_{a}" for a in annees])
+            for d in deps:
+                ws.append([d, "x"] + [round(533 + pente * (a - 2018)) for a in annees])
+            tampon = io.BytesIO()
+            wb.save(tampon)
+            z.writestr(f"projections_scenario_{scenario}.xlsx", tampon.getvalue())
+    # S323 projections par âge : la Côte-d'Or, deux sexes, vingt tranches ; les plus âgés croissent.
+    (brutes / "S323").mkdir(parents=True, exist_ok=True)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Population"
+    ws.append(["Population de 2018 à 2070"])
+    ws.append(["ZONE", "SEXE", "TRAGE"] + [f"POP_{a}" for a in annees])
+    tranches = [f"[{a};{a + 5}[" for a in range(0, 95, 5)] + ["[95;99+]"]
+    for sexe in (1, 2):
+        for t in tranches:
+            age = int(t[1:t.index(";")])
+            ws.append(["Côte-d'Or", sexe, t] + [10000 + (age >= 75) * 100 * (a - 2018) for a in annees])
+    wb.save(brutes / "S323" / "donnees_det_Central.xlsx")
+    # S324 populations légales : totale = municipale + comptée à part.
+    lignes = []
+    for code, pop, _ in communes:
+        for mesure, v in (("PMUN", pop), ("PCAP", pop // 30), ("PTOT", pop + pop // 30)):
+            lignes.append([code, "COM", "A", mesure, "2023", v])
+    _melodi(brutes / "S324", "DS_POPULATIONS_REFERENCE", ["GEO", "GEO_OBJECT", "FREQ", "POPREF_MEASURE", "TIME_PERIOD",
+                                                          "OBS_VALUE"], lignes)
 
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)

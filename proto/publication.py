@@ -17,7 +17,7 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import approfondissement, cartographie, enjeux, methode
+from . import anticiper, approfondissement, cartographie, enjeux, methode
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -494,7 +494,8 @@ def publier_series(sortie: Path, modele: dict, vues: dict, sources: dict) -> dic
     return publiees
 
 
-def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources: dict | None = None) -> None:
+def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources: dict | None = None,
+                    anticipation: dict | None = None) -> None:
     """Espace « Analyser » : les dimensions de `contenus/dimensions.yaml`, avec le titre, l'unité et la période de
     chaque couche publiée, et leurs séries. Une couche ou une série absente (source pas encore intégrée) est omise."""
     chemin = sortie / "cartes" / "couches.json"
@@ -510,6 +511,7 @@ def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources:
 
     ecrire(sortie / "analyse.json", {
         "axes": modele["axes"],
+        "anticiper": anticipation,
         "dimensions": [{**{k: d[k] for k in ("id", "nom", "question", "metiers", "usages")},
                         "aplats": decrire(d["aplats"]), "symboles": decrire(d["symboles"]),
                         "series": [series[r["id"]] for r in d.get("series", []) if r["id"] in series]}
@@ -695,7 +697,9 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                                                       for a in liste).items())],
     })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
-    publier_analyse(sortie, cfg, vues, sources)
+    scen = anticiper.scenarios(con, dep)
+    publier_analyse(sortie, cfg, vues, sources,
+                    anticiper.resume(scen, anticiper.ages(con, noms["departement"][dep]), noms["departement"][dep]))
 
     # Communes voisines (F-TRO-06), par ordre alphabétique ; celles d'un autre département sont nommées sans lien.
     voisines: dict[str, list[dict]] = {}

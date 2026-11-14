@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import duckdb
 
-from . import acteurs
+from . import acteurs, anticiper
 from .acquisition import contrat, lire_verrou
 from .anomalies import ruptures
 from .chargement import _colonne, colonnes, existe, filtre_ofgl, lire_tableur
@@ -1382,6 +1382,18 @@ METHODES_VUES |= {
         "Cours d'eau ou tronçons nommés qui traversent la commune, avec leur état écologique (cinq classes).",
         "Pour une intercommunalité ou le département, chaque cours d'eau compte une fois.",
     ],
+    "projections": [
+        "Projections Omphale 2022 de l'INSEE pour le département : scénario central, et scénarios de population "
+        "basse et haute, qui encadrent les autres.",
+        "Aucune projection n'est estimée pour une commune ou une intercommunalité.",
+    ],
+    "ages_projetes": [
+        "Effectifs projetés par sexe et âge quinquennal (scénario central), regroupés en quatre âges et rapportés à la "
+        "population projetée de la même année.",
+    ],
+    "populations_legales": [
+        "Populations légales de l'INSEE, telles que publiées : municipale, comptée à part, totale.",
+    ],
     "climat_futur": [
         "Aucune projection n'est calculée ici : la page renvoie vers le service de Météo-France.",
     ],
@@ -2596,7 +2608,8 @@ CONSTRUCTEURS = {
 # Vues ajoutées à un thème déjà construit, et vues déplacées d'un thème à l'autre (par identifiant).
 COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
-                                          vues_soldes(con, p)),
+                                          vues_soldes(con, p), anticiper.populations_legales(con, p),
+                                          anticiper.vues(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
     "Emploi et économie": lambda con, p: _fusion(vues_flux(con, p), vues_tourisme(con, p), vues_agriculture(con, p)),
     "Santé": vues_soignants,

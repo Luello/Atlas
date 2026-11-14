@@ -447,3 +447,20 @@ def test_somme_des_categories_jamais_partielle():
     assert serie_de_vue(v, {"somme": True}) == ([2020, 2021], [3.0, None])
     c = {"type": "courbe", "series": [{"nom": "A", "points": [[2020, 5.0, "5"]]}]}
     assert serie_de_vue(c, {"serie": "B"}) is None and serie_de_vue(c, {}) == ([2020], [5.0])
+
+
+def test_anticiper_projections_du_departement_et_populations_legales(chaine):
+    vues = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["demographie"]}
+    proj = vues["projections"]
+    # Le département seulement, nommé ; trois scénarios ; valeurs en habitants (le fichier donne des milliers).
+    assert "Côte-d'Or" in proj["titre"] and len(proj["series"]) == 3
+    assert proj["series"][0]["points"][0][1] == 533000
+    assert any("aucune projection" in n.lower() for n in proj["notes"])
+    ages = vues["ages_projetes"]
+    vieux = next(r for r in ages["lignes"] if r["libelle"] == "75 ans ou plus")
+    assert float(vieux["cellules"][-1]["texte"].split()[0].replace(",", ".")) > float(
+        vieux["cellules"][0]["texte"].split()[0].replace(",", "."))
+    legales = {f["libelle"]: f["valeur_texte"] for f in vues["populations_legales"]["lignes"]}
+    assert legales["Population totale"] != legales["Population municipale"]
+    anticiper = lire("analyse.json")["anticiper"]
+    assert anticiper["departement"] == "Côte-d'Or" and len(anticiper["phrases"]) == 3

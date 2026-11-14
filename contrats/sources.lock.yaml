@@ -603,3 +603,32 @@ S321:
     titre: etat_cours_d_eau.csv
     url: https://static.data.gouv.fr/resources/etat-ecologique-des-cours-deau-par-commune/20260709-094638/etat-cours-d-eau.csv
   nom: État écologique des cours d'eau par commune (directive-cadre sur l'eau)
+S322:
+  acquis_le: '2026-11-14T17:53:35Z'
+  fichiers:
+  - fichier: S322/projdepreg_2021-2070_excel.zip
+    sha256: 5841011183b7f524a9f4ffcc5bd912e25315aa4537ac1cf170b977a9aa94b949
+    taille: 873016
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/6652134/projdepreg_2021-2070_excel.zip
+  nom: Projections de population 2018-2070 des départements et des régions (Omphale
+    2022), trois scénarios
+S323:
+  acquis_le: '2026-11-14T17:53:35Z'
+  fichiers:
+  - fichier: S323/donnees_det_Central.xlsx
+    sha256: 80f3670bd766807d44a886c9edaf1ae47cb2ee652771c7686520f00221fdcc8a
+    taille: 1127366
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/7747107/donnees_det_Central.xlsx
+  nom: Projections de population 2018-2070 par département, sexe et âge quinquennal
+    (Omphale 2022, scénario central)
+S324:
+  acquis_le: '2026-11-14T17:53:38Z'
+  fichiers:
+  - fichier: S324/DS_POPULATIONS_REFERENCE_CSV_FR.zip
+    sha256: f862ddd2a9135f80034fb3408ec8939626da044710406cabef887c2393a3984f
+    taille: 985016
+    titre: Populations de référence
+    url: https://api.insee.fr/melodi/file/DS_POPULATIONS_REFERENCE/DS_POPULATIONS_REFERENCE_2023_CSV_FR
+  nom: Populations légales (municipale, comptée à part et totale)

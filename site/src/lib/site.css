@@ -2155,3 +2155,9 @@ html {
 		grid-column: 1;
 	}
 }
+
+.panneau-anticiper {
+	margin: 0 0 6px;
+	padding-left: 18px;
+	font-size: 13px;
+}

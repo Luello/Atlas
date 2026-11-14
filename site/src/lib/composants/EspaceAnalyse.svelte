@@ -529,6 +529,13 @@
 					</ul>
 					<p class="legende">Source de chaque série dans le thème correspondant de la fiche.</p>
 				{/if}
+{#if dim.id === 'population' && analyse.anticiper}
+					<h3 class="panneau-titre">Ce qui vient : {analyse.anticiper.departement}</h3>
+					<ul class="panneau-anticiper">
+						{#each analyse.anticiper.phrases as ph, k (k)}<li>{ph}</li>{/each}
+					</ul>
+					<p class="legende">Projections de l'INSEE, au département seulement : aucune n'est estimée pour une commune ou une intercommunalité.</p>
+				{/if}
 				<p class="carte-liens">
 					<a href={lienTerritoire(choisie.type, choisie.s)}>Ouvrir la fiche de {choisie.n}</a>
 					{#if choisie.type === 'commune' && epcis.get(choisie.e)}<button type="button" class="at-btn at-btn--discret" onclick={() => changerEchelle('epci')}>Voir son intercommunalité</button>{/if}
@@ -540,6 +547,13 @@
 				<p><b>Métiers :</b> {dim.metiers.join(', ')}.</p>
 				<p><b>Documents :</b> {dim.usages.join(', ')}.</p>
 				<p class="legende">Survolez un territoire pour lire ses valeurs ; cliquez pour ouvrir son panneau, l'épingler et comparer.</p>
+				{#if dim.id === 'population' && analyse.anticiper}
+				<h3 class="panneau-titre">Ce qui vient : {analyse.anticiper.departement}</h3>
+				<ul class="panneau-anticiper">
+					{#each analyse.anticiper.phrases as ph, k (k)}<li>{ph}</li>{/each}
+				</ul>
+				<p class="legende">Projections de l'INSEE, au département seulement : aucune n'est estimée pour une commune ou une intercommunalité.</p>
+				{/if}
 			</div>
 		{/if}
 		{#if serieAplat}
