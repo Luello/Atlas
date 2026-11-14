@@ -445,6 +445,27 @@ def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, ep
     return entrees
 
 
+def publier_analyse(sortie: Path, cfg=CONFIG) -> None:
+    """Espace « Analyser » : les dimensions de `contenus/dimensions.yaml`, avec le titre, l'unité et la période de
+    chaque couche publiée. Une couche absente (source pas encore intégrée) est simplement omise."""
+    chemin = sortie / "cartes" / "couches.json"
+    if not chemin.exists():
+        return
+    couches = {c["slug"]: c for c in json.loads(lire_texte(chemin))}
+    modele = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "dimensions.yaml"))
+
+    def decrire(slugs: list[str]) -> list[dict]:
+        return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche")}
+                for s in slugs if s in couches]
+
+    ecrire(sortie / "analyse.json", {
+        "axes": modele["axes"],
+        "dimensions": [{**{k: d[k] for k in ("id", "nom", "question", "metiers", "usages")},
+                        "aplats": decrire(d["aplats"]), "symboles": decrire(d["symboles"])}
+                       for d in modele["dimensions"]],
+    })
+
+
 def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogue: list[dict], sources: dict) -> dict:
     """Fond, couches et aperçus du département ; renvoie la position de chaque commune sur la carte de situation."""
     if not existe(con, "brut_S002"):
@@ -471,6 +492,16 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
             slug(d["libelle"]), d["libelle"], d["theme"], d["unite"], sources[d["source"]]["producteur"],
             periodes[0] if len(periodes) == 1 else None, d["decimales"], lignes, mode,
             [-1, -0.25, 0.25, 1] if divergente else None, divergente, fiches.get(ind)))
+        # Échelle intercommunale (espace « Analyser ») : valeurs d'EPCI recalculées depuis les numérateurs et
+        # dénominateurs (RG10), classées entre elles ; un indicateur non additionnable n'en a pas.
+        lignes_epci = {c: (v, e) for c, v, e in con.execute(
+            "SELECT code, valeur, etat FROM valeurs WHERE type = 'epci' AND indicateur = ?", [ind]).fetchall()
+            if c in set(epci_de.values())}
+        if any(e in ("valeur", "zero") for _, e in lignes_epci.values()):
+            sous = cartographie.couche(slug(d["libelle"]), d["libelle"], d["theme"], d["unite"], "", None,
+                                       d["decimales"], lignes_epci, mode,
+                                       [-1, -0.25, 0.25, 1] if divergente else None, divergente)
+            couches[-1]["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
         if mode == "symboles":
             classes = "Surface du cercle proportionnelle à la valeur, placé au centre de la commune."
         elif divergente:
@@ -496,10 +527,13 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
                                      "Seuils fixes, repris des maquettes de la conception. Couche hors du registre des "
                                      "indicateurs : à valider."]
     jetons = cartographie.jetons_atlas()
-    communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "d": g["d"], "x": g["x"], "y": g["y"]}
-                     for c, g in fond["communes"].items() if c in noms]
+    communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "e": noms[c]["epci"], "d": g["d"], "x": g["x"],
+                      "y": g["y"]} for c, g in fond["communes"].items() if c in noms]
+    epci_noms = {r[0]: (r[1], r[2]) for r in con.execute("SELECT code, nom, slug FROM ref_epci").fetchall()}
+    intercommunalites = [{"c": e, "n": epci_noms[e][0], "s": epci_noms[e][1]}
+                         for e in sorted({c["epci"] for c in communes if c["epci"]}) if e in epci_noms]
     ecrire(sortie / "cartes" / "fond.json", {k: fond[k] for k in ("viewBox", "largeur", "hauteur", "departement", "epci")}
-           | {"communes": communes_fond})
+           | {"communes": communes_fond, "intercommunalites": intercommunalites})
     ecrire(sortie / "cartes" / "couches.json", [{k: v for k, v in c.items() if k != "valeurs"} for c in couches])
     for c in couches:
         ecrire(sortie / "cartes" / "couches" / f"{c['slug']}.json", c)
@@ -610,6 +644,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                                                       for a in liste).items())],
     })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
+    publier_analyse(sortie, cfg)
 
     # Communes voisines (F-TRO-06), par ordre alphabétique ; celles d'un autre département sont nommées sans lien.
     voisines: dict[str, list[dict]] = {}

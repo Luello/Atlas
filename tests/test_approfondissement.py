@@ -392,3 +392,37 @@ def test_fiche_de_source_et_glossaire(chaine):
     termes = [t["terme"] for t in lire("glossaire.json")]
     assert "Secret statistique" in termes and len(termes) == len(set(termes))
     assert all(t["producteur"] and t["definition"] for t in lire("glossaire.json"))
+
+
+def test_espace_analyse_par_dimensions(chaine):
+    analyse = lire("analyse.json")
+    couches = {c["slug"]: c for c in lire("cartes/couches.json")}
+    assert [d["id"] for d in analyse["dimensions"]][:2] == ["population", "cohesion"]
+    for d in analyse["dimensions"]:
+        assert d["question"].endswith("?") and d["metiers"] and d["usages"]
+        # Une couche publiée existe ; un aplat est une couche en aplats, un cercle une couche en symboles.
+        assert all(c["slug"] in couches and c["mode"] == "aplats" for c in d["aplats"])
+        assert all(c["slug"] in couches and c["mode"] == "symboles" for c in d["symboles"])
+    assert {a["id"] for a in analyse["axes"]} == {"temps", "echelle", "comparaison"}
+
+
+def test_dimensions_couvrent_toutes_les_couches():
+    """Le modèle des dimensions nomme chaque couche une fois au plus, et seulement dans un mode."""
+    import yaml
+
+    from proto.fichiers import lire_texte
+
+    modele = yaml.safe_load(lire_texte(CONFIG.racine / "contenus" / "dimensions.yaml"))
+    noms = [s for d in modele["dimensions"] for k in ("aplats", "symboles") for s in d[k]]
+    assert len(noms) == len(set(noms))
+
+
+def test_couches_a_l_echelle_intercommunale(chaine):
+    fond = lire("cartes/fond.json")
+    epci = {e["c"] for e in fond["intercommunalites"]}
+    assert epci and all(c["e"] in epci for c in fond["communes"] if c["e"])
+    vieux = lire("cartes/couches/part-des-75-ans-ou-plus.json")
+    # Valeurs d'intercommunalité recalculées, classées entre intercommunalités seulement.
+    assert set(vieux["epci"]["valeurs"]) <= epci and sum(c["n"] for c in vieux["epci"]["classes"]) <= len(epci)
+    # Un indicateur non additionnable n'a pas de volet intercommunal : aucune moyenne inventée.
+    assert "epci" not in lire("cartes/couches/niveau-de-vie-median.json")

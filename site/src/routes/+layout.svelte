@@ -10,9 +10,9 @@
 
 	let { children } = $props();
 	const NAV = [
-		{ href: resolve('/communes') + '/', libelle: 'Territoires', prefixes: ['/communes', '/intercommunalites', '/groupes'] },
+		{ href: resolve('/communes') + '/', libelle: 'Territoires', prefixes: ['/communes', '/intercommunalites', '/departements', '/groupes'] },
+		{ href: resolve('/analyser') + '/', libelle: 'Analyser', prefixes: ['/analyser', '/cartes'] },
 		{ href: resolve('/indicateurs') + '/', libelle: 'Indicateurs', prefixes: ['/indicateurs'] },
-		{ href: resolve('/cartes') + '/', libelle: 'Cartes', prefixes: ['/cartes'] },
 		{ href: resolve('/sources-et-methode') + '/', libelle: 'Sources et méthode', prefixes: ['/sources-et-methode'] }
 	];
 	// Les liens pré-rendus sont relatifs : la rubrique courante se lit dans la route.

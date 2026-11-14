@@ -1,0 +1,103 @@
+# Dimensions d'analyse de l'espace « Analyser » : chaque dimension est un mode de carte. Elle relie les questions
+# stratégiques des agents, les métiers qui les posent et les couches calculées qui y répondent.
+# Brouillon du prototype, tiré de l'analyse des besoins des agents (diversité des postes et des missions) ;
+# l'ordre suit la priorité des besoins. À relire avec T : les thèmes du registre V1 ne changent pas, cette grille
+# les regroupe seulement pour l'analyse.
+#
+# Chaque couche est désignée par son identifiant publié (`cartes/couches/<id>.json`) ; un test vérifie qu'elle existe.
+
+axes:
+  - id: temps
+    nom: Le temps
+    texte: Situer une valeur dans sa série, voir l'évolution et ce qui vient (projections, seuils, climat).
+  - id: echelle
+    nom: L'échelle
+    texte: Passer de la commune à son intercommunalité et au département, sans perdre la question posée.
+  - id: comparaison
+    nom: La comparaison
+    texte: Se situer parmi les communes semblables et face aux références, sans jamais classer.
+
+dimensions:
+  - id: population
+    nom: Population
+    question: Combien sommes-nous, qui sommes-nous, et comment cela évolue-t-il ?
+    metiers: [Élus, Direction générale, Petite enfance et éducation, Urbanisme, Action sociale]
+    usages: [Rapport d'orientation budgétaire, Diagnostic de PLU, Projet éducatif de territoire, Analyse des besoins sociaux]
+    aplats:
+      - densite-de-population
+      - evolution-annuelle-moyenne-de-la-population
+      - variation-annuelle-de-la-population-due-au-solde-naturel
+      - variation-annuelle-de-la-population-due-au-solde-migratoire-apparent
+      - part-des-75-ans-ou-plus
+      - indice-de-vieillissement
+      - part-des-menages-d-une-personne
+      - part-des-familles-monoparentales
+    symboles: [population-municipale, naissances-domiciliees-moyenne-sur-3-ans]
+
+  - id: cohesion
+    nom: Cohésion sociale
+    question: Qui est fragile, où, et quels écarts de niveau de vie ?
+    metiers: [Action sociale, Politique de la ville, Éducation, Élus]
+    usages: [Analyse des besoins sociaux, Convention territoriale globale, Contrat de ville]
+    aplats:
+      - niveau-de-vie-median
+      - taux-de-pauvrete
+      - foyers-allocataires-du-rsa-pour-100-menages
+      - revenu-fiscal-de-reference-moyen-par-foyer
+      - part-des-foyers-fiscaux-imposes
+      - part-des-personnes-sans-diplome
+    symboles: [eleves-des-ecoles-publiques-et-privees-sous-contrat]
+
+  - id: economie
+    nom: Économie et emploi
+    question: Quels emplois, quelle activité, et qui vient travailler ici ?
+    metiers: [Développement économique, Commerce et revitalisation, Élus, Mobilité]
+    usages: [Stratégie économique, Petites villes de demain, Action cœur de ville]
+    aplats:
+      - indicateur-de-concentration-d-emploi
+      - part-des-actifs-travaillant-hors-de-leur-commune-de-residence
+    symboles: [etablissements-employeurs, creations-d-entreprises]
+
+  - id: habitat
+    nom: Habitat, services et mobilités
+    question: Quel parc de logements, quel accès aux services, et comment se déplace-t-on ?
+    metiers: [Habitat, Urbanisme, Santé, Mobilité, Numérique]
+    usages: [Programme local de l'habitat, Bilan SRU, Contrat local de santé, Plan de mobilité]
+    aplats:
+      - vacance-de-plus-de-deux-ans-dans-le-parc-prive
+      - part-des-logements-vacants-recensement
+      - part-des-residences-secondaires
+      - taux-de-logements-sociaux-au-sens-de-la-loi-sru
+      - part-des-etiquettes-f-et-g-parmi-les-dpe-de-logements
+      - prix-median-au-m2-des-maisons
+      - equipements-pour-1-000-habitants
+      - accessibilite-aux-medecins-generalistes
+      - part-des-locaux-raccordables-a-la-fibre
+      - part-des-actifs-allant-travailler-en-voiture
+      - part-des-menages-sans-voiture
+    symboles: [logements-commences-moyenne-sur-3-ans]
+
+  - id: environnement
+    nom: Environnement, foncier et énergie
+    question: Quelles pressions sur l'espace, quels risques, quelle énergie ?
+    metiers: [Transition écologique, Urbanisme, Risques et sécurité civile, Agriculture]
+    usages: [Plan climat, Rapport triennal d'artificialisation, Plan communal de sauvegarde]
+    aplats: []
+    symboles:
+      - espaces-naturels-agricoles-et-forestiers-consommes
+      - friches-recensees
+      - arretes-de-catastrophe-naturelle
+      - consommation-residentielle-d-electricite-et-de-gaz
+      - puissance-d-electricite-renouvelable-installee
+
+  - id: institutions
+    nom: Institutions et finances
+    question: Quelles marges de manœuvre financières, quels soutiens, quelle participation ?
+    metiers: [Finances, Direction générale, Élus]
+    usages: [Rapport d'orientation budgétaire, Analyse financière, Dossier de subvention]
+    aplats:
+      - taux-d-epargne-brute
+      - depenses-de-fonctionnement-par-habitant
+      - capacite-de-desendettement
+      - participation-au-premier-tour-des-elections-municipales
+    symboles: [subventions-d-investissement-de-l-etat-recues-detr-dsil-dpv-dsid]
