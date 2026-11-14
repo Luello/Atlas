@@ -346,6 +346,36 @@ def ligne_epci(d: dict, e: dict, valeur: tuple | None) -> dict:
             "m": None if diffusee else MOTS_ETAT.get(valeur[1] if valeur else "hors_couverture", "")}
 
 
+NIVEAUX_OUTILS = ("commune", "epci", "departement")
+
+
+def charger_outils(cfg=CONFIG) -> list[dict]:
+    """Outils spécialisés (F-FIC-07), lus dans le brouillon `contenus/outils.yaml`."""
+    return yaml.safe_load(lire_texte(cfg.racine / "contenus" / "outils.yaml"))["outils"]
+
+
+def liens_outils(outils: list[dict], niveau: str, code: str) -> list[dict]:
+    """Liens « Aller plus loin » d'un territoire, dans l'ordre du fichier (aucun classement).
+
+    Une adresse vérifiée reçoit le code du territoire à la place de `{code}` ; sans adresse vérifiée pour ce niveau,
+    le lien mène à l'accueil de l'outil et la fiche dit qu'il faut y choisir le territoire. Une adresse qui garderait
+    une accolade après substitution est une erreur du fichier : la publication s'arrête plutôt que de la publier.
+    """
+    if niveau not in NIVEAUX_OUTILS:
+        raise ValueError(f"niveau inconnu pour les outils : {niveau}")
+    liens = []
+    for o in outils:
+        if niveau not in o["niveaux"]:
+            continue
+        modele = (o.get("adresses") or {}).get(niveau)
+        url = modele.replace("{code}", str(code)) if modele else o["accueil"]
+        if "{" in url or "}" in url or not url.startswith("https://"):
+            raise ValueError(f"adresse d'outil mal formée pour {o['id']} ({niveau}) : {url}")
+        liens.append({"id": o["id"], "nom": o["nom"], "organisme": o["organisme"],
+                      "usage": " ".join(o["usage"].split()), "url": url, "prerempli": bool(modele)})
+    return liens
+
+
 def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, epci_noms: dict, communes: list[dict],
                       cfg=CONFIG, methodes: dict | None = None, alertes: dict | None = None) -> list[dict]:
     """Catalogue des indicateurs (calculés et attendus) et fiche de chacun : définition, calcul, valeurs par commune."""
@@ -558,6 +588,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             etapes.append({"niveau": "commune", "nom": c["nom"], "slug": c["slug"]})
         return etapes
 
+    outils = charger_outils(cfg)
     portee_vues = approfondissement.portee(con, cfg)
     vues = approfondissement.calculer_vues(con, portee_vues)
     alertes: dict = {}
@@ -651,6 +682,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "enjeux": enjeux.enjeux(blocs),
             "situation": situation.get(c["code"]),
             "voisines": voisines.get(c["code"], []),
+            "outils": liens_outils(outils, "commune", c["code"]),
             "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
             "non_dit": non_dit(blocs),
         }
@@ -689,6 +721,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "enjeux": enjeux.enjeux(blocs),
             "themes": synthese_themes(blocs, None, vues["epci", code], v1),
             "non_dit": non_dit(blocs),
+            "outils": liens_outils(outils, "epci", code),
         }
         ecrire(sortie / "intercommunalites" / f"{e['slug']}.json", fiche)
         ecrire(sortie / "themes" / "intercommunalites" / f"{e['slug']}.json", vues["epci", code])
@@ -722,6 +755,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         "enjeux": [],
         "themes": synthese_themes(blocs, None, vues[portee_vues.departement.cle], v1),
         "non_dit": non_dit(blocs),
+        "outils": liens_outils(outils, "departement", dep),
     })
     ecrire(sortie / "themes" / "departements" / f"{dep_slug}.json", vues[portee_vues.departement.cle])
     index.append({"t": "departement", "c": dep, "n": dep_nom, "s": dep_slug, "p": population_dep, "e": None, "cp": ""})

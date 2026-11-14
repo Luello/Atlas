@@ -48,6 +48,7 @@ export function portrait(dossier, slug) {
 		communes: f.communes ?? null,
 		voisines: f.voisines ?? [],
 		intercommunalites: f.intercommunalites ?? null,
+		outils: f.outils ?? [],
 		themeDe
 	};
 }

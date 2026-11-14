@@ -1,0 +1,128 @@
+# Outils spécialisés (F-FIC-07) : liens vers les outils publics officiels, depuis le portrait d'un territoire.
+# Brouillon rédigé par le prototype, à valider par T. Ce n'est pas un registre.
+#
+# Règles de ce fichier :
+# - une adresse par niveau (`adresses`) n'est écrite que si elle a été ouverte dans un navigateur et qu'elle affiche
+#   bien le territoire demandé : Montbard (21425), la CC du Montbardois (242101491) et la Côte-d'Or (21) ;
+# - `{code}` y est remplacé par le code officiel du territoire (code commune INSEE, SIREN de l'EPCI, code du
+#   département) ; aucune autre variable, aucun nom de territoire reconstruit ;
+# - pour un niveau de `niveaux` sans adresse vérifiée, le lien mène à `accueil` et la fiche dit qu'il faut y choisir
+#   le territoire ;
+# - l'ordre de la liste est celui de l'affichage : il ne classe ni les outils ni les territoires.
+# `verifie_le` et `verification` ne sont pas publiés : ils servent à la relecture.
+
+outils:
+  - id: insee-dossier-complet
+    nom: Dossier complet
+    organisme: INSEE
+    usage: >-
+      Tous les tableaux statistiques de l'INSEE sur le territoire : population, logement, emploi, revenus,
+      entreprises.
+    accueil: https://www.insee.fr/fr/statistiques/2011101
+    niveaux: [commune, epci, departement]
+    adresses:
+      commune: https://www.insee.fr/fr/statistiques/2011101?geo=COM-{code}
+      epci: https://www.insee.fr/fr/statistiques/2011101?geo=EPCI-{code}
+      departement: https://www.insee.fr/fr/statistiques/2011101?geo=DEP-{code}
+    verifie_le: "2026-11-14"
+    verification: >-
+      Les trois adresses ouvrent le dossier complet de Montbard, de la CC du Montbardois et de la Côte-d'Or. Le site
+      a répondu une fois par une erreur serveur passagère ; le second essai a abouti.
+
+  - id: mon-diagnostic-artificialisation
+    nom: Mon Diagnostic Artificialisation
+    organisme: Cerema et ministère de la Transition écologique
+    usage: >-
+      Consommation d'espaces naturels, agricoles et forestiers, artificialisation et trajectoire de sobriété
+      foncière du territoire.
+    accueil: https://mondiagartif.beta.gouv.fr/
+    niveaux: [commune, epci, departement]
+    adresses:
+      commune: https://mondiagartif.beta.gouv.fr/diagnostic/commune/{code}/
+      epci: https://mondiagartif.beta.gouv.fr/diagnostic/epci/{code}/
+      departement: https://mondiagartif.beta.gouv.fr/diagnostic/departement/{code}/
+    verifie_le: "2026-11-14"
+    verification: >-
+      Les trois adresses, avec le seul code, redirigent vers la synthèse du territoire (le site y ajoute le nom :
+      /diagnostic/commune/21425-montbard/, /diagnostic/epci/242101491-cc-du-montbardois/,
+      /diagnostic/departement/21-cote-d-or/). Le nom n'est pas reconstruit ici.
+
+  - id: climadiag-commune
+    nom: Climadiag Commune
+    organisme: Météo-France
+    usage: >-
+      Évolution du climat attendue sur la commune ou l'intercommunalité, à plusieurs horizons : chaleur,
+      sécheresse, fortes pluies.
+    accueil: https://meteofrance.com/climadiag-commune
+    niveaux: [commune, epci, departement]
+    adresses:
+      commune: https://climadiag-commune.meteofrance.com/entity/{code}
+      epci: https://climadiag-commune.meteofrance.com/entity/{code}
+    verifie_le: "2026-11-14"
+    verification: >-
+      /entity/21425 ouvre Montbard et /entity/242101491 la CC du Montbardois, en chargement direct. L'outil ne
+      traite pas les départements (/entity/21 reste sur « Chargement des données ») : lien vers l'accueil, où
+      choisir une commune ou une intercommunalité.
+
+  - id: georisques
+    nom: Géorisques
+    organisme: Ministère de la Transition écologique et BRGM
+    usage: >-
+      Risques naturels et technologiques connus autour d'une adresse ou d'un point de la commune.
+    accueil: https://www.georisques.gouv.fr/citoyen-recherche-map
+    niveaux: [commune]
+    adresses: {}
+    verifie_le: "2026-11-14"
+    verification: >-
+      La recherche se fait par un point sur la carte, sans adresse par commune. L'ancien rapport par code INSEE
+      (/mes-risques/connaitre-les-risques-pres-de-chez-moi/rapport2?form-commune=true&codeInsee=21425) répond 404.
+
+  - id: geoportail-urbanisme
+    nom: Géoportail de l'urbanisme
+    organisme: IGN et ministère de la Transition écologique
+    usage: >-
+      Documents d'urbanisme en vigueur (PLU, PLUi, carte communale) et servitudes d'utilité publique.
+    accueil: https://www.geoportail-urbanisme.gouv.fr/map/
+    niveaux: [commune, epci]
+    adresses: {}
+    verifie_le: "2026-11-14"
+    verification: >-
+      La recherche avancée envoie un formulaire (POST) : pas d'adresse par territoire. Lien vers la carte.
+
+  - id: cartofriches
+    nom: Cartofriches
+    organisme: Cerema
+    usage: >-
+      Inventaire national des friches, avec ou sans projet, consolidé à partir des inventaires locaux.
+    accueil: https://cartofriches.cerema.fr/cartofriches/
+    niveaux: [commune, epci, departement]
+    adresses: {}
+    verifie_le: "2026-11-14"
+    verification: >-
+      Application sans adresse par territoire : la page d'accueil ne prend aucun paramètre de lieu.
+
+  - id: dvf
+    nom: Demandes de valeurs foncières (DVF)
+    organisme: DGFiP et Etalab
+    usage: >-
+      Ventes immobilières des cinq dernières années et prix médians au mètre carré.
+    accueil: https://explore.data.gouv.fr/fr/immobilier
+    niveaux: [commune, epci, departement]
+    adresses: {}
+    verifie_le: "2026-11-14"
+    verification: >-
+      ?onglet=carte&filtre=tous&level=commune&code=21425 garde la vue nationale : le paramètre n'est pas pris en
+      compte au chargement. Lien vers l'accueil.
+
+  - id: territoires-fertiles
+    nom: Territoires Fertiles
+    organisme: Banque des Territoires
+    usage: >-
+      Enjeux agricoles et alimentaires du territoire : potentiel nourricier, surfaces en bio, actifs agricoles.
+    accueil: https://territoiresfertiles.fr/
+    niveaux: [commune, epci]
+    adresses: {}
+    verifie_le: "2026-11-14"
+    verification: >-
+      L'adresse d'un territoire est faite de son nom (territoiresfertiles.fr/montbard), pas de son code ;
+      /21425 répond 404. Le nom n'est pas reconstruit (homonymes) : lien vers l'accueil.

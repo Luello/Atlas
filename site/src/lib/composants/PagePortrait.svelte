@@ -184,6 +184,25 @@
 	</section>
 {/if}
 
+{#if d.outils.length}
+	<section class="bloc" aria-labelledby="titre-outils">
+		<h2 id="titre-outils">Aller plus loin</h2>
+		<p class="legende">
+			Outils publics spécialisés, présentés sans ordre de préférence. Ils s'ouvrent sur le site de leur producteur.
+		</p>
+		<ul class="outils">
+			{#each d.outils as o (o.id)}
+				<li>
+					<a href={o.url} rel="external noopener">{o.nom}</a>
+					<span class="legende">{o.organisme}</span>
+					<span class="outils__usage">{o.usage}</span>
+					{#if !o.prerempli}<span class="legende">Choisir {t.nom} dans l'outil.</span>{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 {#if vides.length}
 	<section class="bloc" aria-labelledby="titre-non-dit">
 		<div class="non-dit">
