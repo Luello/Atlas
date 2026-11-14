@@ -22,7 +22,7 @@ from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
 from .config import CONFIG
-from .fichiers import ecrire_texte
+from .fichiers import ecrire_texte, lire_texte
 from .formats import formater
 from .geographie import slug
 from .indicateurs import NIVEAUX_GRILLE, definitions
@@ -59,6 +59,52 @@ def sources_publiees(contrats: dict, verrou: dict) -> dict[str, dict]:
         sortie[c["id"]] = {
             "id": c["id"], "nom": c["nom"], "producteur": c["producteur"], "licence": c["licence"],
             "fichiers": [f["url"] for f in v.get("fichiers", [])],
+        }
+    return sortie
+
+
+def page_du_jeu(acq: dict) -> str | None:
+    """Adresse publique du jeu chez son diffuseur, déduite du contrat ; None quand le contrat ne la donne pas."""
+    mode, jeu = acq.get("mode"), acq.get("jeu")
+    if mode == "datagouv" and jeu:
+        return f"https://www.data.gouv.fr/datasets/{jeu}/"
+    if mode == "melodi" and jeu:
+        return f"https://catalogue-donnees.insee.fr/fr/catalogue/recherche/{jeu}"
+    if mode == "ods" and jeu:
+        return f"{acq['portail'].rstrip('/')}/explore/dataset/{jeu}/"
+    if mode == "datafair" and jeu:
+        return f"{acq['portail'].rstrip('/')}/datasets/{jeu}"
+    if mode == "npm":
+        return f"https://www.npmjs.com/package/{acq['paquet']}"
+    return acq.get("url")
+
+
+def fiches_sources(contrats: dict, verrou: dict, defs: dict, catalogue: list[dict],
+                   vues: dict) -> dict[str, dict]:
+    """Une fiche par source (F-QUA-03), tirée du contrat et du verrou : d'où vient la donnée, sous quelle licence,
+    quand elle a été téléchargée, et ce qu'elle alimente. Rien d'interne (motifs, options de lecture)."""
+    slugs = {e["id"]: e["slug"] for e in catalogue}
+    usages: dict[str, set] = {}
+    for themes in vues.values():
+        for slug_theme, liste in themes.items():
+            for v in liste:
+                if v.get("source"):
+                    usages.setdefault(v["source"], set()).add((slug_theme, v["titre"]))
+    sortie = {}
+    for c in contrats["sources"]:
+        v = verrou.get(c["id"], {})
+        sortie[c["id"]] = {
+            "id": c["id"], "nom": c["nom"], "producteur": c["producteur"], "licence": c["licence"],
+            "geographie": c.get("geographie"), "secret": c.get("secret"),
+            "verifiee": not c.get("a_verifier") and bool(c.get("verifie_le")),
+            "verifie_le": str(c["verifie_le"]) if c.get("verifie_le") else None,
+            "page": page_du_jeu(c.get("acquisition", {})),
+            "acquis_le": (v.get("acquis_le") or "")[:10] or None,
+            "fichiers": [{"titre": f.get("titre") or f["fichier"].split("/")[-1], "url": f.get("url"),
+                          "taille": f.get("taille"), "sha256": f.get("sha256")} for f in v.get("fichiers", [])],
+            "indicateurs": [{"id": i, "libelle": d["libelle"], "slug": slugs.get(i)}
+                            for i, d in defs.items() if d["source"] == c["id"]],
+            "vues": [{"theme": t, "titre": titre} for t, titre in sorted(usages.get(c["id"], set()))],
         }
     return sortie
 
@@ -704,6 +750,11 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     recherche += [{"t": "theme", "c": t["slug"], "n": t["theme"], "s": t["slug"]} for t in themes_meta]
     recherche += [{"t": "indicateur", "c": e["id"], "n": e["libelle"], "s": e["slug"], "e": e["theme"]} for e in catalogue]
     ecrire(sortie / "recherche.json", recherche)
+    # Glossaire (F-QUA-05) : brouillon à relire, par ordre alphabétique.
+    glossaire = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "glossaire.yaml"))
+    ecrire(sortie / "glossaire.json", sorted(glossaire["termes"], key=lambda t: slug(t["terme"])))
+    for sid, fiche_source in fiches_sources(contrats, verrou, defs, catalogue, vues).items():
+        ecrire(sortie / "sources" / f"{sid.lower()}.json", fiche_source)
     ecrire(sortie / "meta.json", {
         "departement": {"code": dep, "nom": noms["departement"].get(dep)},
         "indicateurs": [{k: d[k] for k in ("id", "theme", "libelle", "unite", "source")} for d in defs.values()],

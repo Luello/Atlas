@@ -35,6 +35,10 @@ export function lienFiche(niveau, slug) {
 	return resolve('/intercommunalites/[slug]/fiche', { slug }) + '/';
 }
 
+/** Fiche d'une source (F-QUA-03). */
+export const lienSource = (id) => resolve('/sources-et-methode/sources/[id]', { id: id.toLowerCase() }) + '/';
+export const lienGlossaire = () => resolve('/sources-et-methode/glossaire') + '/';
+
 export const lienCentreTheme = (theme) => resolve('/indicateurs/themes/[theme]', { theme }) + '/';
 export const lienIndicateur = (slug) => resolve('/indicateurs/[slug]', { slug }) + '/';
 export const lienCarte = (couche) => resolve('/cartes/[couche]', { couche }) + '/';

@@ -379,3 +379,16 @@ def test_fiche_du_departement(chaine):
     assert noms == sorted(noms) and len(noms) == fiche["cartouche"]["nb_epci"]
     assert lire("communes/21425-montbard.json")["fil"][2]["slug"] == "21-cote-d-or"
     assert "demographie" in lire("themes/departements/21-cote-d-or.json")
+
+
+def test_fiche_de_source_et_glossaire(chaine):
+    s = lire("sources/s317.json")
+    assert s["producteur"].startswith("ADEME") and s["page"] == "https://www.data.gouv.fr/datasets/6a4f65b1a179383dd8839e15/"
+    assert any(v["titre"] == "Agriculture" for v in s["vues"])
+    # Rien d'interne : ni motifs de colonnes ni options de lecture.
+    assert not {"colonnes", "lecture", "acquisition"} & set(s)
+    d01 = lire("sources/s001.json")
+    assert any(i["id"] == "D01" and i["slug"] for i in d01["indicateurs"])
+    termes = [t["terme"] for t in lire("glossaire.json")]
+    assert "Secret statistique" in termes and len(termes) == len(set(termes))
+    assert all(t["producteur"] and t["definition"] for t in lire("glossaire.json"))

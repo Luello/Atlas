@@ -1838,3 +1838,41 @@ html {
 	border-left: 3px solid var(--filet-fort);
 	background: var(--surface);
 }
+
+/* Fiche d'une source et glossaire (F-QUA-03, F-QUA-05) */
+.fiche-source {
+	display: grid;
+	grid-template-columns: minmax(9em, auto) 1fr;
+	gap: 4px 16px;
+}
+.fiche-source dt {
+	font-weight: 600;
+}
+.fiche-source dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.fichiers-source code {
+	overflow-wrap: anywhere;
+}
+.glossaire-index {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	padding: 0;
+	list-style: none;
+	font-size: 14px;
+}
+.glossaire dt {
+	margin-top: 14px;
+	font-weight: 700;
+	scroll-margin-top: 16px;
+}
+.glossaire dd {
+	margin: 2px 0 0;
+}
+@media (max-width: 640px) {
+	.fiche-source {
+		grid-template-columns: 1fr;
+	}
+}

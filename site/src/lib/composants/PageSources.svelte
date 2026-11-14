@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { lienSource } from '../liens.js';
 	import { dateLongue, telechargerCsv } from '../texte.js';
 
 	let { t, d } = $props();
@@ -77,13 +78,15 @@
 </section>
 
 <section class="bloc" aria-labelledby="titre-sources">
-	<h2 id="titre-sources">Sources de cette fiche</h2>
+	<h2 id="titre-sources">Annexe : sources de cette fiche</h2>
+	<p class="legende">Toutes les sources des chiffres et des vues de {t.nom}, avec leur licence et leur date de téléchargement. Elle s'imprime avec cette page.</p>
 	<ul class="sources">
 		{#each d.sources as s (s.id)}
 			<li>
-				<b>{s.nom}</b>
-				<span class="legende">{s.producteur} · {s.licence}</span>
-				<span class="legende">Sert à : {s.indicateurs.join(', ')}.</span>
+				<b><a href={lienSource(s.id)}>{s.nom}</a></b>
+				<span class="legende">{s.producteur} · {s.licence} · {s.acquis_le ? `téléchargée le ${dateLongue(s.acquis_le)}` : 'pas encore téléchargée'}</span>
+				{#if s.indicateurs.length}<span class="legende">Indicateurs : {s.indicateurs.join(', ')}.</span>{/if}
+				{#if s.vues.length}<span class="legende">Vues détaillées : {s.vues.join(', ')}.</span>{/if}
 			</li>
 		{/each}
 	</ul>

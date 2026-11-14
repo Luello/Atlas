@@ -1,5 +1,5 @@
 <script>
-	import { lienIndicateur } from '../liens.js';
+	import { lienIndicateur, lienSource } from '../liens.js';
 	import { citation } from '../texte.js';
 	import BoutonCopier from './BoutonCopier.svelte';
 	import BadgeFiabilite from './BadgeFiabilite.svelte';
@@ -83,7 +83,7 @@
 	{/if}
 
 	<p class="at-indic__pied">
-		<span>Source : {bloc.source.producteur}</span>
+		<span>Source : <a href={lienSource(bloc.source.id)} title={bloc.source.nom}>{bloc.source.producteur}</a></span>
 		{#if bloc.periode}<span class="num">{bloc.periode}</span>{/if}
 		{#if territoire && bloc.etat !== 'pas_encore_disponible'}<span class="pied__copier"><BoutonCopier texte={aCopier} sujet={bloc.libelle} /></span>{/if}
 	</p>

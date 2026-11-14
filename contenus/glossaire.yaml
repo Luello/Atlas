@@ -1,0 +1,157 @@
+# Glossaire du prototype (F-QUA-05) : les termes employés sur les fiches, définis comme le font leurs producteurs.
+# Brouillon rédigé par le prototype, à relire par le référent statistique avant toute publication hors du cycle 0.
+# Chaque terme dit qui en donne la définition ; aucune définition n'est inventée.
+
+termes:
+  - terme: Aire d'attraction des villes
+    definition: >-
+      Ensemble de communes, d'un seul tenant et sans enclave, qui définit l'étendue de l'influence d'un pôle de
+      population et d'emploi sur les communes environnantes. Une commune appartient à la couronne quand au moins 15 %
+      de ses actifs occupés travaillent dans le pôle.
+    producteur: INSEE
+
+  - terme: Accessibilité potentielle localisée (APL)
+    definition: >-
+      Indicateur calculé pour chaque commune, qui rapproche l'offre de soins (activité des professionnels) de la
+      demande (population, pondérée par l'âge) dans la commune et les communes environnantes. Il s'exprime en
+      consultations par an et par habitant pour les médecins généralistes, en équivalents temps plein pour 100 000
+      habitants pour les autres professions.
+    producteur: DREES
+
+  - terme: Arrêté de catastrophe naturelle
+    definition: >-
+      Arrêté interministériel qui reconnaît l'état de catastrophe naturelle d'une commune pour un événement donné, et
+      ouvre l'indemnisation des dommages par les assurances.
+    producteur: Ministère de l'Intérieur
+
+  - terme: Diagnostic de performance énergétique (DPE)
+    definition: >-
+      Document qui renseigne sur la consommation d'énergie et les émissions de gaz à effet de serre d'un logement,
+      résumées par une étiquette de A (le plus performant) à G. Les logements classés F ou G sont dits « passoires
+      thermiques ».
+    producteur: ADEME
+
+  - terme: Espaces naturels, agricoles et forestiers (consommation)
+    definition: >-
+      Création ou extension effective d'espaces urbanisés sur des espaces naturels, agricoles ou forestiers, mesurée
+      par l'observatoire national de l'artificialisation à partir des fichiers fonciers.
+    producteur: Cerema
+
+  - terme: Établissement public de coopération intercommunale (EPCI) à fiscalité propre
+    definition: >-
+      Regroupement de communes qui exercent ensemble des compétences et lèvent leur propre fiscalité : communauté de
+      communes, communauté d'agglomération, communauté urbaine ou métropole.
+    producteur: DGCL
+
+  - terme: État écologique d'un cours d'eau
+    definition: >-
+      Appréciation de la structure et du fonctionnement des milieux aquatiques au sens de la directive-cadre sur l'eau,
+      en cinq classes de « très bon » à « mauvais ». Il ne dit rien de la qualité sanitaire pour la baignade.
+    producteur: Agences de l'eau
+
+  - terme: Friche
+    definition: >-
+      Bien ou droit immobilier, bâti ou non bâti, inutilisé et dont l'état, la configuration ou l'occupation ne permet
+      pas un réemploi sans aménagement ou travaux préalables (code de l'urbanisme, article L111-26).
+    producteur: Code de l'urbanisme
+
+  - terme: Grille communale de densité
+    definition: >-
+      Classement des communes selon la répartition de leur population sur leur territoire, mesurée sur des carreaux
+      de 1 km de côté ; il compte sept niveaux, des grands centres urbains au rural à habitat très dispersé.
+    producteur: INSEE
+
+  - terme: Indicateur de concentration d'emploi
+    definition: >-
+      Nombre d'emplois dans le territoire pour 100 actifs ayant un emploi qui résident dans ce territoire.
+    producteur: INSEE
+
+  - terme: IRIS
+    definition: >-
+      Îlots regroupés pour l'information statistique : découpage des communes d'au moins 10 000 habitants, et de la
+      plupart de celles de 5 000 à 10 000 habitants, en quartiers d'environ 2 000 habitants, brique de base de la
+      diffusion infracommunale.
+    producteur: INSEE
+
+  - terme: Ménage
+    definition: >-
+      Ensemble des occupants d'une même résidence principale, qu'ils aient ou non des liens de parenté.
+    producteur: INSEE
+
+  - terme: Niveau de vie
+    definition: >-
+      Revenu disponible du ménage divisé par le nombre d'unités de consommation ; il est le même pour toutes les
+      personnes d'un ménage. Le niveau de vie médian partage les personnes en deux moitiés égales.
+    producteur: INSEE
+
+  - terme: Orientation technico-économique (OTEX)
+    definition: >-
+      Classement d'une exploitation, ou d'une commune, selon la production qui fait l'essentiel de sa production brute
+      standard (au moins les deux tiers pour la commune).
+    producteur: Agreste
+
+  - terme: Population municipale
+    definition: >-
+      Personnes qui ont leur résidence habituelle sur le territoire de la commune, dans un logement ou une
+      communauté ; elle ne compte aucune personne deux fois et sert aux statistiques.
+    producteur: INSEE
+
+  - terme: Production brute standard (PBS)
+    definition: >-
+      Potentiel de production d'une exploitation agricole, calculé en appliquant des coefficients à ses surfaces et à
+      ses cheptels ; elle sert à classer les exploitations par taille et par orientation.
+    producteur: Agreste
+
+  - terme: Résidence secondaire
+    definition: >-
+      Logement utilisé pour les week-ends, les loisirs ou les vacances, y compris les logements meublés loués pour des
+      séjours touristiques.
+    producteur: INSEE
+
+  - terme: Revenu fiscal de référence
+    definition: >-
+      Montant des revenus d'un foyer fiscal retenu pour le calcul de l'impôt sur le revenu, augmenté de certains
+      revenus exonérés ou soumis à un prélèvement libératoire.
+    producteur: DGFiP
+
+  - terme: Secret statistique
+    definition: >-
+      Règle qui interdit de publier un résultat permettant d'identifier une personne ou une entreprise. Une valeur au
+      secret est dite comme telle sur les fiches : ce n'est jamais un zéro.
+    producteur: INSEE
+
+  - terme: Solde naturel, solde migratoire apparent
+    definition: >-
+      Le solde naturel est la différence entre les naissances et les décès. Le solde migratoire apparent est la
+      différence entre l'évolution de la population et le solde naturel : il approche les arrivées moins les départs.
+    producteur: INSEE
+
+  - terme: Surface agricole utilisée (SAU)
+    definition: >-
+      Surface des terres arables, des surfaces toujours en herbe et des cultures permanentes (vignes, vergers) d'une
+      exploitation ; elle est rattachée à la commune du siège de l'exploitation.
+    producteur: Agreste
+
+  - terme: Taux d'épargne brute
+    definition: >-
+      Épargne brute (recettes réelles de fonctionnement moins dépenses réelles de fonctionnement) rapportée aux
+      recettes réelles de fonctionnement ; elle mesure la capacité de la commune à financer ses investissements.
+    producteur: OFGL
+
+  - terme: Taux de pauvreté
+    definition: >-
+      Part des personnes dont le niveau de vie est inférieur au seuil de pauvreté, fixé à 60 % du niveau de vie
+      médian de la France métropolitaine.
+    producteur: INSEE
+
+  - terme: Trajectoire de réchauffement de référence pour l'adaptation (TRACC)
+    definition: >-
+      Trajectoire retenue par l'État pour préparer l'adaptation au changement climatique : en France métropolitaine,
+      un réchauffement de +2 °C en 2030, +2,7 °C en 2050 et +4 °C en 2100 par rapport à l'ère préindustrielle.
+    producteur: Ministère de la Transition écologique
+
+  - terme: Unité de consommation
+    definition: >-
+      Système de pondération qui rend comparables des ménages de tailles différentes : 1 pour le premier adulte, 0,5
+      pour chaque autre personne de 14 ans ou plus, 0,3 pour chaque enfant de moins de 14 ans.
+    producteur: INSEE

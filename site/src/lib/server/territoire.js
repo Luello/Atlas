@@ -1,5 +1,5 @@
 // Ce que chaque page d'un territoire reçoit : seulement ses données, pour garder des pages légères (H2).
-import { lireCatalogue, lireCouches, lireFiche, lireFond, lireMeta, lireVues, listerSlugs } from './donnees.js';
+import { lireCatalogue, lireCouches, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
 
 const themesDisponibles = () => lireMeta().themes.filter((t) => t.disponible);
 
@@ -137,15 +137,22 @@ export function ficheImprimable(dossier, slug) {
 
 export function pageSources(dossier, slug) {
 	const f = lireFiche(dossier, slug);
+	// Annexe des sources (F-DOC-05) : celles des indicateurs et celles des vues détaillées, avec leur date.
 	const vus = new Map();
-	for (const b of f.indicateurs) {
-		const s = vus.get(b.source.id) ?? { ...b.source, indicateurs: [] };
-		s.indicateurs.push(b.libelle);
-		vus.set(b.source.id, s);
+	const entree = (id) => {
+		if (!vus.has(id)) {
+			const s = lireSource(id);
+			vus.set(id, { id, nom: s.nom, producteur: s.producteur, licence: s.licence, acquis_le: s.acquis_le, fichiers: s.fichiers.map((x) => x.url), indicateurs: [], vues: [] });
+		}
+		return vus.get(id);
+	};
+	for (const b of f.indicateurs) entree(b.source.id).indicateurs.push(b.libelle);
+	for (const liste of Object.values(lireVues(dossier, slug))) {
+		for (const v of liste) if (v.source && !entree(v.source).vues.includes(v.titre)) entree(v.source).vues.push(v.titre);
 	}
 	return {
 		resume: f.resume,
-		sources: [...vus.values()],
+		sources: [...vus.values()].sort((a, b) => a.producteur.localeCompare(b.producteur, 'fr') || a.nom.localeCompare(b.nom, 'fr')),
 		lignes: f.indicateurs.map((b) => ({
 			theme: b.theme,
 			libelle: b.libelle,

@@ -29,6 +29,9 @@ export const lireVuesDepartement = () => lireUneFois('themes/departement.json');
 export const lireIndicateur = (slug) => lire(`indicateurs/${slug}.json`);
 
 export const lireControles = () => lire('controles.json');
+export const lireSource = (id) => lire(`sources/${id.toLowerCase()}.json`);
+export const lireGlossaire = () => lire('glossaire.json');
+export const listerSources = () => listerSlugs('sources');
 export const lireFond = () => lireUneFois('cartes/fond.json');
 export const lireCouches = () => lireUneFois('cartes/couches.json');
 export const lireCouche = (slug) => lire(`cartes/couches/${slug}.json`);

@@ -1,4 +1,5 @@
 <script>
+	import { lienGlossaire, lienSource } from '#lib/liens.js';
 	let { data } = $props();
 	const sources = $derived(Object.values(data.meta.sources));
 	const parSource = $derived(
@@ -33,7 +34,7 @@
 		<tbody>
 			{#each sources as s (s.id)}
 				<tr>
-					<th scope="row">{s.nom}{#if s.fichiers.length}<br /><span class="legende">Fichier figé : {s.fichiers.length}</span>{:else}<br /><span class="legende">Pas encore téléchargée</span>{/if}</th>
+					<th scope="row"><a href={lienSource(s.id)}>{s.nom}</a>{#if s.fichiers.length}<br /><span class="legende">Fichier figé : {s.fichiers.length}</span>{:else}<br /><span class="legende">Pas encore téléchargée</span>{/if}</th>
 					<td>{s.producteur}</td>
 					<td>{s.licence}</td>
 					<td>{parSource[s.id].map((i) => i.libelle).join(' ; ') || '—'}</td>
@@ -41,6 +42,8 @@
 			{/each}
 		</tbody>
 	</table>
+
+	<p>Les termes employés sur les fiches sont définis dans le <a href={lienGlossaire()}>glossaire</a>.</p>
 
 	<h2>Contrôles</h2>
 	<p>

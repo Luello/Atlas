@@ -6,6 +6,7 @@
 	import Methode from './Methode.svelte';
 	import BoutonCopier from './BoutonCopier.svelte';
 	import { citation, normaliser } from '../texte.js';
+	import { lienSource } from '../liens.js';
 	import { enregistrerPng, enregistrerSvg, imageVue } from '../image.js';
 	import Grille from './graphiques/Grille.svelte';
 	import Projets from './graphiques/Projets.svelte';
@@ -79,7 +80,7 @@
 		{#if vue.lien}<p class="vue__lien"><a href={vue.lien.url} rel="external noopener">{vue.lien.texte}</a></p>{/if}
 	{/if}
 	{#if source}
-		<p class="vue__source" title={source.nom}>Source : {source.producteur}{#if periode}{' · '}<span class="num">{periode}</span>{/if}{#if aCopier}{' · '}<BoutonCopier texte={aCopier} sujet={vue.titre} />{/if}{#if territoire && AVEC_IMAGE.includes(vue.type)}{' · '}<span class="vue__image">Image :
+		<p class="vue__source">Source : <a href={lienSource(vue.source)} title={source.nom}>{source.producteur}</a>{#if periode}{' · '}<span class="num">{periode}</span>{/if}{#if aCopier}{' · '}<BoutonCopier texte={aCopier} sujet={vue.titre} />{/if}{#if territoire && AVEC_IMAGE.includes(vue.type)}{' · '}<span class="vue__image">Image :
 				<button type="button" onclick={() => exporter('svg')} aria-label="Enregistrer le graphique « {vue.titre} » en SVG">SVG</button>
 				<button type="button" onclick={() => exporter('png')} aria-label="Enregistrer le graphique « {vue.titre} » en PNG">PNG</button></span>{/if}</p>
 	{/if}
