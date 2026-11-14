@@ -5,6 +5,10 @@
 # les regroupe seulement pour l'analyse.
 #
 # Chaque couche est désignée par son identifiant publié (`cartes/couches/<id>.json`) ; un test vérifie qu'elle existe.
+# Séries (axe du temps) : reprises des vues détaillées (`theme`, `vue`), une série nommée ou la somme des catégories.
+# `carte: true` : la série se cartographie en taux d'évolution annuel moyen ; réservé aux effectifs assez grands et
+# réguliers (population, emplois, logements, consommation), pour qu'une petite commune ne paraisse pas bouleversée par
+# deux naissances de plus.
 
 axes:
   - id: temps
@@ -33,6 +37,9 @@ dimensions:
       - part-des-menages-d-une-personne
       - part-des-familles-monoparentales
     symboles: [population-municipale, naissances-domiciliees-moyenne-sur-3-ans]
+    series:
+      - {id: population, theme: demographie, vue: population, carte: true}
+      - {id: naissances, theme: demographie, vue: naissances}
 
   - id: cohesion
     nom: Cohésion sociale
@@ -57,6 +64,10 @@ dimensions:
       - indicateur-de-concentration-d-emploi
       - part-des-actifs-travaillant-hors-de-leur-commune-de-residence
     symboles: [etablissements-employeurs, creations-d-entreprises]
+    series:
+      - {id: emplois, theme: emploi-et-economie, vue: emplois, serie: Emplois sur place, carte: true}
+      - {id: actifs, theme: emploi-et-economie, vue: emplois, serie: Actifs occupés résidents, carte: true}
+      - {id: creations, theme: emploi-et-economie, vue: creations, somme: true}
 
   - id: habitat
     nom: Habitat, services et mobilités
@@ -76,6 +87,11 @@ dimensions:
       - part-des-actifs-allant-travailler-en-voiture
       - part-des-menages-sans-voiture
     symboles: [logements-commences-moyenne-sur-3-ans]
+    series:
+      - {id: logements, theme: logement, vue: parc, somme: true, carte: true}
+      - {id: vacants-prives, theme: logement, vue: vacance}
+      - {id: logements-commences, theme: logement, vue: construction, serie: Logements commencés}
+      - {id: apl-medecins, theme: sante, vue: apl, serie: 0}
 
   - id: environnement
     nom: Environnement, foncier et énergie
@@ -89,6 +105,9 @@ dimensions:
       - arretes-de-catastrophe-naturelle
       - consommation-residentielle-d-electricite-et-de-gaz
       - puissance-d-electricite-renouvelable-installee
+    series:
+      - {id: consommation-logements, theme: energie, vue: residentiel, carte: true}
+      - {id: espaces-consommes, theme: foncier, vue: flux, somme: true}
 
   - id: institutions
     nom: Institutions et finances
@@ -101,3 +120,8 @@ dimensions:
       - capacite-de-desendettement
       - participation-au-premier-tour-des-elections-municipales
     symboles: [subventions-d-investissement-de-l-etat-recues-detr-dsil-dpv-dsid]
+    series:
+      - {id: depenses-fonctionnement, theme: finances-locales, vue: fonctionnement, serie: Dépenses de fonctionnement}
+      - {id: epargne-brute, theme: finances-locales, vue: fonctionnement, serie: Épargne brute}
+      - {id: encours-dette, theme: finances-locales, vue: dette}
+      - {id: subventions, theme: finances-locales, vue: subventions, somme: true}

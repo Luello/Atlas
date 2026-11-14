@@ -32,6 +32,9 @@
 	let recherche = $state('');
 	let conteneur = $state();
 	let pret = $state(false); // l'adresse est lue : on peut charger les couches de la bonne dimension
+	let series = $state({}); // id → série chargée (axe du temps)
+	let annee = $state(null); // année de fin de la frise ; l'année de départ est la première de la série
+	let defile = $state(false);
 
 	const dim = $derived(analyse.dimensions.find((d) => d.id === dimId));
 	const indicateurs = $derived([...dim.aplats, ...dim.symboles]);
@@ -52,7 +55,9 @@
 	const trouver = (code) => parCode.get(code) ?? epcis.get(code) ?? null;
 	const parNom = $derived(new Map((fond?.communes ?? []).map((c) => [normaliser(c.n), c.c])));
 	const alphabetique = $derived(fond ? [...fond.communes].sort((a, b) => a.n.localeCompare(b.n, 'fr')) : []);
-	const coucheAplat = $derived(aplat ? couches[aplat] : null);
+	// Un aplat « t:<série> » est une carte dans le temps : taux d'évolution annuel moyen depuis la première année.
+	const serieAplat = $derived(aplat.startsWith('t:') ? (series[aplat.slice(2)] ?? null) : null);
+	const coucheAplat = $derived(aplat && !aplat.startsWith('t:') ? couches[aplat] : null);
 	const coucheSymbole = $derived(symbole ? couches[symbole] : null);
 	const vue = $derived(cadre ? `${cadre.x} ${cadre.y} ${cadre.l} ${cadre.h}` : `0 0 ${dimensions.largeur} ${dimensions.hauteur}`);
 	const zoom = $derived(cadre ? dimensions.largeur / cadre.l : 1);
@@ -106,6 +111,75 @@
 	$effect(() => {
 		if (pret) for (const i of indicateurs) charger(i.slug);
 	});
+	const demandeesSeries = new Set();
+	async function chargerSerie(id) {
+		if (!id || demandeesSeries.has(id)) return;
+		demandeesSeries.add(id);
+		const r = await fetch(resolve('/series/[id].json', { id }));
+		if (r.ok) {
+			const s = await r.json();
+			series = { ...series, [id]: s };
+		} else demandeesSeries.delete(id);
+	}
+	$effect(() => {
+		if (pret) for (const s of dim.series ?? []) chargerSerie(s.id);
+	});
+
+	// Axe du temps. Classes fixes, symétriques autour de zéro, les mêmes que l'évolution de la population :
+	// une baisse et une hausse se lisent de la même façon, d'une année à l'autre de la frise.
+	const SEUILS_TEMPS = [-1, -0.25, 0.25, 1];
+	const TEINTES_TEMPS = ['--donnees-div-moins-2', '--donnees-div-moins-1', '--donnees-div-0', '--donnees-div-plus-1', '--donnees-div-plus-2'];
+	const LIBELLES_TEMPS = ['Baisse de plus de 1 % par an', 'Baisse de 0,25 à 1 % par an', 'Stable, à 0,25 % près', 'Hausse de 0,25 à 1 % par an', 'Hausse de plus de 1 % par an'];
+	const anneesSerie = $derived(serieAplat?.annees ?? []);
+	const anneeFin = $derived(annee && anneesSerie.includes(annee) ? annee : anneesSerie[anneesSerie.length - 1]);
+	function taux(s, code, fin) {
+		const v = s?.valeurs[code];
+		if (!v) return null;
+		const i0 = v.findIndex((x) => typeof x === 'number' && x > 0);
+		const i1 = s.annees.indexOf(fin);
+		if (i0 < 0 || i1 <= i0 || typeof v[i1] !== 'number') return null;
+		const duree = s.annees[i1] - s.annees[i0];
+		return { taux: (Math.pow(v[i1] / v[i0], 1 / duree) - 1) * 100, depuis: s.annees[i0] };
+	}
+	const classeTemps = (t) => SEUILS_TEMPS.filter((s) => t >= s).length;
+	function defiler() {
+		if (defile) return void (defile = false);
+		defile = true;
+		const pas = () => {
+			if (!defile) return;
+			const i = anneesSerie.indexOf(anneeFin);
+			if (i >= anneesSerie.length - 1) return void (defile = false);
+			annee = anneesSerie[i + 1];
+			ecrireAdresse();
+			setTimeout(pas, 900);
+		};
+		annee = anneesSerie[1] ?? anneeFin;
+		setTimeout(pas, 900);
+	}
+	// Mini-courbe d'une série pour un territoire : une valeur absente coupe le trait, jamais interpolée.
+	function trace(s, code) {
+		const v = s?.valeurs[code];
+		if (!v) return null;
+		const nums = v.filter((x) => typeof x === 'number');
+		if (nums.length < 2) return null;
+		const min = Math.min(...nums);
+		const max = Math.max(...nums);
+		const a0 = s.annees[0];
+		const a1 = s.annees[s.annees.length - 1];
+		const x = (a) => ((a - a0) / (a1 - a0 || 1)) * 116 + 2;
+		const y = (n) => 26 - ((n - min) / (max - min || 1)) * 22;
+		let d = '';
+		let leve = true;
+		v.forEach((n, i) => {
+			if (typeof n !== 'number') return void (leve = true);
+			d += `${leve ? 'M' : 'L'}${x(s.annees[i]).toFixed(1)} ${y(n).toFixed(1)}`;
+			leve = false;
+		});
+		const i0 = v.findIndex((n) => typeof n === 'number');
+		const i1 = v.findLastIndex((n) => typeof n === 'number');
+		const variation = v[i0] ? ((v[i1] - v[i0]) / Math.abs(v[i0])) * 100 : null;
+		return { d, debut: [s.annees[i0], v[i0]], fin: [s.annees[i1], v[i1]], variation };
+	}
 
 	// Médiane écrite avec la précision des valeurs de la couche (« 27 110 », « 14,0 »).
 	function mediane(slug, type) {
@@ -118,7 +192,7 @@
 
 	function ecrireAdresse() {
 		const u = new URL(location.href);
-		const p = { d: dimId, a: aplat, s: symbole, n: enEpci ? 'epci' : '', c: choisie?.c ?? '', e: epingles.join(',') };
+		const p = { d: dimId, a: aplat, s: symbole, y: aplat.startsWith('t:') && annee ? String(annee) : '', n: enEpci ? 'epci' : '', c: choisie?.c ?? '', e: epingles.join(',') };
 		for (const [k, v] of Object.entries(p)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
 		history.replaceState(history.state, '', u);
 	}
@@ -128,6 +202,8 @@
 		aplat = d.aplats[0]?.slug ?? '';
 		symbole = d.aplats.length ? '' : (d.symboles[0]?.slug ?? '');
 		ouverte = null;
+		annee = null;
+		defile = false;
 		ecrireAdresse();
 	}
 	function changerEchelle(e) {
@@ -143,7 +219,9 @@
 		if (analyse.dimensions.some((d) => d.id === q.get('d'))) {
 			dimId = q.get('d');
 			const d = analyse.dimensions.find((x) => x.id === dimId);
-			aplat = d.aplats.some((x) => x.slug === q.get('a')) ? q.get('a') : (d.aplats[0]?.slug ?? '');
+			const valides = [...d.aplats.map((x) => x.slug), ...(d.series ?? []).filter((x) => x.carte).map((x) => `t:${x.id}`)];
+			aplat = valides.includes(q.get('a')) ? q.get('a') : (d.aplats[0]?.slug ?? '');
+			if (Number(q.get('y'))) annee = Number(q.get('y'));
 			symbole = d.symboles.some((x) => x.slug === q.get('s')) ? q.get('s') : d.aplats.length ? '' : (d.symboles[0]?.slug ?? '');
 		}
 		if (q.get('n') === 'epci') echelle = 'epci';
@@ -167,6 +245,11 @@
 
 	const aLEchelle = (commune) => (enEpci ? (epcis.get(commune.e) ?? null) : commune);
 	function remplissage(code) {
+		if (serieAplat) {
+			const t = aLEchelle(parCode.get(code));
+			const r = t ? taux(serieAplat, t.c, anneeFin) : null;
+			return r ? `var(${TEINTES_TEMPS[classeTemps(r.taux)]})` : 'url(#a-hachure-absent)';
+		}
 		const p = partie(coucheAplat, enEpci ? 'epci' : 'commune');
 		if (!p) return 'var(--carte-fond)';
 		const t = aLEchelle(parCode.get(code));
@@ -272,6 +355,12 @@
 		return [{ texte }];
 	}
 	const legende = $derived(partie(coucheAplat, enEpci ? 'epci' : 'commune'));
+	const nombre = (n) => (typeof n === 'number' ? formaterNombre(n, Math.abs(n) < 100 && !Number.isInteger(n) ? 1 : 0) : '—');
+	const signe = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${formaterNombre(Math.abs(n), 1)}`;
+	const texteTemps = (t) => {
+		const r = t && serieAplat ? taux(serieAplat, t.c, anneeFin) : null;
+		return r ? `${signe(r.taux)} % par an de ${r.depuis} à ${anneeFin}` : 'non disponible';
+	};
 </script>
 
 <svelte:window onkeydown={clavier} />
@@ -307,6 +396,11 @@
 		<select bind:value={aplat} onchange={ecrireAdresse}>
 			<option value="">Aucun</option>
 			{#each dim.aplats as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
+			{#if (dim.series ?? []).some((s) => s.carte)}
+				<optgroup label="Dans le temps">
+					{#each dim.series.filter((s) => s.carte) as s (s.id)}<option value="t:{s.id}">{s.titre} : évolution</option>{/each}
+				</optgroup>
+			{/if}
 		</select>
 	</label>
 	<label class="filtre">
@@ -319,11 +413,24 @@
 	<label class="case"><input type="checkbox" bind:checked={limites} /> Limites des intercommunalités</label>
 </div>
 
+{#if serieAplat && anneesSerie.length > 1}
+	<div class="frise" role="group" aria-label="Frise du temps">
+		<button type="button" class="at-btn at-btn--secondaire" onclick={defiler} aria-pressed={defile}>{defile ? 'Arrêter' : 'Faire défiler'}</button>
+		<label class="frise__curseur">
+			<span>Jusqu'en <b class="num">{anneeFin}</b>, depuis {anneesSerie[0]}</span>
+			<input type="range" min="1" max={anneesSerie.length - 1} step="1" value={anneesSerie.indexOf(anneeFin)}
+				aria-valuetext={String(anneeFin)}
+				oninput={(ev) => { annee = anneesSerie[Number(ev.currentTarget.value)]; defile = false; ecrireAdresse(); }} />
+		</label>
+		<ol class="frise__annees" aria-hidden="true">{#each anneesSerie as a (a)}<li class:courante={a === anneeFin}>{a}</li>{/each}</ol>
+	</div>
+{/if}
+
 <div class="analyse-corps">
 	<div class="at-carte carte-vue" bind:this={conteneur} style:aspect-ratio="{dimensions.largeur} / {dimensions.hauteur}">
 		{#if fond}
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events : le champ Commune et le tableau des territoires épinglés sont l'équivalent au clavier -->
-			<svg viewBox={vue} role="img" aria-label="Carte des {enEpci ? 'intercommunalités' : 'communes'} : {coucheAplat?.titre ?? 'sans aplat'}{coucheSymbole ? `, cercles : ${coucheSymbole.titre}` : ''}." class:deplacable={cadre}
+			<svg viewBox={vue} role="img" aria-label="Carte des {enEpci ? 'intercommunalités' : 'communes'} : {serieAplat ? `${serieAplat.titre}, évolution jusqu'en ${anneeFin}` : (coucheAplat?.titre ?? 'sans aplat')}{coucheSymbole ? `, cercles : ${coucheSymbole.titre}` : ''}." class:deplacable={cadre}
 				onpointerdown={presser} onpointermove={bouger} onpointerup={relacher}
 				onpointerleave={() => { survol = null; glisse = null; }}>
 				<defs>
@@ -351,6 +458,7 @@
 				<div class="infobulle analyse-bulle" style:left="{bulle.x}px" style:top="{bulle.y}px">
 					<b>{survol.n}</b>
 					{#if coucheAplat}<span><small>{coucheAplat.titre}</small><br />{texteDe(coucheAplat, survol)}</span>{/if}
+					{#if serieAplat}<span><small>{serieAplat.titre}</small><br />{texteTemps(survol)}</span>{/if}
 					{#if coucheSymbole}<span><small>{coucheSymbole.titre}</small><br />{texteDe(coucheSymbole, survol)}</span>{/if}
 					<small class="analyse-bulle__aide">Cliquer pour tout voir</small>
 				</div>
@@ -403,6 +511,24 @@
 						</li>
 					{/each}
 				</ul>
+				{#if dim.series?.length}
+					<h3 class="panneau-titre">Dans le temps</h3>
+					<ul class="panneau-series">
+						{#each dim.series as s (s.id)}
+							{@const t = trace(series[s.id], choisie.c)}
+							<li>
+								<span>{s.titre} <small class="legende">({s.unite})</small></span>
+								{#if t}
+									<svg viewBox="0 0 120 28" width="120" height="28" role="img" aria-label="{s.titre} : {nombre(t.debut[1])} en {t.debut[0]}, {nombre(t.fin[1])} en {t.fin[0]}"><path d={t.d} /></svg>
+									<small class="num">{nombre(t.debut[1])} en {t.debut[0]} → {nombre(t.fin[1])} en {t.fin[0]}{#if t.variation !== null && Math.abs(t.debut[1]) >= 1}&nbsp;({signe(t.variation)} %){/if}</small>
+								{:else}
+									<small class="legende">{series[s.id] ? 'pas de série pour ce territoire' : '…'}</small>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+					<p class="legende">Source de chaque série dans le thème correspondant de la fiche.</p>
+				{/if}
 				<p class="carte-liens">
 					<a href={lienTerritoire(choisie.type, choisie.s)}>Ouvrir la fiche de {choisie.n}</a>
 					{#if choisie.type === 'commune' && epcis.get(choisie.e)}<button type="button" class="at-btn at-btn--discret" onclick={() => changerEchelle('epci')}>Voir son intercommunalité</button>{/if}
@@ -414,6 +540,16 @@
 				<p><b>Métiers :</b> {dim.metiers.join(', ')}.</p>
 				<p><b>Documents :</b> {dim.usages.join(', ')}.</p>
 				<p class="legende">Survolez un territoire pour lire ses valeurs ; cliquez pour ouvrir son panneau, l'épingler et comparer.</p>
+			</div>
+		{/if}
+		{#if serieAplat}
+			<div class="at-legende">
+				<p class="at-legende__titre">{serieAplat.titre} : taux d'évolution annuel moyen</p>
+				{#each LIBELLES_TEMPS as l, k (l)}
+					<div class="at-legende__ligne"><span class="at-legende__case" style:background="var({TEINTES_TEMPS[k]})"></span><span>{l}</span></div>
+				{/each}
+				<div class="at-legende__ligne"><span class="at-legende__case case-absent"></span><span>Non disponible</span></div>
+				<p class="legende">De la première année connue à {anneeFin}, à géographie constante. Source : {serieAplat.source}.</p>
 			</div>
 		{/if}
 		{#if coucheAplat}

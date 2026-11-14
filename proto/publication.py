@@ -445,14 +445,64 @@ def publier_catalogue(con, sortie: Path, defs: dict, v1: dict, sources: dict, ep
     return entrees
 
 
-def publier_analyse(sortie: Path, cfg=CONFIG) -> None:
+def serie_de_vue(v: dict, regle: dict) -> tuple[list, list] | None:
+    """(années, valeurs) d'une vue en courbe ou en histogramme empilé, selon la règle de `dimensions.yaml` : une
+    série nommée (ou de rang donné), ou la somme des catégories. Une année incomplète vaut None, jamais une somme
+    partielle."""
+    if v.get("type") == "courbe":
+        cible = regle.get("serie", 0)
+        series = v["series"]
+        s = series[cible] if isinstance(cible, int) else next((x for x in series if x["nom"] == cible), None)
+        if s is None:
+            return None
+        return [p[0] for p in s["points"]], [p[1] for p in s["points"]]
+    if v.get("type") == "empilees" and regle.get("somme"):
+        annees = [int(a) if str(a).isdigit() else a for a in v["periodes"]]
+        sommes = []
+        for i in range(len(annees)):
+            parts = [c["valeurs"][i] for c in v["categories"]]
+            sommes.append(None if any(x is None for x in parts) else round(sum(parts), 3))
+        return annees, sommes
+    return None
+
+
+def publier_series(sortie: Path, modele: dict, vues: dict, sources: dict) -> dict[str, dict]:
+    """Axe du temps : une série par fichier (`series/<id>.json`), pour chaque territoire publié, sur les mêmes années.
+    Rend la description courte de chaque série publiée."""
+    publiees = {}
+    for d in modele["dimensions"]:
+        for regle in d.get("series", []):
+            par_territoire, titre, unite, source = {}, None, None, None
+            for (_, code), themes in vues.items():
+                v = next((x for x in themes.get(regle["theme"], []) if x["id"] == regle["vue"]), None)
+                if not v:
+                    continue
+                trouvee = serie_de_vue(v, regle)
+                if trouvee:
+                    par_territoire[code] = dict(zip(*trouvee, strict=True))
+                    titre, unite, source = v["titre"], v.get("unite"), v.get("source")
+            if not par_territoire:
+                continue
+            annees = sorted({a for s in par_territoire.values() for a in s})
+            nom = regle.get("serie") if isinstance(regle.get("serie"), str) else titre
+            publiees[regle["id"]] = {"id": regle["id"], "titre": nom, "unite": unite, "carte": bool(regle.get("carte")),
+                                     "source": sources.get(source, {}).get("producteur"),
+                                     "periode": f"{annees[0]}-{annees[-1]}"}
+            ecrire(sortie / "series" / f"{regle['id']}.json", publiees[regle["id"]] | {
+                "annees": annees,
+                "valeurs": {c: [s.get(a) for a in annees] for c, s in sorted(par_territoire.items())}})
+    return publiees
+
+
+def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources: dict | None = None) -> None:
     """Espace « Analyser » : les dimensions de `contenus/dimensions.yaml`, avec le titre, l'unité et la période de
-    chaque couche publiée. Une couche absente (source pas encore intégrée) est simplement omise."""
+    chaque couche publiée, et leurs séries. Une couche ou une série absente (source pas encore intégrée) est omise."""
     chemin = sortie / "cartes" / "couches.json"
     if not chemin.exists():
         return
     couches = {c["slug"]: c for c in json.loads(lire_texte(chemin))}
     modele = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "dimensions.yaml"))
+    series = publier_series(sortie, modele, vues or {}, sources or {})
 
     def decrire(slugs: list[str]) -> list[dict]:
         return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche")}
@@ -461,7 +511,8 @@ def publier_analyse(sortie: Path, cfg=CONFIG) -> None:
     ecrire(sortie / "analyse.json", {
         "axes": modele["axes"],
         "dimensions": [{**{k: d[k] for k in ("id", "nom", "question", "metiers", "usages")},
-                        "aplats": decrire(d["aplats"]), "symboles": decrire(d["symboles"])}
+                        "aplats": decrire(d["aplats"]), "symboles": decrire(d["symboles"]),
+                        "series": [series[r["id"]] for r in d.get("series", []) if r["id"] in series]}
                        for d in modele["dimensions"]],
     })
 
@@ -644,7 +695,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                                                       for a in liste).items())],
     })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
-    publier_analyse(sortie, cfg)
+    publier_analyse(sortie, cfg, vues, sources)
 
     # Communes voisines (F-TRO-06), par ordre alphabétique ; celles d'un autre département sont nommées sans lien.
     voisines: dict[str, list[dict]] = {}

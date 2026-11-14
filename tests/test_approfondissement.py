@@ -426,3 +426,24 @@ def test_couches_a_l_echelle_intercommunale(chaine):
     assert set(vieux["epci"]["valeurs"]) <= epci and sum(c["n"] for c in vieux["epci"]["classes"]) <= len(epci)
     # Un indicateur non additionnable n'a pas de volet intercommunal : aucune moyenne inventée.
     assert "epci" not in lire("cartes/couches/niveau-de-vie-median.json")
+
+
+def test_series_de_l_axe_du_temps(chaine):
+    analyse = lire("analyse.json")
+    population = next(d for d in analyse["dimensions"] if d["id"] == "population")
+    assert population["series"][0]["id"] == "population" and population["series"][0]["carte"]
+    s = lire("series/population.json")
+    # Mêmes années pour tous les territoires ; communes, intercommunalités et département.
+    assert all(len(v) == len(s["annees"]) for v in s["valeurs"].values())
+    assert "21425" in s["valeurs"] and "21" in s["valeurs"] and any(len(c) == 9 for c in s["valeurs"])
+    assert s["annees"] == sorted(s["annees"])
+
+
+def test_somme_des_categories_jamais_partielle():
+    from proto.publication import serie_de_vue
+
+    v = {"type": "empilees", "periodes": ["2020", "2021"],
+         "categories": [{"valeurs": [1.0, None]}, {"valeurs": [2.0, 3.0]}]}
+    assert serie_de_vue(v, {"somme": True}) == ([2020, 2021], [3.0, None])
+    c = {"type": "courbe", "series": [{"nom": "A", "points": [[2020, 5.0, "5"]]}]}
+    assert serie_de_vue(c, {"serie": "B"}) is None and serie_de_vue(c, {}) == ([2020], [5.0])

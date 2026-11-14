@@ -2087,3 +2087,71 @@ html {
 	stroke-opacity: 0.85;
 	stroke-width: 2;
 }
+
+/* Axe du temps de l'espace « Analyser » */
+.frise {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 6px 16px;
+	margin-bottom: 14px;
+	padding: 10px 14px;
+	border: 1px solid var(--filet);
+	border-radius: var(--rayon-m);
+	background: var(--surface);
+}
+.frise__curseur {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 14px;
+}
+.frise__curseur input {
+	width: 100%;
+	accent-color: var(--terre);
+}
+.frise__annees {
+	grid-column: 2;
+	display: flex;
+	justify-content: space-between;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 11px;
+	color: var(--encre-3);
+}
+.frise__annees .courante {
+	color: var(--encre);
+	font-weight: 700;
+}
+.panneau-titre {
+	margin: 14px 0 6px;
+	font-size: 14px;
+}
+.panneau-series {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+}
+.panneau-series li {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.panneau-series svg path {
+	fill: none;
+	stroke: var(--encre);
+	stroke-width: 1.6;
+}
+@media (max-width: 640px) {
+	.frise {
+		grid-template-columns: 1fr;
+	}
+	.frise__annees {
+		grid-column: 1;
+	}
+}
