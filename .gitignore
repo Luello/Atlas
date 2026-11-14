@@ -1,5 +1,5 @@
 # Données téléchargées et calculées : jamais versionnées (le verrou contrats/sources.lock.yaml l'est).
-donnees/
+/donnees/
 # Python
 __pycache__/
 *.egg-info/
