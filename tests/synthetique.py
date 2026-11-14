@@ -538,19 +538,24 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             tampon = io.BytesIO()
             wb.save(tampon)
             z.writestr(f"projections_scenario_{scenario}.xlsx", tampon.getvalue())
-    # S323 projections par âge : la Côte-d'Or, deux sexes, vingt tranches ; les plus âgés croissent.
+    # S323 projections par âge : une archive de trois scénarios ; la Côte-d'Or, deux sexes, vingt tranches ; les plus
+    # âgés croissent, plus vite dans le scénario « population âgée », moins vite dans le scénario « population jeune ».
     (brutes / "S323").mkdir(parents=True, exist_ok=True)
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Population"
-    ws.append(["Population de 2018 à 2070"])
-    ws.append(["ZONE", "SEXE", "TRAGE"] + [f"POP_{a}" for a in annees])
     tranches = [f"[{a};{a + 5}[" for a in range(0, 95, 5)] + ["[95;99+]"]
-    for sexe in (1, 2):
-        for t in tranches:
-            age = int(t[1:t.index(";")])
-            ws.append(["Côte-d'Or", sexe, t] + [10000 + (age >= 75) * 100 * (a - 2018) for a in annees])
-    wb.save(brutes / "S323" / "donnees_det_Central.xlsx")
+    with zipfile.ZipFile(brutes / "S323" / "donnees_detaillees_departementales.zip", "w") as z:
+        for scenario, pente in (("Central", 100), ("Pop_agee", 150), ("Pop_jeune", 50)):
+            wb = Workbook()
+            ws = wb.active
+            ws.title = "Population"
+            ws.append(["Population de 2018 à 2070"])
+            ws.append(["ZONE", "SEXE", "TRAGE"] + [f"POP_{a}" for a in annees])
+            for sexe in (1, 2):
+                for t in tranches:
+                    age = int(t[1:t.index(";")])
+                    ws.append(["Côte-d'Or", sexe, t] + [10000 + (age >= 75) * pente * (a - 2018) for a in annees])
+            tampon = io.BytesIO()
+            wb.save(tampon)
+            z.writestr(f"donnees_det_{scenario}.xlsx", tampon.getvalue())
     # S324 populations légales : totale = municipale + comptée à part.
     lignes = []
     for code, pop, _ in communes:

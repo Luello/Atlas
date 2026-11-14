@@ -1104,16 +1104,19 @@ sources:
       population_2070: {nom: POP_2070}
 
   - id: S323
-    nom: Projections de population 2018-2070 par département, sexe et âge quinquennal (Omphale 2022, scénario central)
+    nom: Projections de population 2018-2070 par département, sexe et âge quinquennal (Omphale 2022), trois scénarios
     producteur: INSEE
     licence: Licence Ouverte 2.0
     acquisition:
       mode: url
-      url: https://www.insee.fr/fr/statistiques/fichier/7747107/donnees_det_Central.xlsx
-      format: xlsx
+      url: https://www.insee.fr/fr/statistiques/fichier/7747107/donnees_detaillees_departementales.zip
+      format: zip
     geographie: Départements, désignés par leur nom ; effectifs arrondis à la dizaine
-    verifie_le: 2026-11-14
+    verifie_le: 2026-11-15
     lecture:
+      # Scénario central, et les deux scénarios que l'INSEE construit pour encadrer la structure par âge :
+      # « population âgée » et « population jeune » (les scénarios bas et haut encadrent la population totale).
+      membre: '^donnees_det_(Central|Pop_agee|Pop_jeune)\.xlsx$'
       tableur: {feuille: Population, apres: ZONE}
       options: {delim: ";"}
     colonnes:

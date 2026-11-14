@@ -19,6 +19,10 @@ SCENARIOS = [("scenario_central", "central", "Scénario central"),
              ("population_basse", "basse", "Population basse"),
              ("population_haute", "haute", "Population haute")]
 ANNEES_AGES = [2018, 2030, 2040, 2050, 2070]
+# Scénarios des âges : le central, et les deux que l'INSEE construit pour encadrer la structure par âge.
+SCENARIOS_AGES = [("Central", "central", "Scénario central"), ("Pop_agee", "agee", "Population âgée"),
+                  ("Pop_jeune", "jeune", "Population jeune")]
+GRAND_AGE = [("75 ans ou plus", 75), ("85 ans ou plus", 85)]
 GROUPES_AGES = [("Moins de 20 ans", 0, 20), ("20 à 59 ans", 20, 60), ("60 à 74 ans", 60, 75), ("75 ans ou plus", 75, 200)]
 
 
@@ -48,22 +52,37 @@ def _age_minimum(tranche: str) -> int:
 
 
 def ages(con, nom_departement: str) -> dict | None:
-    """Parts des grands groupes d'âges projetées (scénario central), pour quelques années repères."""
+    """Âges projetés par scénario, pour quelques années repères : parts des grands groupes d'âges (scénario central),
+    effectifs et parts des 75 et des 85 ans ou plus (trois scénarios)."""
     if not existe(con, "brut_S323"):
         return None
     annees = [a for a in ANNEES_AGES if a in _colonnes_annees(con, "brut_S323")]
-    lignes = con.execute(
-        f"SELECT TRAGE, {', '.join(f'POP_{a}' for a in annees)} FROM brut_S323 WHERE ZONE = ?",
-        [nom_departement]).fetchall()
-    if not lignes:
+    par_scenario = {}
+    for motif, cle, libelle in SCENARIOS_AGES:
+        lignes = con.execute(
+            f"SELECT TRAGE, {', '.join(f'POP_{a}' for a in annees)} FROM brut_S323 WHERE ZONE = ? AND fichier LIKE ?",
+            [nom_departement, f"%donnees_det_{motif}.csv"]).fetchall()
+        if not lignes:
+            continue
+        totaux = [sum(float(r[i + 1] or 0) for r in lignes) for i in range(len(annees))]
+
+        def effectifs(bas: int, haut: int = 200, lignes=lignes) -> list[float]:
+            return [sum(float(r[i + 1] or 0) for r in lignes if bas <= _age_minimum(r[0]) < haut)
+                    for i in range(len(annees))]
+
+        par_scenario[cle] = {
+            "libelle": libelle,
+            "parts": {lib: [round(100 * e / t, 1) if t else None for e, t in zip(effectifs(bas, haut), totaux,
+                                                                                   strict=True)]
+                      for lib, bas, haut in GROUPES_AGES},
+            "grand_age": {lib: {"effectifs": effectifs(bas),
+                                "parts": [round(100 * e / t, 1) if t else None
+                                          for e, t in zip(effectifs(bas), totaux, strict=True)]}
+                          for lib, bas in GRAND_AGE},
+        }
+    if "central" not in par_scenario:
         return None
-    totaux = [sum(float(r[i + 1] or 0) for r in lignes) for i in range(len(annees))]
-    parts = {}
-    for libelle, bas, haut in GROUPES_AGES:
-        effectifs = [sum(float(r[i + 1] or 0) for r in lignes if bas <= _age_minimum(r[0]) < haut)
-                     for i in range(len(annees))]
-        parts[libelle] = [round(100 * e / t, 1) if t else None for e, t in zip(effectifs, totaux, strict=True)]
-    return {"annees": annees, "parts": parts}
+    return {"annees": annees, "parts": par_scenario["central"]["parts"], "scenarios": par_scenario}
 
 
 def resume(scen: dict, age: dict | None, nom: str) -> dict | None:
@@ -86,6 +105,14 @@ def resume(scen: dict, age: dict | None, nom: str) -> dict | None:
         vieux = age["parts"]["75 ans ou plus"]
         phrases.append(f"Part des 75 ans ou plus : {formater(vieux[0], 1)} % en {age['annees'][0]}, "
                        f"{formater(vieux[-1], 1)} % en {age['annees'][-1]} (scénario central).")
+        sc = age.get("scenarios", {})
+        if 2050 in age["annees"] and {"central", "agee", "jeune"} <= set(sc):
+            i = age["annees"].index(2050)
+            eff = {k: sc[k]["grand_age"]["85 ans ou plus"]["effectifs"][i] for k in ("central", "agee", "jeune")}
+            bas, haut = sorted((eff["agee"], eff["jeune"]))
+            phrases.append(f"Personnes de 85 ans ou plus en 2050 : {_nombre(eff['central'], -1)} dans le scénario "
+                           f"central, de {_nombre(bas, -1)} à {_nombre(haut, -1)} selon les scénarios de population "
+                           "jeune et âgée.")
     return {"departement": nom, "phrases": phrases}
 
 
@@ -109,6 +136,8 @@ def vues(con, p) -> dict:
                      for s in scen.values()], lecture, [NOTE_ECHELLE, "Omphale 2022 ; population au 1er janvier, "
                                                         "arrondie au millier par l'INSEE."])
     vues_dep = [v_proj]
+    if age and len(age.get("scenarios", {})) == 3:
+        vues_dep.append(vieillissement(age, dep.nom))
     if age:
         lignes = [{"libelle": lib, "cellules": [{"texte": f"{formater(x, 1)} %" if x is not None else "—",
                                                   "etat": "valeur" if x is not None else "non_diffuse"}
@@ -121,6 +150,43 @@ def vues(con, p) -> dict:
     for t in p.tous:
         sortie[t.cle] = [dict(v) for v in vues_dep]
     return sortie
+
+
+def _nombre(v: float, decimales: int) -> str:
+    """Effectif arrondi à la dizaine (décimales -1), comme le publie l'INSEE ; sinon nombre à la française."""
+    return formater(round(v, -1), 0) if decimales == -1 else formater(v, decimales)
+
+
+NOTE_INCERTITUDE = ("Des hypothèses de l'INSEE sur la fécondité, l'espérance de vie et les migrations, pas une "
+                    "prévision ; l'incertitude grandit avec l'horizon, surtout au-delà de 2050. Les personnes qui "
+                    "auront 75 ans en 2050 sont déjà nées : c'est la partie la plus sûre de ces projections.")
+
+
+def vieillissement(age: dict, nom: str) -> dict:
+    """Le grand âge en éventail : effectifs et parts des 75 et 85 ans ou plus, scénario central, entre les scénarios
+    « population jeune » et « population âgée »."""
+    from .vues.base import grille
+
+    sc = age["scenarios"]
+    lignes = []
+    for lib, _ in GRAND_AGE:
+        for mesure, unite, dec in (("effectifs", "personnes", -1), ("parts", "%", 1)):
+            cellules = []
+            for i, _a in enumerate(age["annees"]):
+                c = sc["central"]["grand_age"][lib][mesure][i]
+                autres = sorted(sc[k]["grand_age"][lib][mesure][i] for k in ("agee", "jeune"))
+                suffixe = " %" if unite == "%" else ""
+                texte = f"{_nombre(c, dec)}{suffixe}"
+                if i and autres[0] != autres[1]:
+                    texte += f" ({_nombre(autres[0], dec)} à {_nombre(autres[1], dec)}{suffixe})"
+                cellules.append({"texte": texte, "etat": "valeur"})
+            lignes.append({"libelle": lib, "precision": "effectif" if mesure == "effectifs" else "part de la population",
+                           "cellules": cellules})
+    return grille("vieillissement", f"Grand âge projeté : {nom}", "S323", None,
+                  ["Âge"] + [str(a) for a in age["annees"]], lignes,
+                  "Scénario central ; entre parenthèses, de l'un à l'autre des scénarios « population jeune » et "
+                  "« population âgée », que l'INSEE construit pour encadrer la structure par âge.",
+                  [NOTE_INCERTITUDE, NOTE_ECHELLE, "Effectifs arrondis à la dizaine."])
 
 
 def populations_legales(con, p) -> dict:

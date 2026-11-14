@@ -614,15 +614,15 @@ S322:
   nom: Projections de population 2018-2070 des départements et des régions (Omphale
     2022), trois scénarios
 S323:
-  acquis_le: '2026-11-14T17:53:35Z'
+  acquis_le: '2026-11-14T22:57:08Z'
   fichiers:
-  - fichier: S323/donnees_det_Central.xlsx
-    sha256: 80f3670bd766807d44a886c9edaf1ae47cb2ee652771c7686520f00221fdcc8a
-    taille: 1127366
+  - fichier: S323/donnees_detaillees_departementales.zip
+    sha256: d737d3b38fa31e513babe67563cdb8bf41fe60df925a55e5ae50ab549837b651
+    taille: 12174743
     titre: ''
-    url: https://www.insee.fr/fr/statistiques/fichier/7747107/donnees_det_Central.xlsx
+    url: https://www.insee.fr/fr/statistiques/fichier/7747107/donnees_detaillees_departementales.zip
   nom: Projections de population 2018-2070 par département, sexe et âge quinquennal
-    (Omphale 2022, scénario central)
+    (Omphale 2022), trois scénarios
 S324:
   acquis_le: '2026-11-14T17:53:38Z'
   fichiers:

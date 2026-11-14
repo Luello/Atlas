@@ -463,7 +463,7 @@ def test_anticiper_projections_du_departement_et_populations_legales(chaine):
     legales = {f["libelle"]: f["valeur_texte"] for f in vues["populations_legales"]["lignes"]}
     assert legales["Population totale"] != legales["Population municipale"]
     anticiper = lire("analyse.json")["anticiper"]
-    assert anticiper["departement"] == "Côte-d'Or" and len(anticiper["phrases"]) == 3
+    assert anticiper["departement"] == "Côte-d'Or" and len(anticiper["phrases"]) == 4
 
 
 def test_chaque_theme_a_une_famille_et_une_seule():
@@ -474,3 +474,14 @@ def test_chaque_theme_a_une_famille_et_une_seule():
     modele = yaml.safe_load(lire_texte(CONFIG.racine / "contenus" / "dimensions.yaml"))
     ranges = [th for d in modele["dimensions"] for th in d["themes"]]
     assert sorted(ranges) == sorted(t for t, _ in a.THEMES)
+
+
+def test_grand_age_en_eventail(chaine):
+    vues = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["demographie"]}
+    v = vues["vieillissement"]
+    # Quatre lignes (75 et 85 ans ou plus, effectifs et parts) ; l'année de départ sans éventail, les suivantes avec.
+    assert [r["libelle"] for r in v["lignes"]] == ["75 ans ou plus"] * 2 + ["85 ans ou plus"] * 2
+    premiere, derniere = v["lignes"][0]["cellules"][0]["texte"], v["lignes"][0]["cellules"][-1]["texte"]
+    assert "(" not in premiere and " à " in derniere
+    assert any("pas une prévision" in n for n in v["notes"])
+    assert "Côte-d'Or" in v["titre"]
