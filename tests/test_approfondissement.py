@@ -464,3 +464,13 @@ def test_anticiper_projections_du_departement_et_populations_legales(chaine):
     assert legales["Population totale"] != legales["Population municipale"]
     anticiper = lire("analyse.json")["anticiper"]
     assert anticiper["departement"] == "Côte-d'Or" and len(anticiper["phrases"]) == 3
+
+
+def test_chaque_theme_a_une_famille_et_une_seule():
+    import yaml
+
+    from proto.fichiers import lire_texte
+
+    modele = yaml.safe_load(lire_texte(CONFIG.racine / "contenus" / "dimensions.yaml"))
+    ranges = [th for d in modele["dimensions"] for th in d["themes"]]
+    assert sorted(ranges) == sorted(t for t, _ in a.THEMES)

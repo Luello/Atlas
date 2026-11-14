@@ -11,6 +11,7 @@ export const entreesThemes = (dossier) =>
 /** En-tête commun : identité du territoire et navigation entre ses pages. */
 export function coquille(dossier, slug) {
 	const f = lireFiche(dossier, slug);
+	const familleDe = Object.fromEntries(lireMeta().themes.map((x) => [x.theme, x.famille]));
 	return {
 		territoire: {
 			type: f.type,
@@ -24,13 +25,21 @@ export function coquille(dossier, slug) {
 			groupe_lien: f.groupe_lien ?? null,
 			groupe_taille: f.groupe_taille ?? null,
 			situation: f.situation ?? null,
-			themes: f.themes.map(({ theme, slug: s, disponible, attention, forts }) => ({ theme, slug: s, disponible, attention, forts }))
+			themes: f.themes.map(({ theme, slug: s, disponible, attention, forts }) => ({
+				theme,
+				slug: s,
+				disponible,
+				attention,
+				forts,
+				famille: familleDe[theme] ?? null
+			}))
 		}
 	};
 }
 
 export function portrait(dossier, slug) {
 	const f = lireFiche(dossier, slug);
+	const familleDe = Object.fromEntries(lireMeta().themes.map((x) => [x.theme, x.famille]));
 	const themeDe = Object.fromEntries(f.indicateurs.map((b) => [b.id, b.theme_slug]));
 	const cartes =
 		f.portrait ??
@@ -43,7 +52,7 @@ export function portrait(dossier, slug) {
 		cartes,
 		dimensions: { largeur, hauteur },
 		points: f.points ?? null,
-		themes: f.themes,
+		themes: f.themes.map((x) => ({ ...x, famille: familleDe[x.theme] ?? null })),
 		non_dit: f.non_dit,
 		communes: f.communes ?? null,
 		voisines: f.voisines ?? [],

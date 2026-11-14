@@ -12,6 +12,16 @@
 	};
 	const lienInd = (id) => `${lienTheme(t.type, t.slug, d.themeDe[id])}#${id}`;
 	const disponibles = $derived(d.themes.filter((x) => x.disponible));
+	// Tuiles des thèmes rangées par familles, dans l'ordre des dimensions d'analyse.
+	const familles = $derived.by(() => {
+		const m = new Map();
+		for (const x of disponibles) {
+			const f = x.famille ?? 'Autres thèmes';
+			if (!m.has(f)) m.set(f, []);
+			m.get(f).push(x);
+		}
+		return [...m].map(([nom, themes]) => ({ nom, themes }));
+	});
 	const aVenir = $derived(d.themes.filter((x) => !x.disponible));
 	const a = (n) => (n > 1 ? `${n} points d'attention` : "1 point d'attention");
 	const f = (n) => (n > 1 ? `${n} points forts` : '1 point fort');
@@ -104,8 +114,10 @@
 
 <section class="bloc" aria-labelledby="titre-themes">
 	<h2 id="titre-themes">Approfondir par thème</h2>
+	{#each familles as fam (fam.nom)}
+	<h3 class="famille-titre">{fam.nom}</h3>
 	<ul class="tuiles">
-		{#each disponibles as x (x.slug)}
+		{#each fam.themes as x (x.slug)}
 			<li>
 				<a class="tuile" href={lienTheme(t.type, t.slug, x.slug)}>
 					<span class="tuile__titre">{x.theme}</span>
@@ -131,6 +143,7 @@
 			</li>
 		{/each}
 	</ul>
+	{/each}
 	<div class="avenir">
 		<p><b>{aVenir.length} thèmes à venir.</b> Leurs sources ne sont pas encore intégrées : aucun chiffre n'est affiché.</p>
 		<ul>

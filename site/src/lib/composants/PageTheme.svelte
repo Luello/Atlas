@@ -1,5 +1,5 @@
 <script>
-	import { lienCarte, lienCentreTheme, lienTerritoire, lienTheme } from '../liens.js';
+	import { lienCarte, lienTerritoire, lienTheme } from '../liens.js';
 	import CarteIndicateur from './CarteIndicateur.svelte';
 	import PointsSignales from './PointsSignales.svelte';
 	import Vue from './Vue.svelte';
@@ -7,12 +7,6 @@
 	let { t, d } = $props();
 	const aPoints = $derived(d.points && (d.points.attention.length || d.points.forts.length));
 	const avecValeur = $derived(d.vues.filter((v) => v.type !== 'etat'));
-	const echelles = $derived([
-		...(t.type === 'commune' ? [{ nom: t.nom, href: null }] : []),
-		...(t.type === 'commune' && t.epci ? [{ nom: 'Son intercommunalité', href: lienTheme('epci', t.epci.slug, d.theme.slug) }] : []),
-		...(t.type === 'epci' ? [{ nom: t.nom, href: null }] : []),
-		{ nom: d.departement.nom, href: t.type === 'departement' ? null : lienCentreTheme(d.theme.slug) }
-	]);
 </script>
 
 <svelte:head>
@@ -25,11 +19,6 @@
 		<h1 class="serif">{d.theme.theme}</h1>
 		<p class="chapo">{d.theme.question}</p>
 	</div>
-	<nav class="at-vues echelles" aria-label="Voir ce thème à une autre échelle">
-		{#each echelles as e (e.nom)}
-			{#if e.href}<a href={e.href}>{e.nom}</a>{:else}<span aria-current="page">{e.nom}</span>{/if}
-		{/each}
-	</nav>
 </header>
 
 {#if aPoints}

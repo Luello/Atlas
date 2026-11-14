@@ -1,7 +1,9 @@
 <script>
-	// Coquille de toutes les pages d'un territoire : qui il est, et où aller. Le sommaire reste visible sur
-	// ordinateur ; sur téléphone il devient un ruban défilant, sans menu à ouvrir.
-	import { afterNavigate } from '$app/navigation';
+	// Coquille de toutes les pages d'un territoire : qui il est, et où aller. Quatre espaces : Portrait, Thèmes
+	// (rangés par familles), Comparer, Produire. Sur ordinateur, le plan complet reste visible ; sur téléphone,
+	// quatre onglets et, dans un thème, la liste des thèmes par famille.
+	// Le sélecteur d'échelle garde la rubrique : du logement de la commune au logement de son intercommunalité.
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -15,6 +17,37 @@
 	// Les liens pré-rendus sont relatifs : la page courante se lit dans la route, pas dans l'adresse.
 	const route = $derived(page.route.id ?? '');
 	const estPortrait = $derived(route.endsWith('[slug]'));
+	const espace = $derived(
+		route.endsWith('[theme]') ? 'themes' : route.endsWith('/comparaison') ? 'comparer'
+			: route.endsWith('/fiche') || route.endsWith('/sources') ? 'produire' : 'portrait'
+	);
+	// Familles de thèmes, dans l'ordre des dimensions d'analyse ; un thème sans famille reste à la fin.
+	const familles = $derived.by(() => {
+		const m = new Map();
+		for (const x of t.themes.filter((y) => y.disponible)) {
+			const f = x.famille ?? 'Autres thèmes';
+			if (!m.has(f)) m.set(f, []);
+			m.get(f).push(x);
+		}
+		return [...m].map(([nom, themes]) => ({ nom, themes }));
+	});
+	// Même rubrique à une autre échelle : thème, fiche à imprimer, sources ; sinon le portrait.
+	const depSlug = $derived(t.fil.find((e) => e.niveau === 'departement')?.slug ?? null);
+	function memeRubrique(niveau, slug) {
+		if (!slug) return undefined; // pas de fiche à cette échelle : l'échelle n'est pas proposée
+		if (espace === 'themes') return lienTheme(niveau, slug, page.params.theme);
+		if (route.endsWith('/fiche')) return lienFiche(niveau, slug);
+		if (route.endsWith('/sources')) return lienSources(niveau, slug);
+		return lienTerritoire(niveau, slug);
+	}
+	const echelles = $derived(
+		[
+			t.type === 'commune' ? { nom: 'Commune', href: null } : null,
+			t.type === 'commune' && t.epci ? { nom: 'Intercommunalité', href: memeRubrique('epci', t.epci.slug) } : null,
+			t.type === 'epci' ? { nom: 'Intercommunalité', href: null } : null,
+			t.type === 'departement' ? { nom: 'Département', href: null } : { nom: 'Département', href: memeRubrique('departement', depSlug) }
+		].filter((e) => e && (e.href || e.href === null))
+	);
 	const disponibles = $derived(t.themes.filter((x) => x.disponible));
 	const aVenir = $derived(t.themes.filter((x) => !x.disponible));
 	let ruban = $state();
@@ -62,27 +95,55 @@
 				</p>
 			{/if}
 		</div>
-		{#if c.mise_a_jour}<p class="legende terr__maj">Données du {dateLongue(c.mise_a_jour)}</p>{/if}
+		<div class="terr__droite">
+			{#if echelles.length > 1}
+				<nav class="at-vues terr__echelles" aria-label="Voir la même rubrique à une autre échelle">
+					{#each echelles as e (e.nom)}{#if e.href}<a href={e.href}>{e.nom}</a>{:else}<span aria-current="page">{e.nom}</span>{/if}{/each}
+				</nav>
+			{/if}
+			{#if c.mise_a_jour}<p class="legende terr__maj">Données du {dateLongue(c.mise_a_jour)}</p>{/if}
+		</div>
 	</header>
 
 	<div class="terr__corps">
 		<nav class="terr__nav" aria-label="Rubriques de {t.nom}">
-			<div class="at-sommaire" bind:this={ruban}>
+			<div class="terr__onglets" bind:this={ruban} role="list">
+				<a role="listitem" href={accueil} aria-current={espace === 'portrait' ? 'page' : undefined}>Portrait</a>
+				<a role="listitem" href={lienTheme(t.type, t.slug, (familles[0]?.themes[0] ?? {}).slug)} aria-current={espace === 'themes' ? 'page' : undefined}>Thèmes</a>
+				<a role="listitem" href={t.type === 'commune' ? lienComparaison(t.slug) : lienComparer([t.code])} aria-current={espace === 'comparer' ? 'page' : undefined}>Comparer</a>
+				<a role="listitem" href={lienFiche(t.type, t.slug)} aria-current={espace === 'produire' ? 'page' : undefined}>Produire</a>
+			</div>
+			{#if espace === 'themes'}
+				<label class="terr__choix-theme">
+					<span class="sr-only">Thème</span>
+					<select value={page.params.theme} onchange={(ev) => goto(lienTheme(t.type, t.slug, ev.currentTarget.value))}>
+						{#each familles as f (f.nom)}
+							<optgroup label={f.nom}>{#each f.themes as x (x.slug)}<option value={x.slug}>{x.theme}</option>{/each}</optgroup>
+						{/each}
+					</select>
+				</label>
+			{/if}
+			<div class="at-sommaire terr__plan">
 				<a href={accueil} aria-current={estPortrait ? 'page' : undefined}>Portrait</a>
 				<p class="terr__groupe">Thèmes</p>
-				{#each disponibles as x (x.slug)}
-					<a href={lienTheme(t.type, t.slug, x.slug)} aria-current={page.params.theme === x.slug ? 'page' : undefined}>
-						{x.theme}
-						{#if x.attention}<span class="pastille" title="{x.attention} point{x.attention > 1 ? 's' : ''} d'attention"><span class="sr-only">, {x.attention} point{x.attention > 1 ? 's' : ''} d'attention</span><span aria-hidden="true">{x.attention}</span></span>{/if}
-					</a>
+				{#each familles as f (f.nom)}
+					<p class="terr__famille">{f.nom}</p>
+					{#each f.themes as x (x.slug)}
+						<a class="terr__theme" href={lienTheme(t.type, t.slug, x.slug)} aria-current={page.params.theme === x.slug ? 'page' : undefined}>
+							{x.theme}
+							{#if x.attention}<span class="pastille" title="{x.attention} point{x.attention > 1 ? 's' : ''} d'attention"><span class="sr-only">, {x.attention} point{x.attention > 1 ? 's' : ''} d'attention</span><span aria-hidden="true">{x.attention}</span></span>{/if}
+						</a>
+					{/each}
 				{/each}
-				<p class="terr__groupe">Outils</p>
+				<p class="terr__groupe">Comparer</p>
 				{#if t.type === 'commune'}
-					<a href={lienComparaison(t.slug)} aria-current={route.endsWith('/comparaison') ? 'page' : undefined}>Comparaison</a>
+					<a href={lienComparaison(t.slug)} aria-current={route.endsWith('/comparaison') ? 'page' : undefined}>Aux communes semblables</a>
 				{/if}
-				<a href={lienSources(t.type, t.slug)} aria-current={route.endsWith('/sources') ? 'page' : undefined}>Sources et export</a>
+				<a href={lienComparer([t.code])}>Avec d'autres territoires</a>
+				<a href={resolve('/analyser') + '/'}>Sur la carte d'analyse</a>
+				<p class="terr__groupe">Produire</p>
 				<a href={lienFiche(t.type, t.slug)} aria-current={route.endsWith('/fiche') ? 'page' : undefined}>Fiche à imprimer</a>
-				<a href={lienComparer([t.code])}>Comparer avec d'autres</a>
+				<a href={lienSources(t.type, t.slug)} aria-current={route.endsWith('/sources') ? 'page' : undefined}>Texte, sources et export</a>
 			</div>
 			<details class="terr__avenir">
 				<summary>{aVenir.length} thèmes à venir</summary>

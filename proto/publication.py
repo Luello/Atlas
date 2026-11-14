@@ -864,7 +864,10 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     ecrire(sortie / "index.json", sorted(index, key=lambda x: (x["t"], x["n"])))
     # Le département a ses pages de thème : c'est la porte d'entrée « par thème ».
     ecrire(sortie / "themes" / "departement.json", vues[portee_vues.departement.cle])
-    themes_meta = [{"theme": t, "slug": approfondissement.slug_theme(t), "question": q,
+    # Famille de chaque thème dans le sommaire des fiches : la dimension d'analyse qui le range.
+    modele = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "dimensions.yaml"))
+    famille_de = {th: d["nom"] for d in modele["dimensions"] for th in d.get("themes", [])}
+    themes_meta = [{"theme": t, "slug": approfondissement.slug_theme(t), "question": q, "famille": famille_de.get(t),
                     "disponible": any(d["theme"] == t for d in defs.values())
                     or bool(vues[portee_vues.departement.cle].get(approfondissement.slug_theme(t))),
                     "indicateurs": sum(1 for e in catalogue if e["theme"] == t),

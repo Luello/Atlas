@@ -4,6 +4,8 @@
 # l'ordre suit la priorité des besoins. À relire avec T : les thèmes du registre V1 ne changent pas, cette grille
 # les regroupe seulement pour l'analyse.
 #
+# `themes` : les thèmes des fiches rangés dans cette dimension, qui sert aussi de famille dans le sommaire des
+# fiches (chaque thème une fois, test).
 # Chaque couche est désignée par son identifiant publié (`cartes/couches/<id>.json`) ; un test vérifie qu'elle existe.
 # Séries (axe du temps) : reprises des vues détaillées (`theme`, `vue`), une série nommée ou la somme des catégories.
 # `carte: true` : la série se cartographie en taux d'évolution annuel moyen ; réservé aux effectifs assez grands et
@@ -23,6 +25,7 @@ axes:
 
 dimensions:
   - id: population
+    themes: [Démographie]
     nom: Population
     question: Combien sommes-nous, qui sommes-nous, et comment cela évolue-t-il ?
     metiers: [Élus, Direction générale, Petite enfance et éducation, Urbanisme, Action sociale]
@@ -42,6 +45,7 @@ dimensions:
       - {id: naissances, theme: demographie, vue: naissances}
 
   - id: cohesion
+    themes: [Revenus et social, Éducation, Sécurité]
     nom: Cohésion sociale
     question: Qui est fragile, où, et quels écarts de niveau de vie ?
     metiers: [Action sociale, Politique de la ville, Éducation, Élus]
@@ -56,6 +60,7 @@ dimensions:
     symboles: [eleves-des-ecoles-publiques-et-privees-sous-contrat]
 
   - id: economie
+    themes: [Emploi et économie]
     nom: Économie et emploi
     question: Quels emplois, quelle activité, et qui vient travailler ici ?
     metiers: [Développement économique, Commerce et revitalisation, Élus, Mobilité]
@@ -70,6 +75,7 @@ dimensions:
       - {id: creations, theme: emploi-et-economie, vue: creations, somme: true}
 
   - id: habitat
+    themes: [Logement, Équipements et services, Santé, Mobilités, Numérique]
     nom: Habitat, services et mobilités
     question: Quel parc de logements, quel accès aux services, et comment se déplace-t-on ?
     metiers: [Habitat, Urbanisme, Santé, Mobilité, Numérique]
@@ -94,6 +100,7 @@ dimensions:
       - {id: apl-medecins, theme: sante, vue: apl, serie: 0}
 
   - id: environnement
+    themes: [Foncier, Environnement et risques, Énergie]
     nom: Environnement, foncier et énergie
     question: Quelles pressions sur l'espace, quels risques, quelle énergie ?
     metiers: [Transition écologique, Urbanisme, Risques et sécurité civile, Agriculture]
@@ -110,6 +117,7 @@ dimensions:
       - {id: espaces-consommes, theme: foncier, vue: flux, somme: true}
 
   - id: institutions
+    themes: [Finances locales, Acteurs et gouvernance, Contexte territorial]
     nom: Institutions et finances
     question: Quelles marges de manœuvre financières, quels soutiens, quelle participation ?
     metiers: [Finances, Direction générale, Élus]
