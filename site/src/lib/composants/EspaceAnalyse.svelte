@@ -7,7 +7,7 @@
 	// Aucun classement (RG20) : les listes restent alphabétiques, la position se lit dans la distribution.
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { lienApercu, lienIndicateur, lienTerritoire } from '../liens.js';
+	import { lienApercu, lienComparer, lienIndicateur, lienTerritoire } from '../liens.js';
 	import { dateLongue, formaterNombre, normaliser } from '../texte.js';
 
 	let { analyse, definitions, glossaire, departement, miseAJour, dimensions } = $props();
@@ -589,7 +589,8 @@
 {#if epinglees.length}
 	<section class="bloc" aria-labelledby="titre-epingles">
 		<h2 id="titre-epingles">Territoires épinglés</h2>
-		<p class="legende">Par ordre alphabétique ; {MAX_EPINGLES} au plus. L'adresse de cette page garde votre sélection : copiez-la pour la partager.</p>
+		<p class="legende">Par ordre alphabétique ; {MAX_EPINGLES} au plus. L'adresse de cette page garde votre sélection : copiez-la pour la partager.
+			<a href={lienComparer(epinglees.map((p) => p.c))}>Comparer ces territoires sur tous les indicateurs</a></p>
 		<div class="defile">
 			<table class="at-tableau">
 				<caption class="sr-only">{dim.nom} : territoires épinglés</caption>

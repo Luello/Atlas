@@ -35,6 +35,9 @@ export function lienFiche(niveau, slug) {
 	return resolve('/intercommunalites/[slug]/fiche', { slug }) + '/';
 }
 
+/** Comparaison libre (F-CMP-04), avec les territoires donnés par leur code officiel. */
+export const lienComparer = (codes = []) => resolve('/comparer') + '/' + (codes.length ? `?t=${codes.join(',')}` : '');
+
 /** Fiche d'une source (F-QUA-03). */
 export const lienSource = (id) => resolve('/sources-et-methode/sources/[id]', { id: id.toLowerCase() }) + '/';
 export const lienGlossaire = () => resolve('/sources-et-methode/glossaire') + '/';
