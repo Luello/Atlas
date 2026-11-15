@@ -144,6 +144,10 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S330 | Contours des IRIS de la Côte-d'Or (Contours... IRIS®) | IGN, INSEE | Géoplateforme (WFS) |
 | S331 | Immeubles protégés au titre des monuments historiques (base Mérimée) | Ministère de la Culture | data.gouv.fr ; colonnes utiles seulement, aucune personne liée à l'édifice |
 | S332 | Musées de France (base Muséofile) | Ministère de la Culture | data.gouv.fr |
+| S333, S334 | Municipales 2026, conseillers élus au premier et au second tour : nom, prénom, commune, nuance de la liste | Ministère de l'Intérieur | data.gouv.fr ; ni date de naissance, ni profession |
+| S335 | Municipales 2026, listes candidates : libellés des nuances | Ministère de l'Intérieur | data.gouv.fr ; grille des nuances seulement, aucun candidat |
+| S336 | Législatives 2024, résultats définitifs du second tour par circonscription | Ministère de l'Intérieur | data.gouv.fr ; nom, prénom et nuance des candidats, voix non chargées |
+| S337, S338 | Sénatoriales 2026 : sénateurs élus, libellés des nuances | Ministère de l'Intérieur | data.gouv.fr ; ni date de naissance, ni profession |
 
 ## Règles appliquées
 
@@ -184,12 +188,16 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 - **Accueil** : recherche globale (territoire, thème, indicateur ; touche « / » depuis toute page), trois entrées, thèmes, cartes.
 - **Territoire** : la page d'une commune, d'une intercommunalité ou du département s'ouvre sur sa **carte**
   (`SalleDesCartes.svelte`) : les vraies limites du département, sept modes de lecture (touches 1 à 7) et leurs couches,
-  calques des limites, des lieux clés du patrimoine et des quartiers. Un clic ouvre le territoire voisin en gardant le
-  mode et la couche ; la caméra glisse d'une échelle à l'autre. Le panneau donne le portrait, la lecture de chaque
+  calques des limites, des lieux clés du patrimoine et des quartiers. La carte est hiérarchique : un zoom ou les boutons
+  « Intercommunalités | Communes » font passer d'un niveau à l'autre, le fil d'Ariane rappelle le rattachement
+  (département, intercommunalité, commune) ; sur une commune, son intercommunalité est cernée et les autres sont
+  estompées. Le survol se lit dans une fiche rangée sur le côté, jamais sous le pointeur. Un clic ouvre le territoire
+  en gardant le mode et la couche ; la caméra glisse d'une échelle à l'autre. Le panneau donne le portrait, la lecture de chaque
   couche (valeur, repère du département, position dans la distribution, définition), « Qui décide » (noms et
-  fonctions, initiales au lieu de photos), les communes semblables et leurs projets financés, les lieux. Suivent les
-  points signalés, les thèmes à approfondir et ce que la fiche ne dit pas, puis une page par thème, la comparaison, et
-  les sources avec le texte pour un dossier et l'export.
+  fonctions, initiales au lieu de photos, nuance attribuée par le ministère de l'Intérieur avec son libellé et la couleur
+  de sa famille, `proto/nuances.py` et `contrats/nuances.yaml`), les communes semblables et leurs projets financés,
+  les lieux. Suivent les points signalés, les thèmes à approfondir et ce que la fiche ne dit pas, puis une page par
+  thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
 - **Lieux clés** (`proto/patrimoine.py`) : monuments historiques et musées de France placés à leurs coordonnées,
   contrôlées contre la commune déclarée (code officiel ou nom, tolérance de 300 m) ; un lieu non placé reste compté,
   sans position. Pictogramme en volume selon le type d'édifice nommé par la notice, jamais une représentation de

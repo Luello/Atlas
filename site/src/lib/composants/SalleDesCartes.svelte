@@ -91,10 +91,19 @@
 	const echelle = $derived(t.type); // commune, epci ou departement
 	const parCode = $derived(new Map((fond?.communes ?? []).map((c) => [c.c, c])));
 	const nomEpci = $derived(new Map((fond?.intercommunalites ?? []).map((e) => [e.c, e])));
-	const voisins = $derived(new Set(C.voisinage.map((c) => c.c)));
 	const membre = (c) => (echelle === 'commune' ? c.c === t.code : echelle === 'epci' ? c.e === t.code : true);
-	// À l'échelle du département, une couche se lit par intercommunalité quand ses valeurs s'additionnent (RG10).
-	const parEpci = $derived(echelle === 'departement' && Boolean(donnees?.epci));
+	// Rattachement : l'intercommunalité dont relève le territoire de la page ; la carte la souligne, le reste s'efface un
+	// peu. Les voisines ne sont pas mises en avant : être voisines ne dit aucun lien.
+	const parente = $derived(echelle === 'commune' ? (parCode.get(t.code)?.e ?? null) : echelle === 'epci' ? t.code : null);
+	const membresEpci = $derived.by(() => {
+		const m = new Map();
+		for (const c of fond?.communes ?? []) m.set(c.e, (m.get(c.e) ?? 0) + 1);
+		return m;
+	});
+	const court = (n) => n.split(' - ')[0]; // « CA Beaune, Côte et Sud - Communauté … » : la première partie suffit
+	// Vue par intercommunalité (de loin), une couche se lit par intercommunalité quand ses valeurs se recalculent
+	// depuis leurs communes (RG10) ; sinon, chaque commune garde sa valeur, sans ses limites.
+	const parEpci = $derived(niveau === 'epci' && Boolean(donnees?.epci));
 	const valeurDe = (c) => (!donnees ? undefined : parEpci ? donnees.epci.valeurs[c.e] : donnees.valeurs[c.c]);
 	const classes = $derived(parEpci ? donnees?.epci : donnees);
 	function teinte(c) {
@@ -130,6 +139,23 @@
 	let vue = $state(untrack(() => memoire.cadre ?? cadrer(d.carte.cadre, 1.3, d.carte, 0.1)));
 	const pxParUnite = $derived(largeurPx ? largeurPx / vue.l : 0.4);
 	const zoom = $derived(C.largeur / vue.l);
+	// ---------------------------------------------------------------- niveaux : de l'intercommunalité à la commune
+	// Chaque territoire est rattaché à un plus grand, et la carte le traduit par le zoom : de loin, les
+	// intercommunalités d'un seul tenant, sans leurs limites internes ; de près, les communes. Seuil tenu à l'écran :
+	// sous 100 m par pixel, une commune moyenne du département (3,5 km de large) dépasse 35 pixels.
+	const SEUIL_COMMUNES = 100;
+	const metresParPixel = (v) => ((fond?.metres_par_unite ?? 70) * v.l) / (largeurPx || 800);
+	const niveau = $derived(metresParPixel(vue) < SEUIL_COMMUNES ? 'commune' : 'epci');
+	function allerNiveau(n) {
+		if (n === niveau) return;
+		const centre = { x: vue.x + vue.l / 2, y: vue.y + vue.h / 2 };
+		const largeurPour = (mpp) => (mpp * (largeurPx || 800)) / (fond?.metres_par_unite ?? 70);
+		const autour = (l) => ({ x: centre.x - l / 2, y: centre.y - l / rapport / 2, l, h: l / rapport });
+		if (n === 'epci') {
+			const dep = cadrer([0, 0, C.largeur, C.hauteur], rapport, C, 0.03);
+			voler(metresParPixel(dep) >= SEUIL_COMMUNES * 1.1 ? dep : autour(largeurPour(SEUIL_COMMUNES * 1.3)));
+		} else voler(metresParPixel(cible) < SEUIL_COMMUNES * 0.9 ? cible : autour(largeurPour(SEUIL_COMMUNES * 0.6)));
+	}
 	let anime = 0;
 	function voler(vers, duree = 720) {
 		cancelAnimationFrame(anime);
@@ -184,7 +210,8 @@
 	let svg = $state();
 	let conteneur = $state();
 	let survol = $state(null); // { type: 'commune' | 'lieu' | 'quartier', ... }
-	let bulle = $state({ x: 0, y: 0 });
+	let ficheAGauche = $state(false); // fiche de survol rangée à gauche quand le pointeur vise le coin droit
+	let hautRepere = $state(0);
 	let lieuChoisi = $state(null);
 	let aide = $state(false);
 	let saisie = $state(false);
@@ -209,10 +236,11 @@
 		}
 	}
 	function bouger(ev) {
-		const r = conteneur.getBoundingClientRect();
-		bulle = { x: ev.clientX - r.left, y: ev.clientY - r.top };
 		if (!geste) {
 			survol = identifier(ev.target);
+			// La fiche de lecture reste sur le côté, jamais sous le pointeur : ce qu'on vise reste visible.
+			const r = conteneur.getBoundingClientRect();
+			ficheAGauche = ev.clientX - r.left > r.width - 340 && ev.clientY - r.top < 280;
 			return;
 		}
 		pointeurs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -256,7 +284,7 @@
 		const p = versCarte(ev);
 		zoomer(Math.exp(-ev.deltaY * 0.0022), p.x, p.y);
 	}
-	// Ce que désigne l'élément sous le pointeur, et où mène un clic (on descend d'une échelle à la fois).
+	// Ce que désigne l'élément sous le pointeur, et où mène un clic : le territoire du niveau affiché.
 	function identifier(el) {
 		const l = el?.closest?.('[data-l]')?.dataset.l;
 		if (l) {
@@ -269,9 +297,8 @@
 		const c = code ? parCode.get(code) : null;
 		if (!c) return null;
 		const e = nomEpci.get(c.e);
-		if (echelle === 'departement' && e) return { type: 'epci', c, e, href: lienTerritoire('epci', e.s) };
-		if (echelle === 'epci' && c.e !== t.code && e) return { type: 'epci', c, e, href: lienTerritoire('epci', e.s) };
-		return { type: 'commune', c, e, href: c.c === t.code ? null : lienTerritoire('commune', c.s) };
+		if (niveau === 'epci' && e) return { type: 'epci', c, e, href: echelle === 'epci' && e.c === t.code ? null : lienTerritoire('epci', e.s) };
+		return { type: 'commune', c, e, href: echelle === 'commune' && c.c === t.code ? null : lienTerritoire('commune', c.s) };
 	}
 
 	// ---------------------------------------------------------------- adresse : mode, couche, calques
@@ -499,23 +526,45 @@
 		const v = pas.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a), pas[0]);
 		return { px: (v / (fond?.metres_par_unite ?? 70)) * pxParUnite, texte: v >= 1000 ? `${v / 1000} km` : `${v} m` };
 	});
+	// Noms du niveau affiché, là où ils tiennent dans leur territoire, sans chevauchement : le territoire de la page et
+	// son intercommunalité d'abord, puis les plus étendus (un ordre d'écriture, pas un rang publié).
+	const boitesEpci = $derived.by(() => {
+		const m = new Map();
+		for (const c of fond?.communes ?? []) m.set(c.e, unir([m.get(c.e), boites.get(c.c)]));
+		return m;
+	});
 	const etiquettes = $derived.by(() => {
-		if (!fond) return [];
+		if (!fond || !largeurPx) return [];
 		const taille = 12 / pxParUnite;
-		if (echelle === 'departement') return [];
-		const liste = echelle === 'commune' ? C.voisinage.map((c) => parCode.get(c.c)).filter(Boolean) : fond.communes.filter((c) => c.e === t.code);
-		// Une étiquette par case : pas de noms qui se marchent dessus ; la commune de la page d'abord.
+		const aire = (b) => (b[2] - b[0]) * (b[3] - b[1]);
+		const lettre = niveau === 'epci' ? 0.7 : 0.56;
+		const candidats =
+			niveau === 'epci'
+				? (fond.intercommunalites ?? []).map((e) => ({ c: e.c, n: court(e.n), b: boitesEpci.get(e.c), ...centresEpci.get(e.c), principale: e.c === parente, epci: true }))
+				: communesVues.map((c) => ({ c: c.c, n: c.n, b: boites.get(c.c), x: c.x, y: c.y, principale: echelle === 'commune' && c.c === t.code, famille: c.e === parente }));
+		const tri = candidats
+			.filter((x) => x.b && x.x !== undefined && dansChamp(x.b))
+			.sort((a, b) => b.principale - a.principale || Boolean(b.famille) - Boolean(a.famille) || aire(b.b) - aire(a.b));
 		const prises = [];
 		const sortie = [];
-		for (const c of [...liste].sort((a, b) => (b.c === t.code) - (a.c === t.code) || a.n.localeCompare(b.n, 'fr'))) {
-			const l = c.n.length * taille * 0.55;
-			const boiteE = [c.x - l / 2, c.y - taille, c.x + l / 2, c.y + taille * 0.4];
-			if (prises.some((b) => !(boiteE[2] < b[0] || boiteE[0] > b[2] || boiteE[3] < b[1] || boiteE[1] > b[3]))) continue;
-			prises.push(boiteE);
-			sortie.push({ ...c, taille, principale: c.c === t.code });
+		for (const x of tri) {
+			const h = x.principale ? taille * 1.2 : taille;
+			const l = x.n.length * h * lettre;
+			if (!x.principale && l > (x.b[2] - x.b[0]) * 1.1) continue; // un nom plus large que son territoire n'est pas écrit
+			const be = [x.x - l / 2, x.y - h, x.x + l / 2, x.y + h * 0.4];
+			if (prises.some((b) => !(be[2] < b[0] || be[0] > b[2] || be[3] < b[1] || be[1] > b[3]))) continue;
+			prises.push(be);
+			sortie.push({ c: x.c, n: x.n, x: x.x, y: x.y, taille: h, principale: x.principale, epci: Boolean(x.epci) });
+			if (sortie.length >= 90) break;
 		}
 		return sortie;
 	});
+	// Fil du rattachement sur la carte : département, intercommunalité, commune ; chaque étage mène à sa page.
+	const filCarte = $derived(
+		(t.fil ?? [])
+			.filter((f) => ['departement', 'epci', 'commune'].includes(f.niveau))
+			.map((f) => ({ ...f, nom: f.niveau === 'epci' ? court(f.nom) : f.nom, courant: f.niveau === echelle }))
+	);
 	const vb = $derived(`${vue.x.toFixed(1)} ${vue.y.toFixed(1)} ${vue.l.toFixed(1)} ${vue.h.toFixed(1)}`);
 	const coucheQuartiers = $derived(quartiers?.couches?.[0] ?? null);
 	let quartierCouche = $state(0);
@@ -530,6 +579,14 @@
 			{ id: 'lieux', nom: 'Lieux', si: Boolean(d.patrimoine) || lieuxIci.length > 0 }
 		].filter((o) => o.si !== false)
 	);
+	// Familles de nuances présentes dans « Qui décide » : la légende des couleurs ne montre que celles-là.
+	const famillesVues = $derived.by(() => {
+		const m = new Map();
+		for (const v of d.acteurs) {
+			for (const x of [v.majorite, ...v.lignes.flatMap((l) => l.personnes ?? [])]) if (x?.famille && x.couleur) m.set(x.famille, { libelle: x.famille_libelle, couleur: x.couleur });
+		}
+		return [...m.values()];
+	});
 	const ETATS_COURTS = ETATS;
 	const nombre = (n) => formaterNombre(n, 0);
 </script>
@@ -580,7 +637,7 @@
 			viewBox={vb}
 			role="img"
 			tabindex="0"
-			aria-label="Carte de {t.nom} : {couche?.titre ?? 'sans couche'}{voirLieux && tousLieux.length ? ', avec les lieux clés du patrimoine' : ''}. Flèches pour déplacer, plus et moins pour zoomer."
+			aria-label="Carte de {t.nom}, par {niveau === 'epci' ? 'intercommunalité' : 'commune'} : {couche?.titre ?? 'sans couche'}{voirLieux && tousLieux.length ? ', avec les lieux clés du patrimoine' : ''}. Flèches pour déplacer, plus et moins pour zoomer."
 			class:salle__svg--saisie={saisie}
 			onpointerdown={presser}
 			onpointermove={bouger}
@@ -604,7 +661,9 @@
 			{#if fond}
 				<g class="salle__communes">
 					{#each communesVues as c (c.c)}
-						<path d={c.d} data-c={c.c} fill={teinte(c)} class:hors={!membre(c) && !(echelle === 'commune' && voisins.has(c.c))} class:loin={echelle === 'commune' && !voisins.has(c.c)} class:semblable={semblablesCodes.has(c.c)} />
+						{@const f = teinte(c)}
+						<!-- De loin, le trait prend la couleur de l'aplat : les limites communales s'effacent. -->
+						<path d={c.d} data-c={c.c} fill={f} style:stroke={niveau === 'epci' && !semblablesCodes.has(c.c) ? f : null} class:hors={niveau === 'commune' && parente !== null && c.e !== parente} class:semblable={semblablesCodes.has(c.c)} />
 					{/each}
 				</g>
 			{:else if C.voisinage.length}
@@ -623,15 +682,14 @@
 				</g>
 			{/if}
 			{#if fond}
-				{#if voirLimites || echelle === 'departement'}<path class="salle__limite-epci" class:forte={echelle === 'departement'} d={fond.epci} vector-effect="non-scaling-stroke" />{/if}
+				{#if voirLimites || niveau === 'epci'}<path class="salle__limite-epci" class:forte={niveau === 'epci'} d={fond.epci} vector-effect="non-scaling-stroke" />{/if}
 				<path class="salle__limite-dep" d={fond.departement} vector-effect="non-scaling-stroke" />
 				{#each cercles as s (s.c)}<circle class="salle__cercle" cx={s.x} cy={s.y} r={s.r} data-c={parEpci ? fond.communes.find((c) => c.e === s.c)?.c : s.c} vector-effect="non-scaling-stroke" />{/each}
-				{#if echelle !== 'departement'}
-					{#each (echelle === 'commune' ? [parCode.get(t.code)] : fond.communes.filter((c) => c.e === t.code)).filter(Boolean) as c (c.c)}<path class="salle__propre" class:salle__propre--membre={echelle === 'epci'} d={c.d} vector-effect="non-scaling-stroke" />{/each}
-				{/if}
-				{#if survol?.type === 'commune' || survol?.type === 'epci'}
-					{#each survol.type === 'epci' ? fond.communes.filter((c) => c.e === survol.e.c) : [survol.c] as c (c.c)}<path class="salle__survol" d={c.d} vector-effect="non-scaling-stroke" />{/each}
-				{/if}
+				{#if echelle === 'commune' && parente && fond.contours_epci?.[parente]}<path class="salle__parente" d={fond.contours_epci[parente]} vector-effect="non-scaling-stroke" />{/if}
+				{#if echelle === 'commune' && parCode.get(t.code)}<path class="salle__propre" d={parCode.get(t.code).d} vector-effect="non-scaling-stroke" />
+				{:else if echelle === 'epci' && fond.contours_epci?.[t.code]}<path class="salle__propre" d={fond.contours_epci[t.code]} vector-effect="non-scaling-stroke" />{/if}
+				{#if survol?.type === 'epci' && fond.contours_epci?.[survol.e.c]}<path class="salle__survol" d={fond.contours_epci[survol.e.c]} vector-effect="non-scaling-stroke" />
+				{:else if survol?.type === 'commune'}<path class="salle__survol" d={survol.c.d} vector-effect="non-scaling-stroke" />{/if}
 			{/if}
 			{#if affiches.points.length || affiches.icones.length}
 				<g class="salle__lieux">
@@ -645,7 +703,7 @@
 				</g>
 			{/if}
 			{#each etiquettes as e (e.c)}
-				<text class="salle__nom" class:principale={e.principale} x={e.x} y={e.y} font-size={e.principale ? e.taille * 1.25 : e.taille}>{e.n}</text>
+				<text class="salle__nom" class:principale={e.principale} class:salle__nom--epci={e.epci} x={e.x} y={e.y} font-size={e.taille}>{e.n}</text>
 			{/each}
 		</svg>
 
@@ -660,24 +718,45 @@
 			<div class="salle__echelle" aria-hidden="true"><i style:width="{metresBarre.px}px"></i><span>{metresBarre.texte}</span></div>
 		{/if}
 
+		<div class="salle__repere-haut" bind:clientHeight={hautRepere}>
+			<nav class="salle__fil at-flottant" aria-label="Rattachement de {t.nom}">
+				<ol>
+					{#each filCarte as f (f.niveau)}
+						<li>{#if f.courant || !f.slug}<b aria-current={f.courant ? 'page' : undefined}>{f.nom}</b>{:else}<a href={lienGarde(f.niveau, f.slug)}>{f.nom}</a>{/if}</li>
+					{/each}
+				</ol>
+			</nav>
+			<div class="salle__niveaux at-flottant" role="group" aria-label="Niveau de la carte, selon le zoom">
+				<button type="button" aria-pressed={niveau === 'epci'} onclick={() => allerNiveau('epci')}>Intercommunalités</button>
+				<button type="button" aria-pressed={niveau === 'commune'} onclick={() => allerNiveau('commune')}>Communes</button>
+			</div>
+		</div>
+
 		{#if survol}
-			<div class="infobulle salle__bulle" style:left="{Math.min(bulle.x + 16, largeurPx - 260)}px" style:top="{Math.max(bulle.y - 12, 6)}px">
+			<!-- Lecture du survol, rangée sur le côté (les listes du panneau en sont l'équivalent au clavier). -->
+			<div class="salle__fiche-survol at-flottant" class:a-gauche={ficheAGauche} style:top={ficheAGauche ? `${hautRepere + 20}px` : null} aria-hidden="true">
 				{#if survol.type === 'lieu'}
-					<b>{survol.lieu.n}</b>
+					<p class="salle__fiche-rang">Lieu clé · {parCode.get(survol.lieu.c)?.n}</p>
+					<b class="salle__fiche-nom">{survol.lieu.n}</b>
 					<span>{libelleLieu(survol.lieu)}</span>
-					<small>{parCode.get(survol.lieu.c)?.n} · cliquer pour la fiche du lieu</small>
+					<small class="salle__fiche-action">Cliquer pour sa fiche dans le panneau</small>
 				{:else if survol.type === 'quartier'}
 					{@const q = quartiers?.quartiers.find((x) => x.c === survol.code)}
-					<b>{q?.n}</b>
-					<span><small>{qc?.titre}</small><br />{qc?.valeurs[survol.code]?.t ?? qc?.valeurs[survol.code]?.m ?? 'non disponible'}</span>
+					<p class="salle__fiche-rang">Quartier · {t.nom}</p>
+					<b class="salle__fiche-nom">{q?.n}</b>
+					<span class="salle__fiche-couche">{qc?.titre}</span>
+					<b class="num salle__fiche-valeur">{qc?.valeurs[survol.code]?.t ?? qc?.valeurs[survol.code]?.m ?? 'non disponible'}</b>
 				{:else}
-					<b>{survol.type === 'epci' ? survol.e.n : survol.c.n}</b>
-					{#if survol.type === 'epci'}<small>{survol.c.n} en fait partie</small>{/if}
+					{@const ensemble = survol.type === 'epci'}
+					{@const v = ensemble && parEpci ? donnees.epci.valeurs[survol.e.c] : donnees?.valeurs[survol.c.c]}
+					<p class="salle__fiche-rang">{ensemble ? `Intercommunalité · ${d.departement.nom}` : `Commune${survol.e ? ` · ${court(survol.e.n)}` : ''}`}</p>
+					<b class="salle__fiche-nom">{ensemble ? survol.e.n : survol.c.n}</b>
+					{#if ensemble}<small>{nombre(membresEpci.get(survol.e.c) ?? 0)} communes du département</small>{/if}
 					{#if couche}
-						{@const v = survol.type === 'epci' && donnees?.epci ? donnees.epci.valeurs[survol.e.c] : donnees?.valeurs[survol.c.c]}
-						<span><small>{couche.titre}{survol.type === 'epci' && !donnees?.epci ? ' (commune)' : ''}</small><br /><b class="num">{v?.t !== undefined ? `${v.t} ${donnees.unite}` : (v?.m ?? (donnees ? 'non disponible' : '…'))}</b></span>
+						<span class="salle__fiche-couche">{couche.titre}{ensemble && !parEpci ? ` · ${survol.c.n}` : ''}</span>
+						<b class="num salle__fiche-valeur">{#if v?.t !== undefined}{v.t} <small>{donnees.unite}</small>{:else}{v?.m ?? (donnees ? 'non disponible' : '…')}{/if}</b>
 					{/if}
-					{#if survol.href}<small>Cliquer pour ouvrir {survol.type === 'epci' ? "l'intercommunalité" : 'la commune'}</small>{/if}
+					<small class="salle__fiche-action">{survol.href ? `Cliquer pour ouvrir ${ensemble ? "l'intercommunalité" : 'la commune'}` : 'Territoire de cette page'}</small>
 				{/if}
 			</div>
 		{/if}
@@ -685,7 +764,7 @@
 		<div class="salle__legende at-flottant" class:repliee={!legendeOuverte}>
 			{#if couche}
 				<button type="button" class="salle__legende-titre" aria-expanded={legendeOuverte} aria-controls="salle-legende-detail" onclick={() => (legendeOuverte = !legendeOuverte)}>
-					<span>{couche.titre} <small>({couche.unite})</small></span><i aria-hidden="true"></i><span class="sr-only">{legendeOuverte ? 'Replier la légende' : 'Déplier la légende'}</span>
+					<span>{couche.titre}{#if couche.unite} <small>({couche.unite})</small>{/if}</span><i aria-hidden="true"></i><span class="sr-only">{legendeOuverte ? 'Replier la légende' : 'Déplier la légende'}</span>
 				</button>
 				<div id="salle-legende-detail" aria-live="polite" hidden={!legendeOuverte}>
 					{#if couche.mode === 'symboles'}
@@ -695,7 +774,7 @@
 							{#each classes.classes as k (k.libelle)}<li><i style:background="var({k.teinte})"></i><span class="num">{k.libelle}</span><small>{k.n}</small></li>{/each}
 							{#each classes.etats ?? [] as e (e.mot)}<li><i class:case-secret={e.mot === 'Secret statistique'} class:case-absent={e.mot !== 'Secret statistique'}></i><span>{e.mot}</span><small>{e.n}</small></li>{/each}
 						</ul>
-						{#if parEpci}<p class="legende">Par intercommunalité : valeurs recalculées depuis leurs communes.</p>{:else if echelle === 'departement'}<p class="legende">Par commune : cet indicateur ne s'additionne pas d'une commune à l'autre.</p>{/if}
+						{#if parEpci}<p class="legende">Par intercommunalité : valeurs recalculées depuis leurs communes. Zoomer pour les communes.</p>{:else if niveau === 'epci'}<p class="legende">Par commune : cet indicateur ne se recalcule pas par intercommunalité.</p>{/if}
 					{:else}
 						<p class="legende">Chargement…</p>
 					{/if}
@@ -798,11 +877,31 @@
 					<section class="salle__acteurs">
 						<h3 class="salle__titre">{v.titre}</h3>
 						{#if v.lecture && !v.lignes.length}<p class="legende">{v.lecture}</p>{/if}
+						{#if v.majorite}
+							<p class="salle__majorite">
+								<i style:background={v.majorite.couleur} aria-hidden="true"></i>
+								<span><small>Conseil municipal élu en 2026, nuance la plus représentée</small>{v.majorite.libelle}{v.majorite.nuance ? ` (${v.majorite.nuance})` : ''} · {v.majorite.elus} des {v.majorite.total} élus</span>
+							</p>
+						{/if}
 						<ul>
 							{#each v.lignes as l, i (i)}
 								<li>
 									<span class="salle__fonction">{l.libelle}</span>
-									{#if PERSONNES.has(v.id) && l.valeur_texte && l.valeur_texte !== 'non renseigné'}
+									{#if l.personnes?.length}
+										{@const dates = personnes(l.valeur_texte)}
+										<span class="salle__personnes">
+											{#each l.personnes as p, k (k)}
+												<span class="salle__personne">
+													<span class="salle__initiales" class:nuancee={p.couleur} style:--nuance={p.couleur} aria-hidden="true">{personnes(p.nom)[0].initiales}</span>
+													<span>
+														{p.nom}{#if l.personnes.length === 1 && dates[0]?.depuis}<small>depuis le {dates[0].depuis}</small>{/if}
+														{#if p.libelle}<small class="salle__nuance"><i style:background={p.couleur ?? 'transparent'} aria-hidden="true"></i>{p.libelle}{p.nuance ? ` (${p.nuance})` : ''}</small>
+														{:else}<small class="salle__nuance">nuance non retrouvée dans les résultats chargés</small>{/if}
+													</span>
+												</span>
+											{/each}
+										</span>
+									{:else if PERSONNES.has(v.id) && l.valeur_texte && l.valeur_texte !== 'non renseigné'}
 										<span class="salle__personnes">
 											{#each personnes(l.valeur_texte) as p, k (k)}
 												<span class="salle__personne"><span class="salle__initiales" aria-hidden="true">{p.initiales}</span><span>{p.nom}{#if p.depuis}<small>depuis le {p.depuis}</small>{/if}</span></span>
@@ -814,11 +913,18 @@
 								</li>
 							{/each}
 						</ul>
+						{#each v.notes ?? [] as n, k (k)}<p class="legende">{n}</p>{/each}
 						{#if v.source}<p class="salle__source">{v.source}</p>{/if}
 					</section>
 				{/each}
+				{#if famillesVues.length}
+					<p class="salle__familles" aria-label="Couleurs des nuances">
+						{#each famillesVues as f (f.libelle)}<span><i style:background={f.couleur} aria-hidden="true"></i>{f.libelle}</span>{/each}
+					</p>
+				{/if}
 				<p class="legende">
-					Noms et fonctions tels que les publie le Répertoire national des élus ; ni âge, ni profession, ni nuance politique.
+					Noms et fonctions tels que les publie le Répertoire national des élus ; ni âge ni profession. Nuance : celle que le ministère de l'Intérieur
+					a attribuée à l'élection, avec son libellé ; la couleur regroupe les nuances en grandes familles (regroupement du prototype, à valider).
 					Initiales au lieu de photos : l'Assemblée nationale et le Sénat soumettent la reproduction des portraits officiels à leur accord préalable.
 				</p>
 			{:else if onglet === 'semblables' && d.semblables}
@@ -901,9 +1007,12 @@
 	--toit: #8a8f99;
 	--toit-ombre: #6b717c;
 	display: grid;
-	grid-template-columns: 200px minmax(0, 1fr) 360px;
-	height: clamp(520px, 76vh, 780px);
-	margin: 0 0 36px;
+	/* Le panneau prend environ un tiers de la largeur : de quoi lire sans serrer. */
+	grid-template-columns: 210px minmax(0, 1fr) clamp(400px, 32%, 560px);
+	/* Plus large que la colonne de texte de la page : la carte et son panneau occupent l'écran, jusqu'à 1 760 px. */
+	width: min(1760px, 100vw - 48px);
+	height: clamp(560px, 82vh, 940px);
+	margin: 0 0 36px calc(50% - min(880px, 50vw - 24px));
 	border: 1px solid var(--filet);
 	border-radius: var(--rayon-l);
 	background: var(--surface);
@@ -1089,11 +1198,9 @@
 	cursor: pointer;
 	transition: fill 0.35s ease, opacity 0.35s ease;
 }
-.salle__communes path.loin {
-	opacity: 0.55;
-}
+/* De près, ce qui est hors de l'intercommunalité du territoire s'efface un peu ; de loin, toutes se lisent. */
 .salle__communes path.hors {
-	opacity: 0.3;
+	opacity: 0.6;
 }
 .salle__communes path.semblable {
 	opacity: 1;
@@ -1132,10 +1239,12 @@
 	stroke-linejoin: round;
 	pointer-events: none;
 }
-.salle__propre--membre {
+.salle__parente {
+	fill: none;
 	stroke: var(--encre);
-	stroke-width: 1px;
-	stroke-opacity: 0.65;
+	stroke-width: 2.2px;
+	stroke-linejoin: round;
+	pointer-events: none;
 }
 .salle__survol {
 	fill: none;
@@ -1165,6 +1274,12 @@
 .salle__nom.principale {
 	font-weight: 700;
 	letter-spacing: 0.01em;
+}
+.salle__nom--epci {
+	font-weight: 700;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	fill: var(--encre-2);
 }
 
 /* Lieux clés en volume */
@@ -1251,11 +1366,100 @@
 	border: 1.5px solid var(--encre-2);
 	border-top: 0;
 }
-.salle__bulle {
-	max-width: 250px;
+/* Fil du rattachement et niveau de la carte, en haut à gauche */
+.salle__repere-haut {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	max-width: calc(100% - 90px);
+	pointer-events: none;
 }
-.salle__bulle small {
+.salle__repere-haut > * {
+	pointer-events: auto;
+}
+.salle__fil ol {
+	display: flex;
+	flex-wrap: wrap;
+	margin: 0;
+	padding: 6px 12px;
+	list-style: none;
+	font-size: 13px;
+}
+.salle__fil li + li::before {
+	content: '›';
+	margin: 0 7px;
 	color: var(--encre-3);
+}
+.salle__fil a {
+	color: var(--encre-2);
+}
+.salle__niveaux {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+}
+.salle__niveaux button {
+	padding: 5px 11px;
+	border: 0;
+	border-radius: calc(var(--rayon-l) - 3px);
+	background: none;
+	color: var(--encre-2);
+	font: 600 12.5px var(--font-sans);
+	cursor: pointer;
+}
+.salle__niveaux button[aria-pressed='true'] {
+	background: var(--encre);
+	color: var(--surface);
+}
+/* Fiche de survol : sur le côté, jamais sous le pointeur */
+.salle__fiche-survol {
+	position: absolute;
+	top: 12px;
+	right: 64px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 260px;
+	padding: 10px 14px 11px;
+	font-size: 13px;
+	line-height: 1.35;
+	pointer-events: none;
+}
+.salle__fiche-survol.a-gauche {
+	right: auto;
+	left: 12px;
+}
+.salle__fiche-rang {
+	margin: 0;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--encre-3);
+}
+.salle__fiche-nom {
+	font-size: 16px;
+	line-height: 1.25;
+}
+.salle__fiche-couche {
+	margin-top: 6px;
+	font-size: 12.5px;
+	color: var(--encre-2);
+}
+.salle__fiche-valeur {
+	font-size: 18px;
+}
+.salle__fiche-survol small {
+	font-weight: 400;
+	color: var(--encre-3);
+}
+.salle__fiche-action {
+	margin-top: 6px;
+	font-size: 12px;
 }
 .salle__legende {
 	position: absolute;
@@ -1404,10 +1608,10 @@
 .salle__volet {
 	flex: 1;
 	min-height: 0;
-	padding: 16px 18px 20px;
+	padding: 20px 26px 24px;
 	overflow-y: auto;
-	font-size: 14px;
-	line-height: 1.45;
+	font-size: 15px;
+	line-height: 1.5;
 }
 .salle__volet > p:first-child {
 	margin-top: 0;
@@ -1583,6 +1787,58 @@
 	font: 700 11.5px/1 var(--font-sans);
 	letter-spacing: 0.03em;
 }
+/* Nuance : un anneau à la couleur de sa famille ; le libellé du ministère est écrit dessous. */
+.salle__initiales.nuancee {
+	background: var(--surface);
+	color: var(--encre);
+	box-shadow: inset 0 0 0 3px var(--nuance);
+}
+.salle__nuance {
+	display: flex !important;
+	align-items: center;
+	gap: 5px;
+}
+.salle__nuance i,
+.salle__majorite i,
+.salle__familles i {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	border-radius: 2px;
+	box-shadow: inset 0 0 0 1px rgba(20, 33, 61, 0.18);
+}
+.salle__majorite {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 6px;
+	padding: 8px 10px;
+	border-radius: var(--rayon-m, 6px);
+	background: var(--surface-sourde);
+	font-weight: 600;
+}
+.salle__majorite i {
+	width: 14px;
+	height: 14px;
+}
+.salle__majorite small {
+	display: block;
+	font-weight: 400;
+	font-size: 12px;
+	color: var(--encre-3);
+}
+.salle__familles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	font-size: 12.5px;
+	color: var(--encre-2);
+}
+.salle__familles span {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
 .salle__semblables {
 	display: flex;
 	flex-wrap: wrap;
@@ -1689,9 +1945,9 @@
 /* Écran moyen : les modes passent en bandeau au-dessus, la carte et le panneau restent côte à côte. */
 @media (max-width: 1100px) {
 	.salle {
-		grid-template-columns: minmax(0, 1fr) 330px;
+		grid-template-columns: minmax(0, 1fr) clamp(340px, 40%, 440px);
 		grid-template-rows: auto minmax(0, 1fr);
-		height: clamp(580px, 82vh, 820px);
+		height: clamp(580px, 84vh, 860px);
 	}
 	.salle__modes {
 		grid-column: 1 / -1;

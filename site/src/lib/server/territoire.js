@@ -110,7 +110,7 @@ export function accueil(dossier, slug) {
 	}));
 	const acteurs = (vues['acteurs-et-gouvernance'] ?? [])
 		.filter((v) => v.lignes?.length || v.lecture)
-		.map(({ id, titre, lignes, lecture, source }) => ({ id, titre, lignes: lignes ?? [], lecture, source: meta.sources[source]?.producteur ?? null }));
+		.map(({ id, titre, lignes, lecture, source, notes, majorite }) => ({ id, titre, lignes: lignes ?? [], lecture, notes: notes ?? [], majorite: majorite ?? null, source: meta.sources[source]?.producteur ?? null }));
 	const quartiers = (vues.demographie ?? []).some((v) => v.id === 'carte_quartiers' && v.transformation);
 	const p = f.patrimoine ?? null;
 	return {

@@ -18,5 +18,7 @@ export default defineConfig({
 			// Site statique sans déploiement continu : pas d'interrogation périodique de version.
 			version: { pollInterval: 0 }
 		})
-	]
+	],
+	// En développement, ne pas surveiller les 18 000 pages déjà construites : leur parcours bloquait le serveur.
+	server: { watch: { ignored: ['**/build/**'] } }
 });
