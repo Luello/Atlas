@@ -50,9 +50,11 @@
 	let modeId = $state(untrack(() => d.carte.dimensions[0].id));
 	let coucheSlug = $state(untrack(() => d.carte.dimensions[0].couches[0]?.slug ?? ''));
 	let voirLieux = $state(true);
+	let lieuxCarte = $state(true); // lieux dessinés : suivent la case après l'image qui suit le geste (H2)
 	let voirLimites = $state(true);
 	let voirQuartiers = $state(false);
 	let onglet = $state('portrait');
+	let volet = $state('portrait'); // contenu montré : suit l'onglet après l'image qui suit le geste (H2)
 	const mode = $derived(C.dimensions.find((x) => x.id === modeId) ?? C.dimensions[0]);
 	const couche = $derived(mode.couches.find((x) => x.slug === coucheSlug) ?? mode.couches[0] ?? null);
 
@@ -62,7 +64,13 @@
 	let lieux = $state(memoire.lieux);
 	let definitions = $state(memoire.definitions);
 	let quartiers = $state(memoire.quartiers[untrack(() => t.slug)] ?? null);
-	const donnees = $derived(couche ? (couches[couche.slug] ?? null) : null);
+	// H2 (INP) : un geste se peint d'abord (bouton enfoncé, liste ouverte) ; le travail lourd vient à l'image suivante.
+	const apresImage = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+	// Couche dessinée : la précédente reste à l'écran tant que la suivante charge, sans teinte d'attente ; la nouvelle
+	// est posée après l'image qui suit le geste, en un seul recoloriage. Carte, légende et survol la suivent ensemble.
+	let dessinee = $state('');
+	const vueCouche = $derived(dessinee ? (C.dimensions.flatMap((m) => m.couches).find((x) => x.slug === dessinee) ?? null) : null);
+	const donnees = $derived(vueCouche ? (couches[vueCouche.slug] ?? null) : null);
 
 	async function chargerCouche(slug) {
 		if (!slug || couches[slug]) return;
@@ -72,8 +80,15 @@
 			couches = { ...couches, [slug]: c };
 		}
 	}
+	let jeton = 0;
 	$effect(() => {
-		chargerCouche(couche?.slug);
+		const s = couche?.slug ?? '';
+		const n = ++jeton;
+		chargerCouche(s).then(async () => {
+			if (n !== jeton) return;
+			if (fond && dessinee) await apresImage(); // première couche de la page : tout de suite
+			if (n === jeton) dessinee = s;
+		});
 	});
 	async function ouvrirDefinitions() {
 		if (definitions) return;
@@ -108,7 +123,7 @@
 	const classes = $derived(parEpci ? donnees?.epci : donnees);
 	function teinte(c) {
 		if (!donnees) return 'var(--carte-fond)';
-		if (couche.mode === 'symboles') return 'var(--salle-neutre)';
+		if (vueCouche.mode === 'symboles') return 'var(--salle-neutre)';
 		const v = valeurDe(c);
 		if (v && 'k' in v) return `var(${classes.classes[v.k].teinte})`;
 		return v?.m === 'Secret statistique' ? 'url(#s-hachure-secret)' : 'url(#s-hachure-absent)';
@@ -139,6 +154,10 @@
 	let vue = $state(untrack(() => memoire.cadre ?? cadrer(d.carte.cadre, 1.3, d.carte, 0.1)));
 	const pxParUnite = $derived(largeurPx ? largeurPx / vue.l : 0.4);
 	const zoom = $derived(C.largeur / vue.l);
+	// Échelle arrondie au huitième d'octave : lieux, noms et symboles se replacent par paliers (9 %), pas à chaque image
+	// d'un mouvement de caméra (H2).
+	const pxPalier = $derived(2 ** (Math.round(Math.log2(pxParUnite) * 8) / 8));
+	const zoomPalier = $derived(largeurPx ? (C.largeur * pxPalier) / largeurPx : zoom);
 	// ---------------------------------------------------------------- niveaux : de l'intercommunalité à la commune
 	// Chaque territoire est rattaché à un plus grand, et la carte le traduit par le zoom : de loin, les
 	// intercommunalités d'un seul tenant, sans leurs limites internes ; de près, les communes. Seuil tenu à l'écran :
@@ -165,8 +184,14 @@
 			vue = vers;
 			return;
 		}
-		const t0 = performance.now();
+		let t0 = null;
 		const pas = (now) => {
+			if (t0 === null) {
+				// Première image : rien ne bouge encore, le geste (bouton, clic) se peint d'abord (H2).
+				t0 = now;
+				anime = requestAnimationFrame(pas);
+				return;
+			}
 			const k = Math.min(1, (now - t0) / duree);
 			vue = entre(depuis, vers, k);
 			if (k < 1) anime = requestAnimationFrame(pas);
@@ -333,7 +358,7 @@
 		if (m) modeId = m.id;
 		const c = (m ?? mode).couches.find((x) => x.slug === q.get('c'));
 		coucheSlug = c?.slug ?? (m ?? mode).couches[0]?.slug ?? '';
-		if (q.get('lieux') === 'non') voirLieux = false;
+		if (q.get('lieux') === 'non') voirLieux = lieuxCarte = false;
 		if (conteneur.clientWidth < 560) legendeOuverte = false;
 		// La molette zoome avec Ctrl : l'écoute ne peut pas être passive, la page défilerait aussi.
 		svg.addEventListener('wheel', molette, { passive: false });
@@ -343,6 +368,20 @@
 			cancelAnimationFrame(anime);
 			svg?.removeEventListener('wheel', molette);
 		};
+	});
+	$effect(() => {
+		const oui = voirLieux;
+		if (oui === untrack(() => lieuxCarte)) return;
+		apresImage().then(() => {
+			if (voirLieux === oui) lieuxCarte = oui;
+		});
+	});
+	$effect(() => {
+		const o = onglet;
+		if (o === untrack(() => volet)) return;
+		apresImage().then(() => {
+			if (onglet === o) volet = o;
+		});
 	});
 	// Même page, autre commune (navigation entre voisines) : ce qui tenait à la précédente est oublié.
 	let slugPrecedent = untrack(() => t.slug);
@@ -355,7 +394,7 @@
 			voirQuartiers = false;
 			lieuChoisi = null;
 			lieuxMontres = LIEUX_LISTE;
-			if (onglet === 'semblables' && !d.semblables) onglet = 'portrait';
+			if (onglet === 'semblables' && !d.semblables) onglet = volet = 'portrait';
 		});
 	});
 	function clavier(ev) {
@@ -384,18 +423,25 @@
 	// Seules les communes vues (avec une marge) sont dessinées : une commune et ses voisines, une centaine de
 	// contours au lieu des 698 du département ; moins de styles à calculer à l'ouverture et à chaque mouvement (H2).
 	const boites = $derived(new Map((fond?.communes ?? []).map((c) => [c.c, boite(c.d)])));
+	// Le champ ne change que lorsque la vue en sort ou s'y perd (zoom avant) : entre-temps, ni la liste des contours,
+	// ni les lieux, ni les noms ne sont recalculés.
+	let champPrecedent = null;
 	const champ = $derived.by(() => {
-		const m = Math.max(vue.l, vue.h) * 0.2;
-		return [vue.x - m, vue.y - m, vue.x + vue.l + m, vue.y + vue.h + m];
+		const v = vue;
+		const c = champPrecedent;
+		const g = Math.max(v.l, v.h) * 0.04;
+		if (c && v.x - g >= c[0] && v.y - g >= c[1] && v.x + v.l + g <= c[2] && v.y + v.h + g <= c[3] && c[2] - c[0] < Math.max(v.l, v.h) * 2.6) return c;
+		const m = Math.max(v.l, v.h) * 0.3;
+		return (champPrecedent = [v.x - m, v.y - m, v.x + v.l + m, v.y + v.h + m]);
 	});
 	const dansChamp = (b) => b && b[2] >= champ[0] && b[0] <= champ[2] && b[3] >= champ[1] && b[1] <= champ[3];
 	const communesVues = $derived((fond?.communes ?? []).filter((c) => dansChamp(boites.get(c.c))));
 
 	// ---------------------------------------------------------------- cercles (couches d'effectifs)
 	const cercles = $derived.by(() => {
-		if (!donnees || couche?.mode !== 'symboles' || !fond) return [];
+		if (!donnees || vueCouche?.mode !== 'symboles' || !fond) return [];
 		const max = (parEpci ? donnees.epci?.maximum : donnees.maximum) || 1;
-		const rayon = 30 / pxParUnite;
+		const rayon = 30 / pxPalier;
 		const liste = parEpci
 			? [...centresEpci].map(([e, p]) => ({ c: e, x: p.x, y: p.y, v: donnees.epci.valeurs[e]?.v }))
 			: fond.communes.map((c) => ({ c: c.c, x: c.x, y: c.y, v: donnees.valeurs[c.c]?.v }));
@@ -425,11 +471,10 @@
 	// Une place par case d'écran, au lieu de la plus haute priorité ; les autres restent des points : la densité se
 	// voit, rien ne se chevauche. Recalculé à chaque mouvement de caméra (quelques centaines de lieux).
 	const affiches = $derived.by(() => {
-		if (!voirLieux || !tousLieux.length || !largeurPx) return { icones: [], points: [] };
+		if (!lieuxCarte || !tousLieux.length || !largeurPx) return { icones: [], points: [] };
 		// Vu de loin (tout le département), des cases plus larges : quelques édifices repères, la densité en points.
-		const cote = (zoom < 1.6 ? 64 : zoom < 3 ? 48 : zoom > 6 ? 30 : 38) / pxParUnite;
-		const marge = 20 / pxParUnite;
-		const visibles = tousLieux.filter((l) => l.x > vue.x - marge && l.x < vue.x + vue.l + marge && l.y > vue.y - marge && l.y < vue.y + vue.h + marge * 3);
+		const cote = (zoomPalier < 1.6 ? 64 : zoomPalier < 3 ? 48 : zoomPalier > 6 ? 30 : 38) / pxPalier;
+		const visibles = tousLieux.filter((l) => l.x > champ[0] && l.x < champ[2] && l.y > champ[1] && l.y < champ[3]);
 		const tri = [...visibles].sort((a, b) => b.rang - a.rang || a.id.localeCompare(b.id));
 		const prises = new Set();
 		const icones = [];
@@ -446,7 +491,7 @@
 		icones.sort((a, b) => a.y - b.y);
 		return { icones, points };
 	});
-	const echelleIcone = $derived(Math.min(2.1, Math.max(1, 0.95 + 0.17 * Math.log2(Math.max(1, zoom)))) / pxParUnite);
+	const echelleIcone = $derived(Math.min(2.1, Math.max(1, 0.95 + 0.17 * Math.log2(Math.max(1, zoomPalier)))) / pxPalier);
 	const toit = (p) => (p === 2 || p === 1 ? 'classe' : p === 0 ? 'inscrit' : p === -2 ? 'musee' : 'autre');
 	const lienNotice = (l) => `https://pop.culture.gouv.fr/notice/${l.id.startsWith('PA') ? 'merimee' : 'museo'}/${l.id}`;
 	const libelleLieu = (l) => [lieux?.types?.[l.type], lieux?.protections?.[String(l.p)], l.s].filter(Boolean).join(' · ');
@@ -535,7 +580,7 @@
 	});
 	const etiquettes = $derived.by(() => {
 		if (!fond || !largeurPx) return [];
-		const taille = 12 / pxParUnite;
+		const taille = 12 / pxPalier;
 		const aire = (b) => (b[2] - b[0]) * (b[3] - b[1]);
 		const lettre = niveau === 'epci' ? 0.7 : 0.56;
 		const candidats =
@@ -569,7 +614,7 @@
 	const coucheQuartiers = $derived(quartiers?.couches?.[0] ?? null);
 	let quartierCouche = $state(0);
 	const qc = $derived(quartiers?.couches?.[quartierCouche] ?? coucheQuartiers);
-	const semblablesCodes = $derived(new Set(onglet === 'semblables' ? (d.semblables?.communes ?? []).map((c) => c.code) : []));
+	const semblablesCodes = $derived(new Set(volet === 'semblables' ? (d.semblables?.communes ?? []).map((c) => c.code) : []));
 	const ONGLETS = $derived(
 		[
 			{ id: 'portrait', nom: 'Portrait' },
@@ -637,7 +682,7 @@
 			viewBox={vb}
 			role="img"
 			tabindex="0"
-			aria-label="Carte de {t.nom}, par {niveau === 'epci' ? 'intercommunalité' : 'commune'} : {couche?.titre ?? 'sans couche'}{voirLieux && tousLieux.length ? ', avec les lieux clés du patrimoine' : ''}. Flèches pour déplacer, plus et moins pour zoomer."
+			aria-label="Carte de {t.nom}, par {niveau === 'epci' ? 'intercommunalité' : 'commune'} : {vueCouche?.titre ?? couche?.titre ?? 'sans couche'}{lieuxCarte && tousLieux.length ? ', avec les lieux clés du patrimoine' : ''}. Flèches pour déplacer, plus et moins pour zoomer."
 			class:salle__svg--saisie={saisie}
 			onpointerdown={presser}
 			onpointermove={bouger}
@@ -693,7 +738,7 @@
 			{/if}
 			{#if affiches.points.length || affiches.icones.length}
 				<g class="salle__lieux">
-					{#each affiches.points as l (l.id)}<circle class="salle__point toit-{toit(l.p)}" cx={l.x} cy={l.y} r={2 / pxParUnite} data-l={l.id} />{/each}
+					{#each affiches.points as l (l.id)}<circle class="salle__point toit-{toit(l.p)}" cx={l.x} cy={l.y} r={2 / pxPalier} data-l={l.id} />{/each}
 					{#each affiches.icones as l (l.id)}
 						<g class="salle__lieu toit-{toit(l.p)}" class:choisi={lieuChoisi?.id === l.id} class:survole={survol?.lieu?.id === l.id} data-l={l.id} transform="translate({l.x} {l.y}) scale({echelleIcone.toFixed(4)})">
 							<ellipse class="salle__ombre" cx="0" cy="-2.5" rx="9.5" ry="4" />
@@ -752,8 +797,8 @@
 					<p class="salle__fiche-rang">{ensemble ? `Intercommunalité · ${d.departement.nom}` : `Commune${survol.e ? ` · ${court(survol.e.n)}` : ''}`}</p>
 					<b class="salle__fiche-nom">{ensemble ? survol.e.n : survol.c.n}</b>
 					{#if ensemble}<small>{nombre(membresEpci.get(survol.e.c) ?? 0)} communes du département</small>{/if}
-					{#if couche}
-						<span class="salle__fiche-couche">{couche.titre}{ensemble && !parEpci ? ` · ${survol.c.n}` : ''}</span>
+					{#if vueCouche}
+						<span class="salle__fiche-couche">{vueCouche.titre}{ensemble && !parEpci ? ` · ${survol.c.n}` : ''}</span>
 						<b class="num salle__fiche-valeur">{#if v?.t !== undefined}{v.t} <small>{donnees.unite}</small>{:else}{v?.m ?? (donnees ? 'non disponible' : '…')}{/if}</b>
 					{/if}
 					<small class="salle__fiche-action">{survol.href ? `Cliquer pour ouvrir ${ensemble ? "l'intercommunalité" : 'la commune'}` : 'Territoire de cette page'}</small>
@@ -762,12 +807,12 @@
 		{/if}
 
 		<div class="salle__legende at-flottant" class:repliee={!legendeOuverte}>
-			{#if couche}
+			{#if vueCouche}
 				<button type="button" class="salle__legende-titre" aria-expanded={legendeOuverte} aria-controls="salle-legende-detail" onclick={() => (legendeOuverte = !legendeOuverte)}>
-					<span>{couche.titre}{#if couche.unite} <small>({couche.unite})</small>{/if}</span><i aria-hidden="true"></i><span class="sr-only">{legendeOuverte ? 'Replier la légende' : 'Déplier la légende'}</span>
+					<span>{vueCouche.titre}{#if vueCouche.unite} <small>({vueCouche.unite})</small>{/if}</span><i aria-hidden="true"></i><span class="sr-only">{legendeOuverte ? 'Replier la légende' : 'Déplier la légende'}</span>
 				</button>
 				<div id="salle-legende-detail" aria-live="polite" hidden={!legendeOuverte}>
-					{#if couche.mode === 'symboles'}
+					{#if vueCouche.mode === 'symboles'}
 						<p class="legende">Surface du cercle proportionnelle à la valeur{parEpci ? ', par intercommunalité' : ''}.</p>
 					{:else if classes}
 						<ul>
@@ -780,7 +825,7 @@
 					{/if}
 				</div>
 				<!-- Source et période restent lisibles, légende repliée ou non. -->
-				{#if donnees}<p class="salle__source">{donnees.source}{donnees.periode ?? couche.periode ? ` · ${(donnees.periode ?? couche.periode).replace('-', ' à ')}` : ''}</p>{/if}
+				{#if donnees}<p class="salle__source">{donnees.source}{donnees.periode ?? vueCouche.periode ? ` · ${(donnees.periode ?? vueCouche.periode).replace('-', ' à ')}` : ''}</p>{/if}
 			{/if}
 			{#if voirQuartiers && qc}
 				<div class="salle__legende-quartiers" hidden={!legendeOuverte}>
@@ -789,7 +834,7 @@
 				</div>
 				<p class="salle__source">Quartiers : {quartiers.source}{quartiers.periode ? ` · ${quartiers.periode}` : ''} ; classes établies entre les quartiers de la commune.</p>
 			{/if}
-			{#if voirLieux && tousLieux.length && legendeOuverte}
+			{#if lieuxCarte && tousLieux.length && legendeOuverte}
 				<p class="salle__legende-lieux">
 					<span><i class="toit-classe"></i>classé</span><span><i class="toit-inscrit"></i>inscrit</span><span><i class="toit-musee"></i>musée de France</span>
 				</p>
@@ -804,8 +849,8 @@
 			{/each}
 		</div>
 
-		<div class="salle__volet" role="tabpanel" id="volet-{onglet}" aria-labelledby="onglet-{onglet}">
-			{#if onglet === 'portrait'}
+		<div class="salle__volet" role="tabpanel" id="volet-{volet}" aria-labelledby="onglet-{volet}">
+			{#if volet === 'portrait'}
 				<p class="salle__resume serif">{d.resume.join(' ')}</p>
 				<p class="legende">Texte composé par des modèles de phrases à partir des indicateurs de cette fiche.</p>
 				{#if d.quiVitIci.length}
@@ -834,7 +879,7 @@
 						</button>
 					</p>
 				{/if}
-			{:else if onglet === 'lecture'}
+			{:else if volet === 'lecture'}
 				<p class="surtitre">{mode.nom}</p>
 				<p class="salle__question">{mode.question}</p>
 				<ul class="salle__lecture">
@@ -872,7 +917,7 @@
 					{/each}
 				</ul>
 				<p class="legende">Repère : la barre montre les communes du département ; le trait, leur médiane ; la zone claire, leur moitié centrale. Aucun rang n'est publié.</p>
-			{:else if onglet === 'decide'}
+			{:else if volet === 'decide'}
 				{#each d.acteurs as v (v.id)}
 					<section class="salle__acteurs">
 						<h3 class="salle__titre">{v.titre}</h3>
@@ -927,7 +972,7 @@
 					a attribuée à l'élection, avec son libellé ; la couleur regroupe les nuances en grandes familles (regroupement du prototype, à valider).
 					Initiales au lieu de photos : l'Assemblée nationale et le Sénat soumettent la reproduction des portraits officiels à leur accord préalable.
 				</p>
-			{:else if onglet === 'semblables' && d.semblables}
+			{:else if volet === 'semblables' && d.semblables}
 				{@const s = d.semblables}
 				<p class="salle__question">{s.groupe}{s.groupe_taille ? ` : ${nombre(s.groupe_taille)} communes en tout` : ''}.</p>
 				<p class="legende">Communes de même taille et de même densité, dans le département ; leur contour est souligné sur la carte. Par ordre alphabétique.</p>
@@ -950,7 +995,7 @@
 					</p>
 				{/if}
 				{#if t.groupe_lien}<p><a href={resolve('/groupes/[slug]', { slug: t.groupe_lien }) + '/'}>Tout le groupe de comparaison</a></p>{/if}
-			{:else if onglet === 'lieux'}
+			{:else if volet === 'lieux'}
 				{@const s = d.patrimoine?.synthese}
 				{#if s}
 					<p class="salle__chiffres">
@@ -1196,7 +1241,8 @@
 	stroke-width: 0.7px;
 	vector-effect: non-scaling-stroke;
 	cursor: pointer;
-	transition: fill 0.35s ease, opacity 0.35s ease;
+	/* Pas de transition de couleur : sur 698 contours, chacune de ses images recalculait tous les styles (H2). */
+	transition: opacity 0.35s ease;
 }
 /* De près, ce qui est hors de l'intercommunalité du territoire s'efface un peu ; de loin, toutes se lisent. */
 .salle__communes path.hors {
