@@ -26,9 +26,9 @@ axes:
 dimensions:
   - id: population
     themes: [Démographie]
-    nom: Population
-    question: Combien sommes-nous, qui sommes-nous, et comment cela évolue-t-il ?
-    metiers: [Élus, Direction générale, Petite enfance et éducation, Urbanisme, Action sociale]
+    nom: Population et âges
+    question: Combien sommes-nous, de quels âges, et comment la population évolue-t-elle et vieillit-elle ?
+    metiers: [Élus, Direction générale, Petite enfance et éducation, Urbanisme, Action sociale, Autonomie]
     usages: [Rapport d'orientation budgétaire, Diagnostic de PLU, Projet éducatif de territoire, Analyse des besoins sociaux]
     aplats:
       - densite-de-population
@@ -46,8 +46,8 @@ dimensions:
 
   - id: cohesion
     themes: [Revenus et social, Éducation, Sécurité]
-    nom: Cohésion sociale
-    question: Qui est fragile, où, et quels écarts de niveau de vie ?
+    nom: Cohésion sociale et solidarités
+    question: Qui est fragile, où, et de quelles solidarités le territoire a-t-il besoin ?
     metiers: [Action sociale, Politique de la ville, Éducation, Élus]
     usages: [Analyse des besoins sociaux, Convention territoriale globale, Contrat de ville]
     aplats:
@@ -61,8 +61,8 @@ dimensions:
 
   - id: economie
     themes: [Emploi et économie]
-    nom: Économie et emploi
-    question: Quels emplois, quelle activité, et qui vient travailler ici ?
+    nom: Économie, emploi et agriculture
+    question: Quels emplois et quelles activités font vivre le territoire, et qui vient y travailler ?
     metiers: [Développement économique, Commerce et revitalisation, Élus, Mobilité]
     usages: [Stratégie économique, Petites villes de demain, Action cœur de ville]
     aplats:
@@ -74,12 +74,12 @@ dimensions:
       - {id: actifs, theme: emploi-et-economie, vue: emplois, serie: Actifs occupés résidents, carte: true}
       - {id: creations, theme: emploi-et-economie, vue: creations, somme: true}
 
-  - id: habitat
-    themes: [Logement, Équipements et services, Santé, Mobilités, Numérique]
-    nom: Habitat, services et mobilités
-    question: Quel parc de logements, quel accès aux services, et comment se déplace-t-on ?
-    metiers: [Habitat, Urbanisme, Santé, Mobilité, Numérique]
-    usages: [Programme local de l'habitat, Bilan SRU, Contrat local de santé, Plan de mobilité]
+  - id: logement
+    nom: Logement et habitat
+    themes: [Logement]
+    question: Le parc de logements répond-il aux besoins des habitants, d'aujourd'hui et de demain ?
+    metiers: [Habitat, Urbanisme, Action sociale, Élus]
+    usages: [Programme local de l'habitat, Bilan SRU, Diagnostic de PLU, Opération d'amélioration de l'habitat]
     aplats:
       - vacance-de-plus-de-deux-ans-dans-le-parc-prive
       - part-des-logements-vacants-recensement
@@ -87,22 +87,32 @@ dimensions:
       - taux-de-logements-sociaux-au-sens-de-la-loi-sru
       - part-des-etiquettes-f-et-g-parmi-les-dpe-de-logements
       - prix-median-au-m2-des-maisons
-      - equipements-pour-1-000-habitants
-      - accessibilite-aux-medecins-generalistes
-      - part-des-locaux-raccordables-a-la-fibre
-      - part-des-actifs-allant-travailler-en-voiture
-      - part-des-menages-sans-voiture
     symboles: [logements-commences-moyenne-sur-3-ans]
     series:
       - {id: logements, theme: logement, vue: parc, somme: true, carte: true}
       - {id: vacants-prives, theme: logement, vue: vacance}
       - {id: logements-commences, theme: logement, vue: construction, serie: Logements commencés}
+
+  - id: services
+    nom: Services, santé et mobilités
+    themes: [Équipements et services, Santé, Mobilités, Numérique]
+    question: Les habitants accèdent-ils aux services, aux soins et aux déplacements du quotidien ?
+    metiers: [Santé, Mobilité, Numérique, Direction générale, Élus]
+    usages: [Contrat local de santé, Plan de mobilité, Schéma d'amélioration de l'accessibilité des services]
+    aplats:
+      - equipements-pour-1-000-habitants
+      - accessibilite-aux-medecins-generalistes
+      - part-des-locaux-raccordables-a-la-fibre
+      - part-des-actifs-allant-travailler-en-voiture
+      - part-des-menages-sans-voiture
+    symboles: []
+    series:
       - {id: apl-medecins, theme: sante, vue: apl, serie: 0}
 
   - id: environnement
     themes: [Foncier, Environnement et risques, Énergie]
     nom: Environnement, foncier et énergie
-    question: Quelles pressions sur l'espace, quels risques, quelle énergie ?
+    question: Quelles pressions sur l'espace et les ressources, à quels risques le territoire est-il exposé, et où en est sa transition énergétique ?
     metiers: [Transition écologique, Urbanisme, Risques et sécurité civile, Agriculture]
     usages: [Plan climat, Rapport triennal d'artificialisation, Plan communal de sauvegarde]
     aplats: []
@@ -118,8 +128,8 @@ dimensions:
 
   - id: institutions
     themes: [Finances locales, Acteurs et gouvernance, Contexte territorial]
-    nom: Institutions et finances
-    question: Quelles marges de manœuvre financières, quels soutiens, quelle participation ?
+    nom: Institutions, finances et gouvernance
+    question: Quelles marges de manœuvre, quels acteurs et quels dispositifs pour agir ?
     metiers: [Finances, Direction générale, Élus]
     usages: [Rapport d'orientation budgétaire, Analyse financière, Dossier de subvention]
     aplats:
