@@ -152,6 +152,17 @@ def mesurer() -> None:
         serveur.shutdown()
 
 
+def inp() -> None:
+    """H2 : INP de la carte d'accueil, vraie fenêtre Chrome, processeur ralenti 4 fois, 3 passages (~20 min)"""
+    # Ne pas reconstruire site/build pendant la mesure ; pour mesurer une copie figée :
+    # node scripts/mesurer-inp.mjs --dossier <copie> --trace (depuis site/).
+    if not (SITE / "build" / "index.html").exists():
+        raise Echec("site/build est vide : lancer d'abord `python taches.py site`.")
+    node = outil("node", NODE)
+    lancer(node, "scripts/mesurer-inp.mjs", "--dossier", "build", "--sortie", "../donnees/sorties/inp", "--trace",
+           dossier=SITE)
+
+
 def dagster() -> None:
     """interface Dagster facultative (installer d'abord : pip install -e ".[orchestration]")"""
     lancer(PY, "-m", "dagster", "dev", "-f", "orchestration/definitions.py")
@@ -166,7 +177,7 @@ def propre() -> None:
 
 
 TACHES = {f.__name__.replace("_", "-"): f for f in (installer, tout, hors_ligne, verifier, tests, tests_rapides, h1,
-                                                      relecture, site, mesurer, dagster, propre)}
+                                                      relecture, site, mesurer, inp, dagster, propre)}
 
 
 def main(argv: list[str]) -> int:
