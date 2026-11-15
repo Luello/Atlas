@@ -214,10 +214,44 @@ export function kitSubvention(dossier, slug) {
 	};
 }
 
-/** Une vue détaillée en tableau de document : répartition, faits ou grille ; les courbes restent sur la fiche. */
+const PROJETS_AU_PLUS = 20;
+
+/** Une vue détaillée en tableau de document : répartition, faits, grille, série (une ligne par année), empilement
+ * (une ligne par période) ou liste de projets (les plus récents). */
 function vueEnTableau(v, meta, nom) {
-	if (!v || !v.lignes?.length) return null;
+	if (!v) return null;
 	const source = [meta.sources[v.source]?.producteur, v.periode].filter(Boolean).join(', ');
+	const unite = v.unite ? ` (${v.unite})` : '';
+	if (v.type === 'courbe' && v.annees?.length && v.series?.length) {
+		const texte = (s, a) => s.points.find((p) => p[0] === a)?.[2] ?? '—';
+		return {
+			type: 'tableau',
+			titre: `${v.titre}${unite}`,
+			entetes: ['Année', ...v.series.map((s) => s.nom)],
+			lignes: v.annees.map((a) => [String(a), ...v.series.map((s) => texte(s, a))]),
+			source
+		};
+	}
+	if (v.type === 'empilees' && v.periodes?.length) {
+		return {
+			type: 'tableau',
+			titre: `${v.titre}${unite}`,
+			entetes: ['Période', ...v.categories.map((c) => c.libelle), 'Total'],
+			lignes: v.periodes.map((p, i) => [String(p), ...v.categories.map((c) => c.textes[i] ?? '—'), v.totaux[i] ?? '—']),
+			source
+		};
+	}
+	if (v.type === 'projets' && v.lignes?.length) {
+		const retenus = v.lignes.slice(0, PROJETS_AU_PLUS);
+		return {
+			type: 'tableau',
+			titre: v.lignes.length > retenus.length ? `${v.titre} : les ${retenus.length} plus récents sur ${v.lignes.length}` : v.titre,
+			entetes: ['Année', 'Projet', 'Dispositif', 'Subvention (€)', 'Coût HT (€)'],
+			lignes: retenus.map((p) => [p.annee, p.intitule, p.dispositif, p.subvention_texte, p.cout_texte ?? '—']),
+			source
+		};
+	}
+	if (!v.lignes?.length) return null;
 	if (v.type === 'repartition') {
 		const refs = v.lignes[0]?.refs?.map((r) => r.nom) ?? [];
 		const effectifs = v.lignes.some((l) => l.valeur_texte);
@@ -263,48 +297,73 @@ const A_COMPLETER_ABS = [
 	{ id: 'orientations', titre: "Enjeux et orientations retenus par le conseil d'administration", texte: 'priorités, publics, actions et calendrier.' }
 ];
 
+// Plan type du rapport d'orientation budgétaire (propositions/kits-documents.md). Le prototype publie les comptes
+// (OFGL) et les aides de l'État ; la loi de finances, les hypothèses et la programmation restent à écrire.
+const PLAN_ROB = [
+	{ id: 'contexte', titre: 'Contexte : population et territoire', indicateurs: ['D01', 'D02', 'C01'], vues: [['demographie', 'populations_legales'], ['demographie', 'population']] },
+	{ id: 'fonctionnement', titre: 'Rétrospective : fonctionnement et épargne', indicateurs: ['FI1', 'FI2'], vues: [['finances-locales', 'fonctionnement']] },
+	{ id: 'dette', titre: 'Rétrospective : dette', indicateurs: ['FI3'], vues: [['finances-locales', 'dette']] },
+	{ id: 'investissement', titre: "Investissement : aides de l'État reçues", indicateurs: ['FI5'], vues: [['finances-locales', 'subventions'], ['finances-locales', 'projets']] }
+];
+const A_COMPLETER_ROB = [
+	{ id: 'national', titre: 'Contexte national et loi de finances', texte: "concours de l'État, inflation et taux d'intérêt ; mesures de la loi de finances qui touchent la collectivité." },
+	{ id: 'hypotheses', titre: 'Évolution prévisionnelle des recettes et des dépenses', texte: 'fiscalité, dotations, charges de personnel et autres charges, subventions ; hypothèses retenues.' },
+	{ id: 'engagements', titre: 'Engagements pluriannuels et programmation des investissements', texte: 'opérations, autorisations de programme, financements attendus.' },
+	{ id: 'gestion_dette', titre: 'Structure et gestion de la dette', texte: "prêteurs, taux, durée résiduelle, profil d'extinction ; le prototype ne publie que l'encours." },
+	{ id: 'effectifs', titre: 'Structure et évolution des effectifs et des dépenses de personnel', texte: 'attendue dans les communes de plus de 10 000 habitants : effectifs, rémunérations, temps de travail.' }
+];
+
+/** Les parties d'un plan, en blocs : phrases des indicateurs (modèles, RG30), tableau des indicateurs avec leurs
+ * repères, puis les vues en tableaux sourcés (RG37). Une partie sans donnée publiée est omise. */
+function partiesDuPlan({ f, meta, vue, indicateurs }, plan) {
+	const parId = Object.fromEntries(indicateurs.map((i) => [i.id, i]));
+	const avecDepartement = f.type !== 'departement';
+	return plan
+		.map((p) => {
+			const retenus = p.indicateurs.map((id) => parId[id]).filter(Boolean);
+			const blocs = [];
+			const phrases = retenus.map((i) => i.phrase).filter(Boolean);
+			if (phrases.length) blocs.push({ type: 'paragraphe', texte: phrases.join(' ') });
+			if (retenus.length) {
+				blocs.push({
+					type: 'tableau',
+					titre: 'Indicateurs',
+					entetes: ['Indicateur', f.nom, ...(avecDepartement ? [meta.departement.nom] : []), 'France', 'Année', 'Source'],
+					lignes: retenus.map((i) => [
+						i.libelle,
+						`${i.valeur_texte}${i.unite ? ` ${i.unite}` : ''}`,
+						...(avecDepartement ? [i.departement ?? '—'] : []),
+						i.france ?? '—',
+						i.periode ?? '',
+						i.source ?? ''
+					])
+				});
+			}
+			for (const [theme, id] of p.vues) {
+				const v = vue(theme, id);
+				const t = vueEnTableau(v, meta, f.nom);
+				if (!t) continue;
+				if (v.lecture && !phrases.some((ph) => ph.includes(v.lecture))) blocs.push({ type: 'paragraphe', texte: v.lecture });
+				blocs.push(t);
+			}
+			const sources = [...new Set([...retenus.map((i) => i.source), ...p.vues.map(([th, id]) => meta.sources[vue(th, id)?.source]?.producteur)].filter(Boolean))];
+			return { id: p.id, titre: p.titre, blocs, sources };
+		})
+		.filter((p) => p.blocs.length);
+}
+
 /** Kit « analyse des besoins sociaux » (F-DOC-02) : le socle statistique, partie par partie, en blocs prêts à exporter.
  * Il assemble des phrases composées par modèles et des tableaux sourcés ; les parties qualitatives restent à écrire. */
 export function kitABS(dossier, slug) {
-	const { f, meta, vue, indicateurs } = socleDocuments(dossier, slug);
-	const parId = Object.fromEntries(indicateurs.map((i) => [i.id, i]));
-	const avecDepartement = f.type !== 'departement';
-	const parties = PLAN_ABS.map((p) => {
-		const retenus = p.indicateurs.map((id) => parId[id]).filter(Boolean);
-		const blocs = [];
-		const phrases = retenus.map((i) => i.phrase).filter(Boolean);
-		if (phrases.length) blocs.push({ type: 'paragraphe', texte: phrases.join(' ') });
-		if (retenus.length) {
-			blocs.push({
-				type: 'tableau',
-				titre: 'Indicateurs',
-				entetes: ['Indicateur', f.nom, ...(avecDepartement ? [meta.departement.nom] : []), 'France', 'Année', 'Source'],
-				lignes: retenus.map((i) => [
-					i.libelle,
-					`${i.valeur_texte}${i.unite ? ` ${i.unite}` : ''}`,
-					...(avecDepartement ? [i.departement ?? '—'] : []),
-					i.france ?? '—',
-					i.periode ?? '',
-					i.source ?? ''
-				])
-			});
-		}
-		for (const [theme, id] of p.vues) {
-			const v = vue(theme, id);
-			const t = vueEnTableau(v, meta, f.nom);
-			if (!t) continue;
-			if (v.lecture && !phrases.some((ph) => ph.includes(v.lecture))) blocs.push({ type: 'paragraphe', texte: v.lecture });
-			blocs.push(t);
-		}
-		const sources = [...new Set([...retenus.map((i) => i.source), ...p.vues.map(([th, id]) => meta.sources[vue(th, id)?.source]?.producteur)].filter(Boolean))];
-		return { id: p.id, titre: p.titre, blocs, sources };
-	}).filter((p) => p.blocs.length);
-	return {
-		resume: f.resume,
-		parties,
-		aCompleter: A_COMPLETER_ABS,
-		departement: meta.departement.nom
-	};
+	const socle = socleDocuments(dossier, slug);
+	return { resume: socle.f.resume, parties: partiesDuPlan(socle, PLAN_ABS), aCompleter: A_COMPLETER_ABS };
+}
+
+/** Kit « rapport d'orientation budgétaire » : contexte, rétrospective des comptes, dette et aides reçues ; les
+ * orientations, les hypothèses et la programmation restent à écrire par la collectivité. */
+export function kitROB(dossier, slug) {
+	const socle = socleDocuments(dossier, slug);
+	return { resume: socle.f.resume, parties: partiesDuPlan(socle, PLAN_ROB), aCompleter: A_COMPLETER_ROB };
 }
 
 export function pageSources(dossier, slug) {

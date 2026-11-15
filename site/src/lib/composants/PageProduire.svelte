@@ -10,6 +10,7 @@
 		...(t.type === 'departement'
 			? []
 			: [{ titre: 'Analyse des besoins sociaux', texte: `Le socle statistique de l'analyse du ${t.type === 'commune' ? 'CCAS' : 'CIAS'}, partie par partie, sourcé ; à exporter en Word.`, href: lienProduire(t.type, t.slug, 'abs') }]),
+		{ titre: "Rapport d'orientation budgétaire", texte: 'Contexte, rétrospective des comptes, dette et aides reçues, sourcés ; les orientations restent à écrire. Export Word.', href: lienProduire(t.type, t.slug, 'rob') },
 		{ titre: 'Texte, sources et export', texte: 'Texte pour un dossier, citation de la fiche, annexe des sources, tableau de tous les indicateurs en CSV.', href: lienSources(t.type, t.slug) }
 	]);
 </script>

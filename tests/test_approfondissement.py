@@ -512,14 +512,14 @@ def test_lecture_par_quartier(chaine):
     assert "quartiers" not in {v["id"] for v in lire("themes/communes/21425-montbard.json")["demographie"]}
 
 
-def test_plan_du_kit_abs_designe_des_indicateurs_et_des_vues_existants():
-    """Le plan de l'analyse des besoins sociaux (site) ne nomme que des indicateurs du registre et des vues connues."""
+def test_plans_des_kits_designent_des_indicateurs_et_des_vues_existants():
+    """Les plans des kits (ABS, ROB) ne nomment que des indicateurs du registre et des vues connues."""
     import yaml
 
     from proto.fichiers import lire_texte
 
     code = lire_texte(CONFIG.racine / "site" / "src" / "lib" / "server" / "territoire.js")
-    plan = code[code.index("const PLAN_ABS") : code.index("const A_COMPLETER_ABS")]
+    plan = code[code.index("const PLAN_ABS") : code.index("function partiesDuPlan")]
     registre = yaml.safe_load(lire_texte(CONFIG.racine / "registres" / "indicateurs_prototype.yaml"))
     connus = {i["id"] for i in registre["indicateurs"]}
     ids = set(re.findall(r"'([A-Z]{1,2}\d{2}[A-Z]?)'", plan))

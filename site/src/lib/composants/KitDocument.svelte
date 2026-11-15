@@ -1,21 +1,21 @@
 <script>
-	// Kit « analyse des besoins sociaux » (F-DOC-02) : le socle statistique d'une ABS, partie par partie. Les blocs
+	// Kit de document réglementaire (F-DOC-02) : le socle statistique d'un document, partie par partie. Les blocs
 	// viennent du serveur (phrases par modèles, tableaux sourcés) ; ici on choisit les parties, on lit l'aperçu, puis on
 	// exporte en Word, on imprime ou on copie. Les parties qualitatives restent « à compléter » : rien n'est rédigé.
+	// `titre` nomme le document, `chapo` le présente, `qui` dit qui complète, `fichier` nomme l'export.
 	import { enregistrerDocx } from '../docx.js';
 	import { lienProduire } from '../liens.js';
 	import { dateLongue } from '../texte.js';
 
-	let { t, d } = $props();
+	let { t, d, titre, chapo, qui, fichier } = $props();
 	const miseAJour = $derived(t.cartouche.mise_a_jour);
 	let retenues = $state(null);
 	let etat = $state('');
 	const choix = $derived(retenues ?? new Set([...d.parties.map((p) => p.id), ...d.aCompleter.map((p) => p.id)]));
-	const perimetre = $derived(t.type === 'commune' ? 'CCAS' : 'CIAS');
 
 	const blocs = $derived.by(() => {
 		const sortie = [
-			{ type: 'titre', niveau: 1, texte: `Analyse des besoins sociaux · ${t.nom}` },
+			{ type: 'titre', niveau: 1, texte: `${titre} · ${t.nom}` },
 			{ type: 'note', texte: `Socle statistique préparé avec Territoires (prototype)${miseAJour ? `, données du ${dateLongue(miseAJour)}` : ''}. Chaque chiffre porte sa source et son année ; les textes sont composés par des modèles de phrases.` },
 			{ type: 'paragraphe', texte: d.resume.join(' ') }
 		];
@@ -57,7 +57,7 @@
 		}
 	}
 	function telecharger() {
-		enregistrerDocx(`${t.slug}-analyse-des-besoins-sociaux`, blocs);
+		enregistrerDocx(`${t.slug}-${fichier}`, blocs);
 		etat = 'Document Word enregistré.';
 	}
 </script>
@@ -65,8 +65,8 @@
 <header class="page-tete ecran">
 	<div>
 		<p class="surtitre"><a href={lienProduire(t.type, t.slug)}>Produire</a></p>
-		<h1 class="serif">Analyse des besoins sociaux</h1>
-		<p class="chapo">Le socle statistique de l'analyse que le {perimetre} conduit après chaque renouvellement du conseil : les chiffres de chaque partie, sourcés et datés, prêts à reprendre. Les besoins exprimés, l'offre existante et les orientations restent à écrire par vos soins.</p>
+		<h1 class="serif">{titre}</h1>
+		<p class="chapo">{chapo}</p>
 	</div>
 </header>
 
@@ -80,7 +80,7 @@
 			{/each}
 		</fieldset>
 		<fieldset>
-			<legend>À compléter par le {perimetre}</legend>
+			<legend>À compléter par {qui}</legend>
 			{#each d.aCompleter as p (p.id)}
 				<label><input type="checkbox" checked={choix.has(p.id)} onchange={() => basculer(p.id)} /> {p.titre}</label>
 			{/each}
