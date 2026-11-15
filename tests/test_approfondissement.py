@@ -576,6 +576,21 @@ def test_plans_des_kits_designent_des_indicateurs_et_des_vues_existants():
     assert vues and all(v in a.METHODES_VUES for _, v in vues)
 
 
+def test_carte_d_accueil_garde_ses_gestes_rapides():
+    """H2 (INP) : pas de transition de couleur sur les contours, couche, onglet et lieux posés après l'image du geste."""
+    from proto.fichiers import lire_texte
+
+    code = lire_texte(CONFIG.racine / "site" / "src" / "lib" / "composants" / "SalleDesCartes.svelte")
+    style = code[code.index("<style"):]
+    regle = style[style.index(".salle__communes path {"):]
+    regle = regle[: regle.index("}")]
+    assert "transition" not in regle or "fill" not in regle.split("transition", 1)[1]
+    script = code[: code.index("</script>", code.index("<script>"))]
+    assert script.count("await apresImage()") == 1 and script.count("apresImage().then(") == 2
+    # Carte et légende suivent la couche dessinée, pas la couche choisie : un seul recoloriage par geste.
+    assert "vueCouche.mode === 'symboles'" in script and "couche.mode" not in script.replace("vueCouche.mode", "")
+
+
 def test_questions_des_themes_sans_prediction_du_climat():
     """Chaque thème pose une question ; aucune ne promet d'évolution du climat (pas de prédiction pour l'instant)."""
     for _, question in a.THEMES:
