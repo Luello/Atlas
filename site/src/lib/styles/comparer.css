@@ -1,0 +1,61 @@
+/* Styles propres à une seule page : hors de la feuille commune, que chaque page intègre ; elle reste ainsi sous le seuil d'intégration (H2). */
+/* Comparaison libre (F-CMP-04) */
+.comparer-choix .at-recherche {
+	max-width: 520px;
+}
+
+.comparer-propositions {
+	margin: 4px 0 0;
+	padding: 4px;
+	list-style: none;
+	border: 1px solid var(--filet);
+	border-radius: var(--rayon-m);
+	background: var(--surface);
+	box-shadow: var(--ombre-flottant);
+}
+
+.comparer-propositions button {
+	display: block;
+	width: 100%;
+	min-height: 40px;
+	padding: 4px 10px;
+	border: 0;
+	background: none;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.comparer-propositions button:hover,
+.comparer-propositions button:focus-visible {
+	background: var(--action-fond);
+}
+
+.comparer-puces {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.comparer-puces button {
+	margin-left: 4px;
+	padding: 0 4px;
+	border: 0;
+	background: none;
+	color: var(--encre-3);
+	font-size: 16px;
+	cursor: pointer;
+}
+
+.comparer-theme th {
+	padding-top: 14px;
+	font-weight: 700;
+	background: var(--surface-sourde);
+}
+
+.comparer-tableau tbody th[scope='row'] {
+	font-weight: 400;
+}

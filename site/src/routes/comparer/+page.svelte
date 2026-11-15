@@ -4,6 +4,7 @@
 	// La sélection tient dans l'adresse ; rien n'est mémorisé chez le visiteur (RG31).
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import '#lib/styles/comparer.css';
 	import { lienTerritoire } from '#lib/liens.js';
 	import { dateLongue, normaliser, telechargerCsv } from '#lib/texte.js';
 

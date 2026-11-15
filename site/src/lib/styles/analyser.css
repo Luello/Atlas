@@ -1,0 +1,181 @@
+/* Styles propres à une seule page : hors de la feuille commune, que chaque page intègre ; elle reste ainsi sous le seuil d'intégration (H2). */
+/* Espace « Analyser » : carte de travail multicouche */
+.analyse-tete {
+	align-items: flex-end;
+}
+
+.analyse-corps {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 340px;
+	gap: 20px;
+	align-items: start;
+}
+
+.analyse-panneau {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.analyse-bulle {
+	max-width: 240px;
+}
+
+.analyse-bulle small {
+	color: var(--encre-3);
+}
+
+.panneau-commune,
+.panneau-dimension {
+	padding: 14px 16px;
+}
+
+.panneau-commune__tete {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.panneau-commune h2 {
+	margin: 0;
+}
+
+.panneau-mesures {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.panneau-mesures li {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 8px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--filet);
+	font-size: 14px;
+}
+
+.panneau-mesures .position,
+.panneau-mesures small,
+.panneau-mesures .definition {
+	grid-column: 1 / -1;
+}
+
+.commune-epinglee {
+	fill: none;
+	stroke: var(--encre);
+	stroke-width: 2.5;
+	stroke-dasharray: 6 4;
+	pointer-events: none;
+}
+
+.axes ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 8px 20px;
+	padding: 0;
+	list-style: none;
+	font-size: 14px;
+}
+
+@media (max-width: 900px) {
+	.analyse-corps {
+		grid-template-columns: 1fr;
+	}
+}
+
+.echelle-analyse {
+	align-self: flex-end;
+}
+
+.limite-epci--forte {
+	stroke-opacity: 0.85;
+	stroke-width: 2;
+}
+
+/* Axe du temps de l'espace « Analyser » */
+.frise {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 6px 16px;
+	margin-bottom: 14px;
+	padding: 10px 14px;
+	border: 1px solid var(--filet);
+	border-radius: var(--rayon-m);
+	background: var(--surface);
+}
+
+.frise__curseur {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 14px;
+}
+
+.frise__curseur input {
+	width: 100%;
+	accent-color: var(--terre);
+}
+
+.frise__annees {
+	grid-column: 2;
+	display: flex;
+	justify-content: space-between;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 11px;
+	color: var(--encre-3);
+}
+
+.frise__annees .courante {
+	color: var(--encre);
+	font-weight: 700;
+}
+
+.panneau-titre {
+	margin: 14px 0 6px;
+	font-size: 14px;
+}
+
+.panneau-series {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+}
+
+.panneau-series li {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.panneau-series svg path {
+	fill: none;
+	stroke: var(--encre);
+	stroke-width: 1.6;
+}
+
+@media (max-width: 640px) {
+	.frise {
+		grid-template-columns: 1fr;
+	}
+	.frise__annees {
+		grid-column: 1;
+	}
+}
+
+.panneau-anticiper {
+	margin: 0 0 6px;
+	padding-left: 18px;
+	font-size: 13px;
+}

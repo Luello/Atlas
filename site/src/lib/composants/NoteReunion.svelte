@@ -2,6 +2,7 @@
 	// Note avant une réunion (ancienne fiche « rendez-vous », F-RDV-01 recentrée sur les collectivités) : une page
 	// A4 en noir et blanc. Tout vient des fiches publiées ; aucun texte n'est composé ici.
 	import { lienProduire } from '../liens.js';
+	import '../styles/documents.css';
 	import { dateLongue } from '../texte.js';
 
 	let { t, d } = $props();

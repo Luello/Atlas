@@ -40,7 +40,15 @@ function chargement(page) {
 }
 
 const parTaille = [...fiches].sort((a, b) => taille(b) - taille(a));
-const type = chargement(fiches.find((p) => p.includes('21425-montbard')) ?? fiches[0]);
+// Feuilles de style liées qui bloquent le premier affichage (les autres sont intégrées à la page). Au-delà du seuil
+// d'intégration de vite.config.js, la feuille commune redevient un fichier à part : le LCP passe de 2,2 à 3,7 s (H2).
+const bloquantes = (page) =>
+	[...readFileSync(page, 'utf-8').matchAll(/<link[^>]*rel="stylesheet"[^>]*>/g)]
+		.map((m) => m[0])
+		.filter((l) => !/\sdisabled[\s>]/.test(l))
+		.map((l) => relative(RACINE, join(page, '..', l.match(/href="([^"]+)"/)?.[1] ?? '')));
+const pageType = fiches.find((p) => p.includes('21425-montbard')) ?? fiches[0];
+const type = chargement(pageType);
 const lourde = chargement(parTaille[0]);
 const mesure = {
 	pages_html: html.length,
@@ -57,9 +65,15 @@ const mesure = {
 		html_ko_gzip: ko(type.html),
 		js_css_ko_gzip: ko(type.ressources),
 		polices_latines_ko: ko(type.polices),
-		premier_chargement_ko: ko(type.html + type.ressources + type.polices)
+		premier_chargement_ko: ko(type.html + type.ressources + type.polices),
+		feuilles_bloquantes: bloquantes(pageType)
 	},
 	fiche_la_plus_lourde: { page: relative(RACINE, parTaille[0]), premier_chargement_ko: ko(lourde.html + lourde.ressources + lourde.polices) }
 };
 writeFileSync('mesure.json', JSON.stringify(mesure, null, 2) + '\n');
 console.log(JSON.stringify(mesure, null, 2));
+if (mesure.fiche_type.feuilles_bloquantes.length) {
+	console.error(`Feuille de style bloquante sur la fiche type : ${mesure.fiche_type.feuilles_bloquantes.join(', ')}.`);
+	console.error("Alléger la feuille commune (styles propres à une page dans src/lib/styles/) pour qu'elle soit intégrée.");
+	process.exitCode = 1;
+}

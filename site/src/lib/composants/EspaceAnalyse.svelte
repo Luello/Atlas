@@ -7,6 +7,7 @@
 	// Aucun classement (RG20) : les listes restent alphabétiques, la position se lit dans la distribution.
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import '../styles/analyser.css';
 	import { lienApercu, lienComparer, lienIndicateur, lienTerritoire } from '../liens.js';
 	import { dateLongue, formaterNombre, normaliser } from '../texte.js';
 

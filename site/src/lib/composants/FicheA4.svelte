@@ -2,6 +2,7 @@
 	// Fiche d'une page à emporter en réunion (F-DOC-01, F-RDV-02) : gabarit A4 lisible en noir et blanc.
 	// Tous les textes viennent des modèles de phrases de la fiche ; rien n'est composé ici.
 	import { lienTerritoire } from '../liens.js';
+	import '../styles/documents.css';
 	import { dateLongue } from '../texte.js';
 
 	let { t, d } = $props();

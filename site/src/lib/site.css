@@ -1669,122 +1669,6 @@ html {
 	font-style: italic;
 	white-space: nowrap;
 }
-
-/* Fiche d'une page (F-DOC-01) : à l'écran, une feuille A4 ; à l'impression, seule la feuille, en noir et blanc. */
-.fiche-a4__outils {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 16px;
-	margin-bottom: 16px;
-}
-.fiche-a4__outils .legende {
-	flex: 1 1 100%;
-	margin: 0;
-}
-.fiche-a4 {
-	max-width: 210mm;
-	padding: 14mm 14mm 12mm;
-	background: #fff;
-	color: #000;
-	border: 1px solid var(--filet);
-	box-shadow: var(--ombre-flottant);
-	font-size: 10.5pt;
-	line-height: 1.4;
-}
-.fiche-a4 h1 {
-	margin: 2px 0 4px;
-	font-size: 22pt;
-	line-height: 1.15;
-}
-.fiche-a4 h2 {
-	margin: 12px 0 4px;
-	padding-bottom: 2px;
-	border-bottom: 1px solid #000;
-	font-size: 11pt;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-}
-.fiche-a4 p,
-.fiche-a4 ul {
-	margin: 0 0 4px;
-}
-.fiche-a4 ul {
-	padding-left: 16px;
-}
-.fiche-a4__surtitre {
-	font-size: 9pt;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-}
-.fiche-a4__meta {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 2px 14px;
-	font-size: 9.5pt;
-}
-.fiche-a4__themes {
-	column-count: 2;
-	column-gap: 6mm;
-}
-.fiche-a4__table {
-	width: 100%;
-	margin-bottom: 2mm;
-	border-collapse: collapse;
-	table-layout: fixed;
-	font-size: 8pt;
-	line-height: 1.2;
-	break-inside: avoid;
-}
-.fiche-a4__table caption {
-	padding: 0 3px 1px;
-	border-bottom: 1px solid #000;
-	text-align: left;
-	font-weight: 700;
-}
-.fiche-a4__col-valeur {
-	width: 28%;
-}
-.fiche-a4__col-dep {
-	width: 14%;
-}
-.fiche-a4__table th,
-.fiche-a4__table td {
-	padding: 1px 3px;
-	border-bottom: 0.5px solid #999;
-	text-align: left;
-	vertical-align: top;
-	font-weight: 400;
-}
-.fiche-a4__table small {
-	font-size: 7pt;
-	color: #444;
-}
-.fiche-a4__table .n {
-	text-align: right;
-}
-.fiche-a4__dep {
-	color: #555;
-}
-.fiche-a4__note,
-.fiche-a4__pied {
-	font-size: 8.5pt;
-	line-height: 1.35;
-}
-.fiche-a4__pied {
-	margin-top: 10px;
-	padding-top: 4px;
-	border-top: 1px solid #000;
-}
-@media (max-width: 640px) {
-	.fiche-a4 {
-		padding: 16px;
-	}
-	.fiche-a4__themes {
-		column-count: 1;
-	}
-}
 @page {
 	size: A4;
 	margin: 9mm 11mm;
@@ -1796,43 +1680,10 @@ html {
 	.fiche-a4__outils {
 		display: none !important;
 	}
-	.fiche-a4 {
-		max-width: none;
-		padding: 0;
-		border: 0;
-		box-shadow: none;
-	}
 	html,
 	body,
 	.at-page {
 		background: #fff !important;
-	}
-	.at-page:has(.fiche-a4) .at-conteneur,
-	.terr:has(.fiche-a4),
-	.terr:has(.fiche-a4) .terr__corps,
-	.terr:has(.fiche-a4) .terr__contenu {
-		display: block;
-		max-width: none;
-		margin: 0;
-		padding: 0;
-	}
-	.fiche-a4 {
-		font-size: 9.5pt;
-		line-height: 1.35;
-	}
-	.fiche-a4 h1 {
-		font-size: 19pt;
-	}
-	.fiche-a4 h2 {
-		margin-top: 6px;
-		font-size: 10pt;
-	}
-	.fiche-a4 ul {
-		font-size: 9pt;
-	}
-	.fiche-a4__pied,
-	.fiche-a4__note {
-		font-size: 7.5pt;
 	}
 }
 
@@ -1895,11 +1746,6 @@ html {
 		grid-template-columns: 1fr;
 	}
 }
-
-/* Espace « Analyser » : carte de travail multicouche */
-.analyse-tete {
-	align-items: flex-end;
-}
 .modes {
 	display: flex;
 	flex-wrap: wrap;
@@ -1944,57 +1790,6 @@ html {
 	gap: 6px;
 	min-height: 40px;
 	font-size: 14px;
-}
-.analyse-corps {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 340px;
-	gap: 20px;
-	align-items: start;
-}
-.analyse-panneau {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-}
-.analyse-bulle {
-	max-width: 240px;
-}
-.analyse-bulle small {
-	color: var(--encre-3);
-}
-.panneau-commune,
-.panneau-dimension {
-	padding: 14px 16px;
-}
-.panneau-commune__tete {
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
-	gap: 8px;
-}
-.panneau-commune h2 {
-	margin: 0;
-}
-.panneau-mesures {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	margin: 10px 0 0;
-	padding: 0;
-	list-style: none;
-}
-.panneau-mesures li {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 2px 8px;
-	padding-bottom: 8px;
-	border-bottom: 1px solid var(--filet);
-	font-size: 14px;
-}
-.panneau-mesures .position,
-.panneau-mesures small,
-.panneau-mesures .definition {
-	grid-column: 1 / -1;
 }
 .definition-lien,
 .terme {
@@ -2052,13 +1847,6 @@ html {
 	border-left-color: var(--terre);
 	background: var(--surface);
 }
-.commune-epinglee {
-	fill: none;
-	stroke: var(--encre);
-	stroke-width: 2.5;
-	stroke-dasharray: 6 4;
-	pointer-events: none;
-}
 .retirer {
 	padding: 0 4px;
 	border: 0;
@@ -2066,154 +1854,6 @@ html {
 	color: var(--encre-3);
 	font-size: 16px;
 	cursor: pointer;
-}
-.axes ul {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-	gap: 8px 20px;
-	padding: 0;
-	list-style: none;
-	font-size: 14px;
-}
-@media (max-width: 900px) {
-	.analyse-corps {
-		grid-template-columns: 1fr;
-	}
-}
-.echelle-analyse {
-	align-self: flex-end;
-}
-.limite-epci--forte {
-	stroke-opacity: 0.85;
-	stroke-width: 2;
-}
-
-/* Axe du temps de l'espace « Analyser » */
-.frise {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	align-items: center;
-	gap: 6px 16px;
-	margin-bottom: 14px;
-	padding: 10px 14px;
-	border: 1px solid var(--filet);
-	border-radius: var(--rayon-m);
-	background: var(--surface);
-}
-.frise__curseur {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	font-size: 14px;
-}
-.frise__curseur input {
-	width: 100%;
-	accent-color: var(--terre);
-}
-.frise__annees {
-	grid-column: 2;
-	display: flex;
-	justify-content: space-between;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	font-size: 11px;
-	color: var(--encre-3);
-}
-.frise__annees .courante {
-	color: var(--encre);
-	font-weight: 700;
-}
-.panneau-titre {
-	margin: 14px 0 6px;
-	font-size: 14px;
-}
-.panneau-series {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	font-size: 13px;
-}
-.panneau-series li {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-.panneau-series svg path {
-	fill: none;
-	stroke: var(--encre);
-	stroke-width: 1.6;
-}
-@media (max-width: 640px) {
-	.frise {
-		grid-template-columns: 1fr;
-	}
-	.frise__annees {
-		grid-column: 1;
-	}
-}
-
-.panneau-anticiper {
-	margin: 0 0 6px;
-	padding-left: 18px;
-	font-size: 13px;
-}
-
-/* Comparaison libre (F-CMP-04) */
-.comparer-choix .at-recherche {
-	max-width: 520px;
-}
-.comparer-propositions {
-	margin: 4px 0 0;
-	padding: 4px;
-	list-style: none;
-	border: 1px solid var(--filet);
-	border-radius: var(--rayon-m);
-	background: var(--surface);
-	box-shadow: var(--ombre-flottant);
-}
-.comparer-propositions button {
-	display: block;
-	width: 100%;
-	min-height: 40px;
-	padding: 4px 10px;
-	border: 0;
-	background: none;
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
-}
-.comparer-propositions button:hover,
-.comparer-propositions button:focus-visible {
-	background: var(--action-fond);
-}
-.comparer-puces {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	margin: 12px 0 0;
-	padding: 0;
-	list-style: none;
-}
-.comparer-puces button {
-	margin-left: 4px;
-	padding: 0 4px;
-	border: 0;
-	background: none;
-	color: var(--encre-3);
-	font-size: 16px;
-	cursor: pointer;
-}
-.comparer-theme th {
-	padding-top: 14px;
-	font-weight: 700;
-	background: var(--surface-sourde);
-}
-.comparer-tableau tbody th[scope='row'] {
-	font-weight: 400;
 }
 
 /* Fiches en quatre espaces : plan complet sur ordinateur, onglets sur téléphone */
@@ -2329,50 +1969,6 @@ html {
 }
 .kit-choix input {
 	margin-top: 4px;
-}
-
-/* Note avant une réunion : mêmes règles d'impression que la fiche d'une page */
-.rdv__champs {
-	margin-top: 6px !important;
-	font-size: 9pt;
-}
-.rdv__colonnes {
-	display: grid;
-	grid-template-columns: 1.15fr 1fr;
-	gap: 6mm;
-}
-.rdv__faits {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 1px 8px;
-	margin: 0;
-	font-size: 8.5pt;
-	line-height: 1.3;
-}
-.rdv__faits dt {
-	font-weight: 600;
-}
-.rdv__faits dd {
-	margin: 0;
-}
-.rdv__col-annee {
-	width: 11%;
-}
-.rdv__col-dispositif {
-	width: 14%;
-}
-.rdv__col-montant {
-	width: 16%;
-}
-.rdv__notes span {
-	display: block;
-	height: 8mm;
-	border-bottom: 0.5px solid #999;
-}
-@media (max-width: 640px) {
-	.rdv__colonnes {
-		grid-template-columns: 1fr;
-	}
 }
 
 /* Carte des quartiers (IRIS) */
