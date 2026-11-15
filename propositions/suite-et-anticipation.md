@@ -90,6 +90,65 @@ Principes :
 | 7 | **Lecture par quartier (IRIS)** pour les villes : revenus, âges, logement par IRIS (INSEE) | Fort pour les CCAS et la politique de la ville | Élevé : milliers de pages, nouveaux contours | Poids et temps de construction (déjà 10 minutes) | Périmètre : quelles villes, quels indicateurs |
 | 8 | **Climat TRACC** depuis DRIAS | Fort pour le climat et les risques | Élevé (accès, grille, rattachement) | Fausse précision locale | Ouverture d'un accès DRIAS |
 | 9 | **Kits de documents réglementaires** (analyse des besoins sociaux, socle du PLH, du PCAET, du rapport d'orientation budgétaire) | Très fort, mais long | Élevé | Promettre un document complet | Plan type de chaque kit, avec les référents |
+| 10 | **Ce qui se dit : la presse locale** (demande de T du 15 novembre). Une rubrique « Ce qui se dit » par territoire et par thème : titre, média, date et lien des articles récents, rattachés par règles (noms des communes et des intercommunalités, lexique par thème), sans modèle de langue (RG30) ; détail ci-dessous | Fort pour les élus, les DGS et les chargés de mission : le contexte que les chiffres ne disent pas | Moyen à élevé : collecte quotidienne, index des noms, lexiques, tests | Droits voisins (titres et liens seulement, aucun extrait) ; homonymes de communes ; pluralisme ; faits divers nommant des particuliers (RG31) ; liens qui disparaissent | Liste des médias, rubriques exclues, durée de conservation |
+| 11 | **Projets et investissements publics** (demande de T du 15 novembre) : marchés publics notifiés et entreprises titulaires, travaux lancés et à venir, aides reçues ; détail ci-dessous | Très fort pour les DGS, les finances, le développement économique | Élevé : sources volumineuses et imparfaites, rattachement aux territoires | Montants maximaux pris pour des dépenses ; doublons ; entrepreneurs individuels nommés (RG31) ; lecture comme une performance | Périmètre (seuil de montant, catégories de marchés), affichage des entreprises titulaires |
+| 12 | **Vie économique des entreprises** (demande de T du 15 novembre) : créations, fermetures, secteurs et types de marché, effectifs salariés, procédures collectives ; détail ci-dessous | Fort pour le développement économique et les élus | Moyen à élevé | Secret statistique des petits effectifs ; personnes ayant refusé la diffusion de leurs données Sirene ; entreprises en difficulté nommées | Agrégats seulement ou liste nominative des établissements ; procédures collectives au département ou à la commune |
+
+**Lot 10 : ce qui se dit dans la presse locale.**
+
+- **Sources.** Flux publics (RSS) des médias locaux de la Côte-d'Or : quotidien régional, rédactions locales de
+  France 3 et d'ici (ex-France Bleu), sites d'information de l'agglomération dijonnaise, presse hebdomadaire ;
+  communiqués des collectivités. Les conditions de réutilisation de chaque flux sont **à vérifier** une à une ; un
+  média qui ne les permet pas n'est pas collecté.
+- **Ce qui est gardé.** Titre, nom du média, date de publication, lien. Aucun extrait, aucune image : les droits
+  voisins des éditeurs de presse (loi du 24 juillet 2019) ne permettent pas plus sans accord. Le lecteur va lire
+  l'article chez l'éditeur.
+- **Rattachement aux territoires.** Par règles : noms officiels des communes et des intercommunalités cherchés dans
+  le titre et la catégorie du flux, avec une table des homonymes et des noms ambigus (noms partagés par plusieurs
+  communes, noms qui sont aussi des mots courants) ; un article sans rattachement sûr ne l'est qu'au département.
+- **Rattachement aux thèmes.** Un lexique par thème des fiches (logement, santé, mobilités, finances…), dans
+  `contenus/`, relu par les référents ; un article peut relever de plusieurs thèmes. Aucun modèle de langue (RG30).
+- **Où cela se lit.** Une rubrique « Ce qui se dit » sur la page de chaque territoire et dans chaque thème : les
+  articles des douze derniers mois, du plus récent au plus ancien, et leur nombre par thème. Jamais de classement
+  des territoires par nombre d'articles (RG20), jamais de tonalité calculée.
+- **Garde-fous.** Rubriques exclues par défaut : faits divers, justice, nécrologies, qui nomment des particuliers
+  (RG31). Pluralisme : tous les médias retenus sont traités de la même façon, sans choix éditorial du service.
+  Mention « rattachement automatique par nom de commune ». Aucun traceur, aucun contenu intégré : un simple lien.
+- **Coût.** Une collecte quotidienne hors du site statique, un fichier par territoire régénéré chaque nuit ; des
+  tests sur un corpus de titres réels annotés à la main.
+
+**Lot 11 : projets et investissements publics.**
+
+- **Marchés publics.** Données essentielles de la commande publique (DECP, data.gouv.fr) : acheteur, objet, catégorie
+  (code CPV : travaux, services, fournitures), montant, date de notification, durée, titulaires. Rattachement par le
+  numéro SIRET de l'acheteur (commune, intercommunalité, syndicats, département) ; **à vérifier** : couverture
+  réelle, seuil de publication, montants aberrants et doublons connus de ce jeu.
+- **Entreprises liées.** Les titulaires par leur SIRET, complétés par Sirene (raison sociale, activité, tranche
+  d'effectifs). Une personne morale est nommée ; un entrepreneur individuel ne l'est pas (RG31), seulement son
+  activité.
+- **Travaux lancés et à venir.** Avis de marché et avis de pré-information du BOAMP (ouverts, en cours) : ce que les
+  collectivités s'apprêtent à engager, avec la date limite ; jamais une date supposée.
+- **Aides reçues.** Dotations d'investissement de l'État (DETR, DSIL, déjà chargées : S209), Fonds vert, programmes
+  de l'ANCT (déjà chargés), fonds européens (liste des opérations de la région, **à vérifier**), lauréats de
+  France 2030 (**à vérifier**).
+- **Ce que la page montre.** « Ce qui se construit » : marchés notifiés par catégorie et par année, liste des plus
+  récents (objet, acheteur, titulaire, montant, date), avis en cours, aides reçues. Le montant d'un accord-cadre est
+  un maximum, dit comme tel, jamais additionné à des dépenses réalisées. Aucun classement des acheteurs ni des
+  territoires.
+
+**Lot 12 : vie économique des entreprises.**
+
+- **Sources.** Sirene (stock et mouvements : créations, fermetures, activité, tranche d'effectifs, économie sociale
+  et solidaire), URSSAF (effectifs salariés et masse salariale par commune et secteur), BODACC (ventes et cessions,
+  procédures collectives), créations d'entreprises de l'INSEE (déjà publiées), défaillances de la Banque de France
+  au département (**à vérifier**).
+- **Ce que la page montre.** Créations et fermetures par année et par grand secteur, solde, part des
+  micro-entreprises ; effectifs salariés par secteur et leur évolution ; types de marché lus dans l'activité
+  (commerce de proximité, industrie, services aux entreprises, économie présentielle ou productive) ; établissements
+  employeurs par tranche d'effectifs, par ordre alphabétique.
+- **Garde-fous.** Secret statistique des petits effectifs (URSSAF) repris tel quel ; statut de diffusion de Sirene
+  respecté (une personne qui a refusé la diffusion n'apparaît jamais) ; procédures collectives en nombres seulement,
+  sans nom, sauf décision de T ; aucune projection (section 1 b).
 
 **Pour chaque lot, concrètement :**
 
@@ -114,3 +173,6 @@ Principes :
 4. Les naissances passées, présentées comme repère pour les effectifs scolaires, te conviennent-elles, sans prévision ?
 5. Pour la lecture par quartier, quelles villes et quels indicateurs en premier ?
 6. Après la consolidation, l'ordre proposé te convient-il : vieillissement en éventail, fiches en 4 espaces, comparaison libre, espace Produire ?
+7. Presse locale (lot 10) : quels médias, quelles rubriques exclues, combien de temps garder un article ?
+8. Investissements (lot 11) : nomme-t-on les entreprises titulaires des marchés, et à partir de quel montant ?
+9. Vie des entreprises (lot 12) : procédures collectives en nombres seulement, ou avec le nom des sociétés ?

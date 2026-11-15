@@ -192,6 +192,20 @@ un choix délibéré, à rouvrir avec T.
 
 **Données** : comparaisons déjà calculées. **Effort** : faible.
 
+## I. Ce qui se dit, ce qui se construit, ce qui se crée (demandes de T du 15 novembre)
+
+**Pourquoi décisif.** Les chiffres disent l'état d'un territoire ; la presse, les marchés publics et la vie des
+entreprises disent ce qui s'y passe. Un agent qui prépare une réunion cherche les trois au même endroit.
+
+- **Ce qui se dit.** Les articles des médias locaux, rattachés au territoire et au thème par règles : titre, média,
+  date et lien seulement (droits voisins). Une rubrique « Ce qui se dit » dans le portrait et dans chaque thème.
+- **Ce qui se construit.** Les marchés publics notifiés (DECP) avec leurs entreprises titulaires, les avis de marché
+  en cours (BOAMP), les aides à l'investissement reçues : quels travaux, pour quoi, avec qui, et ce qui vient.
+- **Ce qui se crée.** Créations et fermetures d'entreprises, secteurs et types de marché, effectifs salariés,
+  procédures collectives en nombres.
+
+Détail, sources, risques et décisions : `suite-et-anticipation.md`, lots 10 à 12. **Effort** : élevé pour chacun.
+
 ## F. Ce qui vient
 
 - **Échéances** des documents obligatoires de chaque collectivité (registre des obligations, en attente de
@@ -258,6 +272,7 @@ information d'urbanisme autant que de culture.
 5. Chargement des nuances politiques et des sièges ; nuance comme simple contexte, jamais croisée ; palette par
    blocs (C).
 6. Ordre de développement ci-dessous.
+7. Presse locale, investissements publics, vie des entreprises (I) : médias retenus, entreprises nommées ou non.
 
 ## Ordre proposé
 
@@ -270,3 +285,6 @@ information d'urbanisme autant que de culture.
 | 5 | Coloration des atouts et vigilances dans le tableau de bord | Sens et affichage (1, 2) | Faible |
 | 6 | Visages et liens officiels des élus | Personnel (4) | Faible |
 | 7 | Quoi de neuf depuis une date, dossier partagé | Non | Faible |
+| 8 | Ce qui se construit : marchés publics, entreprises titulaires, travaux à venir, aides reçues | Entreprises nommées (7) | Élevé |
+| 9 | Ce qui se crée : vie économique des entreprises | Procédures collectives (7) | Moyen |
+| 10 | Ce qui se dit : presse locale par territoire et par thème | Médias et rubriques (7) | Élevé |
