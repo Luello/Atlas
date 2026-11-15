@@ -214,6 +214,99 @@ export function kitSubvention(dossier, slug) {
 	};
 }
 
+/** Une vue détaillée en tableau de document : répartition, faits ou grille ; les courbes restent sur la fiche. */
+function vueEnTableau(v, meta, nom) {
+	if (!v || !v.lignes?.length) return null;
+	const source = [meta.sources[v.source]?.producteur, v.periode].filter(Boolean).join(', ');
+	if (v.type === 'repartition') {
+		const refs = v.lignes[0]?.refs?.map((r) => r.nom) ?? [];
+		const effectifs = v.lignes.some((l) => l.valeur_texte);
+		return {
+			type: 'tableau',
+			titre: v.titre,
+			entetes: ['', ...(effectifs ? ['Effectif'] : []), `${nom}${v.unite ? ` (${v.unite})` : ''}`, ...refs],
+			lignes: v.lignes.map((l) => [l.libelle, ...(effectifs ? [l.valeur_texte ?? '—'] : []), l.mesure_texte ?? '—', ...(l.refs ?? []).map((r) => r.mesure_texte ?? '—')]),
+			source
+		};
+	}
+	if (v.type === 'faits') {
+		return { type: 'tableau', titre: v.titre, entetes: ['Repère', 'Valeur'], lignes: v.lignes.map((l) => [l.libelle, l.valeur_texte ?? '—']), source };
+	}
+	if (v.type === 'grille') {
+		const n = v.lignes[0]?.cellules?.length ?? 0;
+		const entetes = v.entetes.length === n + 1 ? v.entetes : ['', ...v.entetes];
+		return {
+			type: 'tableau',
+			titre: v.titre,
+			entetes,
+			lignes: v.lignes.map((l) => [l.precision ? `${l.libelle} (${l.precision})` : l.libelle, ...l.cellules.map((c) => c.texte ?? '—')]),
+			source
+		};
+	}
+	return null;
+}
+
+// Plan type de l'analyse des besoins sociaux (propositions/kits-documents.md) : indicateurs et vues de chaque partie.
+const PLAN_ABS = [
+	{ id: 'presentation', titre: 'Présentation du territoire', indicateurs: ['D01', 'D02', 'D03N', 'D03M', 'C01'], vues: [['demographie', 'populations_legales'], ['contexte-territorial', 'aire_attraction']] },
+	{ id: 'familles', titre: 'Familles et enfance', indicateurs: ['D08', 'D06', 'ED1'], vues: [['demographie', 'familles'], ['education', 'ecoles']] },
+	{ id: 'ages', titre: 'Personnes âgées et autonomie', indicateurs: ['D04', 'D05', 'D07'], vues: [['demographie', 'ages'], ['demographie', 'personnes_seules'], ['demographie', 'vieillissement'], ['demographie', 'ages_projetes']] },
+	{ id: 'revenus', titre: 'Revenus et précarité', indicateurs: ['R01', 'R02', 'R05', 'R03', 'R03I'], vues: [['revenus-et-social', 'niveaux'], ['revenus-et-social', 'tranches_rfr']] },
+	{ id: 'emploi', titre: 'Emploi et insertion', indicateurs: ['E03', 'E06', 'ED2'], vues: [['emploi-et-economie', 'activite'], ['education', 'diplomes'], ['demographie', 'categories_sociales']] },
+	{ id: 'logement', titre: 'Logement', indicateurs: ['L04', 'L01V', 'L02', 'L06', 'L05'], vues: [['logement', 'statut'], ['logement', 'sru']] },
+	{ id: 'services', titre: 'Santé et accès aux services', indicateurs: ['S01', 'Q01', 'M02', 'M01', 'N01'], vues: [['sante', 'autres_soignants'], ['mobilites', 'voitures']] },
+	{ id: 'quartiers', titre: 'Lecture par quartier', indicateurs: [], vues: [['demographie', 'quartiers']] }
+];
+const A_COMPLETER_ABS = [
+	{ id: 'besoins', titre: 'Besoins exprimés par les habitants et les partenaires', texte: 'enquêtes, permanences, remontées des services et des associations.' },
+	{ id: 'offre', titre: "Offre d'action sociale existante et partenaires", texte: 'dispositifs du CCAS ou du CIAS, du département, de la CAF et des associations ; places et files actives.' },
+	{ id: 'orientations', titre: "Enjeux et orientations retenus par le conseil d'administration", texte: 'priorités, publics, actions et calendrier.' }
+];
+
+/** Kit « analyse des besoins sociaux » (F-DOC-02) : le socle statistique, partie par partie, en blocs prêts à exporter.
+ * Il assemble des phrases composées par modèles et des tableaux sourcés ; les parties qualitatives restent à écrire. */
+export function kitABS(dossier, slug) {
+	const { f, meta, vue, indicateurs } = socleDocuments(dossier, slug);
+	const parId = Object.fromEntries(indicateurs.map((i) => [i.id, i]));
+	const avecDepartement = f.type !== 'departement';
+	const parties = PLAN_ABS.map((p) => {
+		const retenus = p.indicateurs.map((id) => parId[id]).filter(Boolean);
+		const blocs = [];
+		const phrases = retenus.map((i) => i.phrase).filter(Boolean);
+		if (phrases.length) blocs.push({ type: 'paragraphe', texte: phrases.join(' ') });
+		if (retenus.length) {
+			blocs.push({
+				type: 'tableau',
+				titre: 'Indicateurs',
+				entetes: ['Indicateur', f.nom, ...(avecDepartement ? [meta.departement.nom] : []), 'France', 'Année', 'Source'],
+				lignes: retenus.map((i) => [
+					i.libelle,
+					`${i.valeur_texte}${i.unite ? ` ${i.unite}` : ''}`,
+					...(avecDepartement ? [i.departement ?? '—'] : []),
+					i.france ?? '—',
+					i.periode ?? '',
+					i.source ?? ''
+				])
+			});
+		}
+		for (const [theme, id] of p.vues) {
+			const v = vue(theme, id);
+			const t = vueEnTableau(v, meta, f.nom);
+			if (!t) continue;
+			if (v.lecture && !phrases.some((ph) => ph.includes(v.lecture))) blocs.push({ type: 'paragraphe', texte: v.lecture });
+			blocs.push(t);
+		}
+		const sources = [...new Set([...retenus.map((i) => i.source), ...p.vues.map(([th, id]) => meta.sources[vue(th, id)?.source]?.producteur)].filter(Boolean))];
+		return { id: p.id, titre: p.titre, blocs, sources };
+	}).filter((p) => p.blocs.length);
+	return {
+		resume: f.resume,
+		parties,
+		aCompleter: A_COMPLETER_ABS,
+		departement: meta.departement.nom
+	};
+}
+
 export function pageSources(dossier, slug) {
 	const f = lireFiche(dossier, slug);
 	// Annexe des sources (F-DOC-05) : celles des indicateurs et celles des vues détaillées, avec leur date.

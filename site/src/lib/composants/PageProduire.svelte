@@ -7,6 +7,9 @@
 		{ titre: "Fiche d'une page", texte: "L'essentiel du territoire sur une feuille A4, en noir et blanc, à emporter ou à joindre.", href: lienFiche(t.type, t.slug) },
 		{ titre: 'Note avant une réunion', texte: 'Repères, élus, programmes et aides reçues sur une page, avec une place pour vos notes.', href: lienProduire(t.type, t.slug, 'reunion') },
 		{ titre: 'Dossier de subvention', texte: "Un paragraphe de contexte et un tableau d'indicateurs au choix, sourcés, prêts à coller ; les aides de l'État déjà reçues.", href: lienProduire(t.type, t.slug, 'subvention') },
+		...(t.type === 'departement'
+			? []
+			: [{ titre: 'Analyse des besoins sociaux', texte: `Le socle statistique de l'analyse du ${t.type === 'commune' ? 'CCAS' : 'CIAS'}, partie par partie, sourcé ; à exporter en Word.`, href: lienProduire(t.type, t.slug, 'abs') }]),
 		{ titre: 'Texte, sources et export', texte: 'Texte pour un dossier, citation de la fiche, annexe des sources, tableau de tous les indicateurs en CSV.', href: lienSources(t.type, t.slug) }
 	]);
 </script>

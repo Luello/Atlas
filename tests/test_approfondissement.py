@@ -510,3 +510,25 @@ def test_lecture_par_quartier(chaine):
     assert pauvrete is None or "k" not in pauvrete["valeurs"]["212319801"]
     assert all(c["texte"] == "non diffusé" for c in zone[1:7])
     assert "quartiers" not in {v["id"] for v in lire("themes/communes/21425-montbard.json")["demographie"]}
+
+
+def test_plan_du_kit_abs_designe_des_indicateurs_et_des_vues_existants():
+    """Le plan de l'analyse des besoins sociaux (site) ne nomme que des indicateurs du registre et des vues connues."""
+    import yaml
+
+    from proto.fichiers import lire_texte
+
+    code = lire_texte(CONFIG.racine / "site" / "src" / "lib" / "server" / "territoire.js")
+    plan = code[code.index("const PLAN_ABS") : code.index("const A_COMPLETER_ABS")]
+    registre = yaml.safe_load(lire_texte(CONFIG.racine / "registres" / "indicateurs_prototype.yaml"))
+    connus = {i["id"] for i in registre["indicateurs"]}
+    ids = set(re.findall(r"'([A-Z]{1,2}\d{2}[A-Z]?)'", plan))
+    assert ids and ids <= connus, ids - connus
+    vues = re.findall(r"\['([a-z-]+)', '([a-z_]+)'\]", plan)
+    assert vues and all(v in a.METHODES_VUES for _, v in vues)
+
+
+def test_questions_des_themes_sans_prediction_du_climat():
+    """Chaque thème pose une question ; aucune ne promet d'évolution du climat (pas de prédiction pour l'instant)."""
+    for _, question in a.THEMES:
+        assert question.endswith("?") and "climat" not in question.lower()
