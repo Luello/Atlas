@@ -137,6 +137,7 @@ dimensions:
       - depenses-de-fonctionnement-par-habitant
       - capacite-de-desendettement
       - participation-au-premier-tour-des-elections-municipales
+      - nuance-du-conseil-municipal
     symboles: [subventions-d-investissement-de-l-etat-recues-detr-dsil-dpv-dsid]
     series:
       - {id: depenses-fonctionnement, theme: finances-locales, vue: fonctionnement, serie: Dépenses de fonctionnement}

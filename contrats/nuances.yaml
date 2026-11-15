@@ -1,0 +1,85 @@
+# Familles de nuances politiques, pour la couleur seulement (demande de T du 15 novembre). PROPOSITION À VALIDER PAR T.
+#
+# Le site affiche toujours le libellé du ministère de l'Intérieur (« Liste divers droite ») ; la famille ne sert qu'à
+# choisir une teinte, pour que la nuance se lise d'un coup d'œil dans « Qui décide » et sur la carte. Elle n'est ni un
+# groupe, ni un filtre, ni un critère de comparaison entre territoires.
+#
+# Rattachements discutables, signalés à T : LUDR et UDR (« union des droites pour la République ») et LDSV, DSV
+# (« droite souverainiste ») rangées à droite ; LREG, REG (régionalistes) avec les divers ; ENS (« Ensemble ! ») au
+# centre. Une nuance absente de cette grille s'affiche avec son libellé, sans couleur.
+
+familles:
+  extreme_gauche: {libelle: Extrême gauche, couleur: "#7f1d2d"}
+  gauche: {libelle: Gauche, couleur: "#d6604d"}
+  ecologistes: {libelle: Écologistes, couleur: "#4d9a5b"}
+  centre: {libelle: Centre, couleur: "#e8b04a"}
+  droite: {libelle: Droite, couleur: "#4a78b8"}
+  extreme_droite: {libelle: Extrême droite, couleur: "#2a3350"}
+  divers: {libelle: Divers et régionalistes, couleur: "#9c8f7d"}
+  non_attribuee: {libelle: Nuance non attribuée, couleur: "#e8e4da"}
+
+# Ordre de la légende : de l'extrême gauche à l'extrême droite, puis les divers et l'absence de nuance.
+ordre: [extreme_gauche, gauche, ecologistes, centre, droite, extreme_droite, divers, non_attribuee]
+
+codes:
+  # Municipales 2026 (listes) : libellés lus dans le fichier des candidatures (S335).
+  LEXG: extreme_gauche
+  LCOM: gauche
+  LFI: gauche
+  LSOC: gauche
+  LDVG: gauche
+  LUG: gauche
+  LECO: ecologistes
+  LVEC: ecologistes
+  LDVC: centre
+  LUC: centre
+  LREN: centre
+  LMDM: centre
+  LHOR: centre
+  LUDI: centre
+  LLR: droite
+  LUD: droite
+  LDVD: droite
+  LUDR: droite
+  LDSV: droite
+  LRN: extreme_droite
+  LUXD: extreme_droite
+  LREC: extreme_droite
+  LEXD: extreme_droite
+  LDIV: divers
+  LREG: divers
+  # Législatives 2024 et sénatoriales 2026 (candidats) : libellés lus dans les candidatures sénatoriales (S338).
+  EXG: extreme_gauche
+  COM: gauche
+  FI: gauche
+  SOC: gauche
+  RDG: gauche
+  GEN: gauche
+  DVG: gauche
+  UG: gauche
+  ECO: ecologistes
+  VEC: ecologistes
+  DVC: centre
+  REN: centre
+  MDM: centre
+  HOR: centre
+  UDI: centre
+  PR: centre
+  ENS: centre
+  LR: droite
+  DVD: droite
+  UDR: droite
+  DSV: droite
+  RN: extreme_droite
+  UXD: extreme_droite
+  REC: extreme_droite
+  EXD: extreme_droite
+  DIV: divers
+  REG: divers
+
+# Nuances des législatives de 2024 absentes des fichiers chargés : libellés de la grille du ministère de l'Intérieur
+# pour ce scrutin, recopiés ici, à vérifier.
+libelles:
+  UG: Union de la gauche
+  ENS: Ensemble ! (Majorité présidentielle)
+  UXD: Union de l'extrême droite

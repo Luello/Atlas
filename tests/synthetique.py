@@ -384,6 +384,8 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                     "Libellé de la collectivité à statut particulier", "Nom de l'élu", "Prénom de l'élu", *personnel,
                     "Date de début du mandat"])
         w.writerow(["21", "Côte-d'Or", "", "", "SENA", "Teur", "M", "1950-01-01", "74", "x", "2020-10-01"])
+        # Sénateur sortant que le répertoire nomme encore après les sénatoriales de 2026.
+        w.writerow(["21", "Côte-d'Or", "", "", "ANCIEN", "Sortant", "M", "1950-01-01", "74", "x", "2017-10-01"])
     with open(brutes / "S306" / "v_commune_2026.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=",", quoting=csv.QUOTE_ALL)
         w.writerow(["TYPECOM", "COM", "REG", "DEP", "CTCD", "ARR", "TNCC", "NCC", "NCCENR", "LIBELLE", "CAN",
@@ -414,6 +416,54 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                 continue  # pas de résultat publié
             inscrits = max(1, round(pop * 0.75))
             w.writerow([dep, "x", code, "x", inscrits, round(inscrits * r.uniform(0.4, 0.8)), "x", "LDIV", "CANDIDAT"])
+    # Nuances des élus (demande de T du 15 novembre) : mêmes noms que le répertoire des élus, avec des colonnes
+    # personnelles jamais chargées. Dijon et Montbard ont une majorité nette ; une commune est pourvue au second tour,
+    # une autre n'a aucun élu dans les fichiers ; les petites communes n'ont pas de nuance attribuée.
+    for sid in ("S333", "S334", "S335", "S336", "S337", "S338"):
+        (brutes / sid).mkdir(parents=True, exist_ok=True)
+    tete = ["NOMPSN", "PREPSN", "DATNAIPSN", "SEXPSN", "CODPRO", "EFFECTIF_LEGAL", "CODDPT", "CODCOM", "IND_ELU_EPCI",
+            "CODE_NUANCE_DE_LISTE", "CODE_PERSONNALITE", "TOUR_ELECTION"]
+    tours = {1: [], 2: []}
+    for i, (code, pop, dep) in enumerate(communes):
+        if i == 5 and code not in ("21231", "21425"):
+            continue  # aucun élu dans les fichiers du ministère
+        liste = {"21231": "LUG", "21425": "LDVD"}.get(code) or ("" if pop < 1000 else ("LDVD", "LUG", "LDIV")[i % 3])
+        tour = 2 if i == 4 and code not in ("21231", "21425") else 1
+        for k in range(1 if i == 7 else 4):
+            nuance = "LRN" if k == 3 and liste else liste  # une opposition élue
+            tours[tour].append([f"NOM{i}-{k}", f"Prénom{k}", "1970-01-01", "F", "38", "15", dep, code, "", nuance, "",
+                                tour])
+    for tour, sid, nom in ((1, "S333", "Municipales_2026_-_Candidats_Elus_-_Tour_1_2026-03-20.csv"),
+                           (2, "S334", "Municipales_2026_-_Candidats_Elus_-_France_entière_-_Tour_2_2026-03-23.csv")):
+        with open(brutes / sid / nom, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(tete)
+            w.writerows(tours[tour])
+    with open(brutes / "S335" / "Municipales_2026_-_Candidatures_-_France_entière_-_Tour_1_2026-03-06.csv", "w",
+              newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code circonscription", "Code nuance de liste", "Nuance de liste", "Nom sur le bulletin de vote"])
+        for code, libelle in (("LDVD", "Liste divers droite"), ("LUG", "Liste d'union à gauche"),
+                              ("LDIV", "Liste divers"), ("LRN", "Liste Rassemblement National")):
+            w.writerow(["21231", code, libelle, "CANDIDAT"])
+    with open(brutes / "S336" / "resultats-definitifs-par-circonscription.csv", "w", newline="",
+              encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        candidats = [f"{c} {k}" for k in range(1, 5) for c in ("Nuance candidat", "Nom candidat", "Prénom candidat",
+                                                                "Voix", "Elu")]
+        w.writerow(["Code circonscription législative", *candidats])
+        # La 4e circonscription a été pourvue au premier tour : elle n'est pas dans le fichier du second tour.
+        w.writerow(["2101", "RN", "AUTRE", "Candidat", "100", "", "UG", "DEP2101", "Élue", "200", "élu", *[""] * 10])
+    with open(brutes / "S337" / "Sénatoriales_2026_-_Candidats_Elus.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["CODDPT", "NOMPSN", "PREPSN", "DATNAIPSN", "CODE_NUA"])
+        w.writerow(["21", "SENA", "Teur", "1950-01-01", "LR"])
+        w.writerow(["21", "NOUVEAU", "Arrivant", "1960-01-01", "DVG"])  # pas encore dans le répertoire des élus
+    with open(brutes / "S338" / "Sénatoriales_2026_-_Candidatures_Individuelles_-_Scrutin_majoritaire.csv", "w",
+              newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code département", "Code nuance", "Nuance du candidat", "Nom du candidat"])
+        w.writerow(["21", "LR", "Les Républicains", "SENA"])
     with open(brutes / "S309" / "Liste_des_communes_beneficiaires_COG_2026_.csv", "w", newline="",
               encoding="utf-8") as f:
         f.write('"insee_com","lib_com","id_pvd","date_signature"\n"21425","Montbard","pvd-27-21-7","18/06/2021"\n')

@@ -195,8 +195,17 @@ def construire_fond(contours: dict[str, dict], epci_de: dict[str, str | None], l
     exterieur = [s for s, p in proprietaires.items() if len(p) == 1]
     entre_epci = [s for s, p in proprietaires.items() if len(p) == 2 and epci_de.get(p[0]) != epci_de.get(p[1])]
     tracer = lambda segs: "".join(_chemin(ligne, False) for ligne in _relier(segs))  # noqa: E731
+    # Contour propre de chaque intercommunalité (partie du département) : ses segments qui la séparent d'une autre ou
+    # de l'extérieur. La carte souligne ainsi l'intercommunalité d'un territoire sans tracer ses limites internes.
+    bords: dict[str, list] = {}
+    for s, p in proprietaires.items():
+        dans = [epci_de.get(x) for x in p]
+        for e in set(dans):
+            if e is not None and dans.count(e) == 1:
+                bords.setdefault(e, []).append(s)
     return {"viewBox": f"0 0 {largeur} {hauteur}", "largeur": largeur, "hauteur": hauteur, "communes": communes,
-            "departement": tracer(exterieur), "epci": tracer(entre_epci), "metres_par_unite": round(1 / echelle, 3)}
+            "departement": tracer(exterieur), "epci": tracer(entre_epci), "metres_par_unite": round(1 / echelle, 3),
+            "contours_epci": {e: tracer(bords[e]) for e in sorted(bords)}}
 
 
 # ------------------------------------------------------------------------- classes
@@ -255,6 +264,30 @@ def couche(ident: str, titre: str, theme: str | None, unite: str, source: str, p
             "etats": [{"mot": m, "n": n} for m, n in sorted(etats.items(), key=lambda x: -x[1])], "valeurs": valeurs}
 
 
+def couche_categories(ident: str, titre: str, theme: str | None, source: str, periode: str | None,
+                      lignes: dict[str, tuple[str, str] | None], familles: dict, ordre: list[str]) -> dict:
+    """Couche de catégories (nuance du conseil municipal) : même forme qu'une couche d'aplats, une classe par famille.
+
+    `lignes` : {code: (famille, texte)} ou None quand la donnée manque. La teinte porte sa couleur de secours
+    (« --nuance-gauche, #d6604d ») : la couche se lit sur toute page, même sans variable CSS déclarée."""
+    presentes = [f for f in ordre if any(x and x[0] == f for x in lignes.values())]
+    rang = {f: k for k, f in enumerate(presentes)}
+    valeurs, comptes, manquantes = {}, [0] * len(presentes), 0
+    for code, x in lignes.items():
+        if x and x[0] in rang:
+            valeurs[code] = {"k": rang[x[0]], "t": x[1]}
+            comptes[rang[x[0]]] += 1
+        else:
+            manquantes += 1
+            valeurs[code] = {"m": MOTS_ETAT["pas_encore_disponible"]}
+    return {"id": ident, "slug": slug(ident), "titre": titre, "theme": theme, "unite": "", "source": source,
+            "periode": periode, "mode": "aplats", "categories": True, "fiche": None, "maximum": 0,
+            "classes": [{"libelle": familles[f]["libelle"], "teinte": f"--nuance-{f.replace('_', '-')}, "
+                         f"{familles[f]['couleur']}", "n": n} for f, n in zip(presentes, comptes, strict=True)],
+            "etats": [{"mot": MOTS_ETAT["pas_encore_disponible"], "n": manquantes}] if manquantes else [],
+            "valeurs": valeurs}
+
+
 # ------------------------------------------------------------------------- aperçus SVG
 
 
@@ -268,7 +301,10 @@ def jetons_atlas(chemin: Path | None = None) -> dict[str, str]:
 
 def apercu(fond: dict, cou: dict | None, jetons: dict[str, str], titre: str) -> str:
     """Carte autonome, sans interaction : pour les vignettes des pages et le repère de situation."""
-    teinte = lambda n, defaut="#cccccc": jetons.get(n, defaut)  # noqa: E731
+    def teinte(n: str, defaut: str = "#cccccc") -> str:
+        nom, _, secours = n.partition(",")  # « --nuance-gauche, #d6604d » : couleur de secours après la virgule
+        return jetons.get(nom.strip(), secours.strip() or defaut)
+
     neutre = teinte("--carte-fond", "#efece5")
     morceaux = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{fond["viewBox"]}" role="img"><title>{titre}</title>']
     pattern = teinte("--donnees-sans", "#d9d6cf")

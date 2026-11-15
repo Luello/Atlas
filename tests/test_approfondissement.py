@@ -138,6 +138,20 @@ def test_fond_tire_contour_et_limites_des_frontieres_partagees():
     assert fond["epci"].count("M") == 1  # une seule limite : entre b et c, pas entre a et b
 
 
+def test_contour_propre_de_chaque_intercommunalite_sans_ses_limites_internes():
+    fond = k.construire_fond(
+        {"a": carre(5.0, 47.0), "b": carre(5.1, 47.0), "c": carre(5.2, 47.0)}, {"a": "e1", "b": "e1", "c": "e2"}, 300
+    )
+    assert set(fond["contours_epci"]) == {"e1", "e2"}
+
+    def cotes(d):  # nombre de segments de chaque anneau du chemin
+        return [len(m.split("l")[1].replace("-", " -").split()) // 2 for m in d.split("M")[1:]]
+
+    # e1 réunit a et b : un seul anneau, ses 6 côtés extérieurs, sans la frontière entre a et b.
+    assert cotes(fond["contours_epci"]["e1"]) == [6]
+    assert cotes(fond["contours_epci"]["e2"]) == [4]
+
+
 def test_un_secret_n_a_jamais_la_couleur_d_une_valeur():
     c = k.couche(
         "x",
@@ -281,6 +295,40 @@ def test_theme_acteurs_et_gouvernance(chaine):
     assert [ligne["libelle"][:3] for ligne in dijon["executif_intercommunal"]["lignes"]] == ["Pré", "1er", "2em", "10e"]
     contexte = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["contexte-territorial"]}
     assert contexte["aire_attraction"]["lignes"][-1]["valeur_texte"] == "Commune-centre du pôle"
+
+
+def test_nuances_des_elus_dans_qui_decide_et_sur_la_carte(chaine):
+    """Demande de T du 15 novembre : la nuance attribuée par le ministère, avec sa couleur de famille."""
+    for sid in ("S333", "S334", "S336", "S337"):
+        colonnes = {r[0] for r in chaine.execute(f"DESCRIBE brut_{sid}").fetchall()}
+        assert not colonnes & {"DATNAIPSN", "SEXPSN", "CODPRO", "Voix 1"}  # rien de personnel au-delà du nom
+    montbard = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["acteurs-et-gouvernance"]}
+    maire = montbard["executif_communal"]["lignes"][0]["personnes"][0]
+    assert (maire["nuance"], maire["libelle"], maire["famille"]) == ("LDVD", "Liste divers droite", "droite")
+    m = montbard["executif_communal"]["majorite"]
+    assert (m["nuance"], m["elus"], m["total"]) == ("LDVD", 3, 4)
+    dijon = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["acteurs-et-gouvernance"]}
+    deputes = {ligne["libelle"]: ligne["personnes"] for ligne in dijon["parlementaires"]["lignes"]
+               if ligne.get("personnes")}
+    nuances = {p["nom"]: p["nuance"] for ps in deputes.values() for p in ps}
+    # 1re circonscription : élue au second tour, nuance retrouvée ; 4e : pourvue au premier tour, non retrouvée.
+    assert nuances[next(k for k in nuances if "DEP2101" in k.upper())] == "UG"
+    assert nuances[next(k for k in nuances if "DEP2104" in k.upper())] is None
+    assert nuances[next(k for k in nuances if "SENA" in k.upper())] == "LR"
+    # Le répertoire n'a pas encore pris en compte les sénatoriales : l'écart est dit, aucun nom n'est remplacé.
+    assert nuances[next(k for k in nuances if "ANCIEN" in k.upper())] is None
+    ecart = next(n for n in dijon["parlementaires"]["notes"] if "nomme encore" in n)
+    assert "ANCIEN" in ecart.upper() and "NOUVEAU" in ecart.upper() and "SENA" in ecart.upper()
+    assert ecart.endswith("qui n'en fait pas partie.")
+    # Élus communautaires : aucun n'est conseiller municipal dans les fichiers, donc aucune nuance devinée.
+    metropole = dijon["executif_intercommunal"]["lignes"]
+    assert all(p["nuance"] is None for ligne in metropole for p in ligne.get("personnes", []))
+    couche = lire("cartes/couches/nuance-du-conseil-municipal.json")
+    assert couche["categories"] and couche["unite"] == ""
+    familles = [c["libelle"] for c in couche["classes"]]
+    assert {"Gauche", "Droite"} <= set(familles)
+    assert couche["valeurs"]["21425"]["t"] == "Liste divers droite (LDVD) · 3 élus sur 4"
+    assert couche["valeurs"]["21231"]["k"] == familles.index("Gauche")
 
 
 def test_qui_vit_ici_en_phrases_par_modeles(chaine):

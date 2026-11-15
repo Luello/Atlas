@@ -1314,3 +1314,131 @@ sources:
       intitule: {nom: intitule}
       subvention: {nom: subvention}
       cout_ht: {nom: cout_ht}
+
+  # ---------------------------------------------------------------- nuances politiques (demande de T du 15 novembre)
+  # « Qui décide » montre la nuance de chaque élu et la carte celle du conseil municipal. Nuance attribuée par le
+  # ministère de l'Intérieur à la liste ou au candidat au moment de l'élection : jamais déduite, jamais un classement.
+  # Seuls le nom, le prénom, le territoire et le code de nuance sont chargés : ni date de naissance, ni profession.
+
+  - id: S333
+    nom: Élections municipales 2026, conseillers élus au premier tour
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 69b82a7de5d58cc06ad35ce0
+      ressource: {titre: "^Municipales 2026 - Candidats Elus - Tour 1_", format: csv}
+    geographie: COG en vigueur au scrutin
+    donnees_personnelles: Nom, prénom, commune et nuance de la liste seulement
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: ";"}
+      garder: [NOMPSN, PREPSN, CODCOM, CODE_NUANCE_DE_LISTE]
+    colonnes:
+      nom: {nom: NOMPSN}
+      prenom: {nom: PREPSN}
+      code_commune: {nom: CODCOM}
+      nuance: {nom: CODE_NUANCE_DE_LISTE}
+
+  - id: S334
+    nom: Élections municipales 2026, conseillers élus au second tour
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 69c17fed9f18c7781fd11a14
+      ressource: {titre: "^Municipales 2026 - Candidats Elus - France enti.re - Tour 2_", format: csv}
+    geographie: COG en vigueur au scrutin
+    donnees_personnelles: Nom, prénom, commune et nuance de la liste seulement
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: ";"}
+      garder: [NOMPSN, PREPSN, CODCOM, CODE_NUANCE_DE_LISTE]
+    colonnes:
+      nom: {nom: NOMPSN}
+      prenom: {nom: PREPSN}
+      code_commune: {nom: CODCOM}
+      nuance: {nom: CODE_NUANCE_DE_LISTE}
+
+  - id: S335
+    nom: Élections municipales 2026, listes candidates au premier tour (libellés des nuances)
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 69a24d41280ad1aa5193e487
+      ressource: {titre: "^Municipales 2026 - Candidatures - France enti.re - Tour 1_", format: csv}
+    geographie: sans objet (grille des nuances)
+    # Seule la grille code → libellé est lue : aucun candidat n'est chargé.
+    donnees_personnelles: aucune (ni nom, ni prénom chargés)
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: ";"}
+      garder: [Code nuance de liste, Nuance de liste]
+    colonnes:
+      code: {nom: Code nuance de liste}
+      libelle: {nom: Nuance de liste}
+
+  - id: S336
+    nom: Élections législatives 2024, résultats définitifs du second tour par circonscription
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 668b4092826ddcf70e9e62cd
+      ressource: {titre: '^resultats-definitifs-par-circonscription.csv$', format: csv}
+    geographie: circonscriptions législatives de 2024
+    # Les circonscriptions pourvues dès le premier tour n'y figurent pas : leur député n'a pas de nuance chargée.
+    donnees_personnelles: Nom, prénom et nuance des candidats seulement ; voix non chargées
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: ";"}
+      garder: [Code circonscription législative,
+               Nuance candidat 1, Nom candidat 1, Prénom candidat 1, Elu 1,
+               Nuance candidat 2, Nom candidat 2, Prénom candidat 2, Elu 2,
+               Nuance candidat 3, Nom candidat 3, Prénom candidat 3, Elu 3,
+               Nuance candidat 4, Nom candidat 4, Prénom candidat 4, Elu 4]
+    colonnes:
+      circonscription: {nom: Code circonscription législative}
+      nuance: {nom: Nuance candidat 1}
+      nom: {nom: Nom candidat 1}
+      prenom: {nom: Prénom candidat 1}
+      elu: {nom: Elu 1}
+
+  - id: S337
+    nom: Élections sénatoriales 2026, sénateurs élus
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6ab9abea8ebfc5bc472f3924
+      ressource: {titre: "Candidats Elus", format: csv}
+    geographie: départements de la série 2 renouvelée en septembre 2026
+    donnees_personnelles: Nom, prénom, département et nuance seulement
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: ";"}
+      garder: [NOMPSN, PREPSN, CODE_NUA, CODDPT]
+    colonnes:
+      nom: {nom: NOMPSN}
+      prenom: {nom: PREPSN}
+      nuance: {nom: CODE_NUA}
+      departement: {nom: CODDPT}
+
+  - id: S338
+    nom: Élections sénatoriales 2026, candidatures au scrutin majoritaire (libellés des nuances)
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 6aa4644c63519c97bb2e366a
+      ressource: {titre: "Candidatures Individuelles", format: csv}
+    geographie: sans objet (grille des nuances)
+    donnees_personnelles: aucune (ni nom, ni prénom chargés)
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: ";"}
+      garder: [Code nuance, Nuance du candidat]
+    colonnes:
+      code: {nom: Code nuance}
+      libelle: {nom: Nuance du candidat}

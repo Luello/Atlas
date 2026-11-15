@@ -17,7 +17,7 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import anticiper, approfondissement, cartographie, enjeux, methode, patrimoine
+from . import anticiper, approfondissement, cartographie, enjeux, methode, nuances, patrimoine
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -507,7 +507,7 @@ def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources:
 
     def decrire(slugs: list[str]) -> list[dict]:
         return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche")}
-                for s in slugs if s in couches]
+                | ({"categories": True} if couches[s].get("categories") else {}) for s in slugs if s in couches]
 
     ecrire(sortie / "analyse.json", {
         "axes": modele["axes"],
@@ -517,6 +517,34 @@ def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources:
                         "series": [series[r["id"]] for r in d.get("series", []) if r["id"] in series]}
                        for d in modele["dimensions"]],
     })
+
+
+def couche_nuances(con, communes: list[dict], sources: dict) -> dict:
+    """Nuance la plus représentée parmi les conseillers municipaux élus en 2026 (demande de T du 15 novembre).
+
+    Par commune seulement : un conseil communautaire n'a pas de nuance. Une commune à égalité entre deux nuances, ou
+    sans élu dans les fichiers, reste « pas encore disponible » plutôt que de recevoir une couleur choisie."""
+    passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall())
+    nu = nuances.Nuances(con, communes[0]["departement"], passage)
+    lignes = {}
+    for c in communes:
+        m = nu.majorite(c["code"])
+        lignes[c["code"]] = None if not m else (m["famille"] or "divers", m["libelle"] + (
+            f" ({m['nuance']})" if m["nuance"] else "") + f" · {m['elus']} élus sur {m['total']}")
+    cou = cartographie.couche_categories(
+        "nuance-du-conseil-municipal", "Nuance la plus représentée au conseil municipal", "Acteurs et gouvernance",
+        sources["S333"]["producteur"], "2026", lignes, nu.familles, grille_ordre(nu))
+    cou["methode"] = [
+        "Nuance attribuée par le ministère de l'Intérieur à la liste de chaque conseiller élu en mars 2026 ; la "
+        "couleur est celle de la nuance la plus représentée au conseil. « Nuance non attribuée » : le ministère n'en a "
+        "pas donné, comme dans la plupart des petites communes.",
+        "Familles de couleur proposées, à valider : le libellé du ministère reste affiché au survol. Aucun classement.",
+    ]
+    return cou
+
+
+def grille_ordre(nu) -> list[str]:
+    return nuances.grille().get("ordre", list(nu.familles))
 
 
 def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogue: list[dict], sources: dict) -> dict:
@@ -583,6 +611,8 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
                                      "habitants par km².",
                                      "Seuils fixes, repris des maquettes de la conception. Couche hors du registre des "
                                      "indicateurs : à valider."]
+    if existe(con, "brut_S333") or existe(con, "brut_S334"):
+        couches.append(couche_nuances(con, communes, sources))
     jetons = cartographie.jetons_atlas()
     communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "e": noms[c]["epci"], "d": g["d"], "x": g["x"],
                       "y": g["y"]} for c, g in fond["communes"].items() if c in noms]
@@ -590,7 +620,7 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
     intercommunalites = [{"c": e, "n": epci_noms[e][0], "s": epci_noms[e][1]}
                          for e in sorted({c["epci"] for c in communes if c["epci"]}) if e in epci_noms]
     ecrire(sortie / "cartes" / "fond.json", {k: fond[k] for k in ("viewBox", "largeur", "hauteur", "departement", "epci",
-                                                                  "metres_par_unite")}
+                                                                  "metres_par_unite", "contours_epci")}
            | {"communes": communes_fond, "intercommunalites": intercommunalites})
     ecrire(sortie / "cartes" / "couches.json", [{k: v for k, v in c.items() if k != "valeurs"} for c in couches])
     for c in couches:

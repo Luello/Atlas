@@ -704,3 +704,59 @@ S332:
     titre: musees-de-france-base-museofile.csv
     url: https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/museofile.csv
   nom: Répertoire des musées de France (base Muséofile)
+S333:
+  acquis_le: '2026-11-15T20:25:04Z'
+  fichiers:
+  - fichier: S333/Municipales_2026_-_Candidats_Elus_-_Tour_1_2026-03-20.csv
+    sha256: d5a136d55c05ad3bcc8b68235039bbfcadadfad360c3a707cfec1c31ef4a69bf
+    taille: 34750623
+    titre: Municipales 2026 - Candidats Elus - Tour 1_2026-03-20.csv
+    url: https://static.data.gouv.fr/resources/elections-municipales-2026-resultats-du-premier-tour/20260320-164100/municipales-2026-candidats-elus-france-entiere-tour-1-2026-03-20.csv
+  nom: Élections municipales 2026, conseillers élus au premier tour
+S334:
+  acquis_le: '2026-11-15T20:25:05Z'
+  fichiers:
+  - fichier: S334/Municipales_2026_-_Candidats_Elus_-_France_entière_-_Tour_2_2026-03-23.csv
+    sha256: f2da5e2ad6098d7786facd54742a8c81b78e31286f8e61d76e333390e9768c3a
+    taille: 3343593
+    titre: Municipales 2026 - Candidats Elus - France entière - Tour 2_2026-03-23.csv
+    url: https://static.data.gouv.fr/resources/elections-municipales-2026-resultats-du-scond-tour/20260323-180122/municipales-2026-candidats-elus-france-entiere-tour-2-2026-03-23.csv
+  nom: Élections municipales 2026, conseillers élus au second tour
+S335:
+  acquis_le: '2026-11-15T20:25:14Z'
+  fichiers:
+  - fichier: S335/Municipales_2026_-_Candidatures_-_France_entière_-_Tour_1_2026-03-06.csv
+    sha256: c78a7ec67779ec766b3bc9e3d295918a1ddecb12bb0a4cc6ba9f39df7ea2f35e
+    taille: 144523474
+    titre: Municipales 2026 - Candidatures - France entière - Tour 1_2026-03-06.csv
+    url: https://static.data.gouv.fr/resources/elections-municipales-2026-listes-candidates-au-premier-tour/20260313-152615/municipales-2026-candidatures-france-entiere-tour-1-2026-03-13.csv
+  nom: Élections municipales 2026, listes candidates au premier tour (libellés des
+    nuances)
+S336:
+  acquis_le: '2026-11-15T20:25:15Z'
+  fichiers:
+  - fichier: S336/resultats-definitifs-par-circonscription.csv
+    sha256: bcc062b9264dcf3dc1eac5463acf1e8743171b86385923e7f770fd9028271083
+    taille: 147285
+    titre: resultats-definitifs-par-circonscription.csv
+    url: https://static.data.gouv.fr/resources/elections-legislatives-des-30-juin-et-7-juillet-2024-resultats-definitifs-du-2nd-tour/20240710-170728/resultats-definitifs-par-circonscription.csv
+  nom: Élections législatives 2024, résultats définitifs du second tour par circonscription
+S337:
+  acquis_le: '2026-11-15T20:25:15Z'
+  fichiers:
+  - fichier: S337/Sénatoriales_2026_-_Candidats_Elus.csv
+    sha256: ee3dc1327717e9a7746c35574d0db8750903afb9632351b769b945be89dd75e8
+    taille: 10304
+    titre: Sénatoriales 2026 - Candidats Elus.csv
+    url: https://static.data.gouv.fr/resources/elections-senatoriales-2026-resultats/20260927-235109/senatoriales-2026-candidats-elus.csv
+  nom: Élections sénatoriales 2026, sénateurs élus
+S338:
+  acquis_le: '2026-11-15T20:25:15Z'
+  fichiers:
+  - fichier: S338/Sénatoriales_2026_-_Candidatures_Individuelles_-_Scrutin_majoritaire.csv
+    sha256: c4d61a0459e17ece8435d448b18ee986ac42e234489e9f9ff2fdc8abb49f4751
+    taille: 36336
+    titre: Sénatoriales 2026 - Candidatures Individuelles - Scrutin majoritaire.csv
+    url: https://static.data.gouv.fr/resources/elections-senatoriales-2026-candidatures-aux-scrutins-majoritaire-tour-1-et-proportionnel/20260918-152457/senatoriales-2026-candidatures-individuelles-scrutin-majoritaire.csv
+  nom: Élections sénatoriales 2026, candidatures au scrutin majoritaire (libellés
+    des nuances)

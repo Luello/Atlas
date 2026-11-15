@@ -1,8 +1,9 @@
 """Thème « Acteurs et gouvernance » : qui décide sur le territoire, et avec quels dispositifs de l'État.
 
 Noms, fonctions et dates de début, tels que le Répertoire national des élus les publie (décision de T du 11 novembre) :
-ni âge, ni profession, ni nuance politique ne sont chargés. Un territoire pour lequel le répertoire ne renseigne pas
-une fonction le dit en clair plutôt que de laisser un vide.
+ni âge ni profession ne sont chargés. Un territoire pour lequel le répertoire ne renseigne pas une fonction le dit en
+clair plutôt que de laisser un vide. Nuance politique de chaque élu et du conseil municipal (demande de T du
+15 novembre) : celle que le ministère de l'Intérieur a attribuée à l'élection, rattachée par `nuances.py`.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import re
 
 from .formats import formater
+from .nuances import Nuances
 
 ORDINAL = re.compile(r"^(\d+)")
 
@@ -35,8 +37,15 @@ def _communes(n: int) -> str:
     return f"{formater(n)} commune{'s' if n > 1 else ''}"
 
 
-def _fait(libelle: str, valeur: str) -> dict:
-    return {"libelle": libelle, "valeur_texte": valeur}
+def _liste(noms) -> str:
+    """« A », « A et B », « A, B et C »."""
+    noms = list(noms)
+    return " et ".join([", ".join(noms[:-1]), noms[-1]]) if len(noms) > 1 else "".join(noms)
+
+
+def _fait(libelle: str, valeur: str, personnes: list[dict] | None = None) -> dict:
+    """Une ligne ; `personnes` : chaque élu nommé, avec sa nuance quand elle est rattachée."""
+    return {"libelle": libelle, "valeur_texte": valeur} | ({"personnes": personnes} if personnes is not None else {})
 
 
 def _vue(ident: str, titre: str, source: str, lignes: list[dict], lecture: str | None = None,
@@ -57,13 +66,14 @@ def _cle_commune(code: str) -> str:
 
 
 def _fonctions(con, table: str, cle: str, colonne_fonction: str, colonne_date: str) -> dict[str, list[tuple]]:
-    """{clé: [(rang, fonction, personne, depuis)]} pour les élus qui ont une fonction."""
+    """{clé: [(rang, fonction, personne, depuis, prénom, nom)]} pour les élus qui ont une fonction."""
     sortie: dict[str, list[tuple]] = {}
     for k, nom, prenom, fonction, depuis in con.execute(
         f'SELECT "{cle}", "Nom de l\'élu", "Prénom de l\'élu", "{colonne_fonction}", "{colonne_date}" FROM {table} '
         f'WHERE coalesce("{colonne_fonction}", \'\') <> \'\''
     ).fetchall():
-        sortie.setdefault(str(k).strip(), []).append((_rang(fonction), fonction.strip(), _personne(prenom, nom), depuis))
+        sortie.setdefault(str(k).strip(), []).append((_rang(fonction), fonction.strip(), _personne(prenom, nom), depuis,
+                                                       prenom, nom))
     for v in sortie.values():
         v.sort()
     return sortie
@@ -116,19 +126,30 @@ def vues_acteurs(con, p) -> dict:
             conseillers.setdefault(str(canton), []).append(_personne(prenom, nom))
             if fonction and fonction.startswith("Président"):
                 president_cd = _personne(prenom, nom)
-    deputes: dict[str, list[str]] = {}
+    deputes: dict[str, list[tuple[str, str]]] = {}
     if _a(con, "brut_S304"):
         for circo, nom, prenom in con.execute(
             'SELECT "Code de la circonscription législative", "Nom de l\'élu", "Prénom de l\'élu" FROM brut_S304 '
             'WHERE "Code du département" = ? ORDER BY 1', [dep]
         ).fetchall():
-            deputes.setdefault(str(circo), []).append(_personne(prenom, nom))
-    senateurs = [_personne(pr, n) for n, pr in con.execute(
+            deputes.setdefault(str(circo), []).append((prenom, nom))
+    senateurs = [(pr, n) for n, pr in con.execute(
         'SELECT "Nom de l\'élu", "Prénom de l\'élu" FROM brut_S305 WHERE "Code du département" = ? ORDER BY 1', [dep]
     ).fetchall()] if _a(con, "brut_S305") else []
     cantons, circos, libelles = _rattachements(con, p)
     epci_de = dict(con.execute("SELECT code, epci FROM ref_communes").fetchall())
     noms_epci = {e.code: e.nom for e in p.epci}
+    membres_epci: dict[str, list[str]] = {}
+    for c, e in epci_de.items():
+        if e:
+            membres_epci.setdefault(e, []).append(c)
+    nu = Nuances(con, dep, dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall()))
+
+    def qui(prenom: str, nom: str, code: str | None) -> dict:
+        return {"nom": _personne(prenom, nom), **nu.decrire(code)}
+
+    note_municipale = ("Nuance : celle que le ministère de l'Intérieur a attribuée à la liste sur laquelle l'élu a été "
+                       "élu en 2026 ; « non attribuée » quand le ministère n'en a pas donné.")
 
     def executif_epci(siren: str) -> dict:
         fonctions = communautaires.get(siren, [])
@@ -137,8 +158,13 @@ def vues_acteurs(con, p) -> dict:
             return _vue("executif_intercommunal", titre, "S302", [],
                         "Le Répertoire national des élus ne renseigne pas les fonctions de cette intercommunalité à la "
                         "date de son extraction : président et vice-présidents n'y figurent pas.")
-        return _vue("executif_intercommunal", titre, "S302",
-                    [_fait(f, f"{qui}, depuis le {_date(depuis)}" if depuis else qui) for _, f, qui, depuis in fonctions])
+        membres = membres_epci.get(siren, [])
+        lignes = [_fait(f, f"{nomme}, depuis le {_date(depuis)}" if depuis else nomme,
+                        [qui(pr, n, nu.intercommunal(membres, pr, n))] if nu.municipales_chargees else None)
+                  for _, f, nomme, depuis, pr, n in fonctions]
+        return _vue("executif_intercommunal", titre, "S302", lignes,
+                    notes=[note_municipale + " Un élu conseiller dans plusieurs communes membres reste sans nuance."]
+                    if nu.municipales_chargees else [])
 
     def elus_du_departement(cantons_t: set, circos_t: set, tout: bool) -> list[dict]:
         vues = []
@@ -149,15 +175,31 @@ def vues_acteurs(con, p) -> dict:
         if lignes:
             vues.append(_vue("conseillers_departementaux", "Conseillers départementaux", "S303",
                              lignes if not tout else lignes[:1],
-                             f"{len(cantons_t)} cantons, deux conseillers par canton." if tout else None))
-        par = [_fait(f"Député, {_numero(c)} circonscription", ", ".join(deputes.get(c, [])) or "non renseigné")
+                             f"{len(cantons_t)} cantons, deux conseillers par canton." if tout else None,
+                             notes=["Nuances des conseillers départementaux (élections de 2021) : pas encore chargées."]
+                             if nu.municipales_chargees else []))
+        avec = nu.legislatives_chargees
+        par = [_fait(f"Député, {_numero(c)} circonscription",
+                     ", ".join(_personne(*x) for x in deputes.get(c, [])) or "non renseigné",
+                     [qui(pr, n, nu.depute(c, pr, n)) for pr, n in deputes.get(c, [])] if avec else None)
                for c in sorted(circos_t)]
         if senateurs:
-            par.append(_fait("Sénateurs du département", ", ".join(senateurs)))
+            par.append(_fait("Sénateurs du département", ", ".join(_personne(*x) for x in senateurs),
+                             [qui(pr, n, nu.senateur(pr, n)) for pr, n in senateurs]
+                             if nu.senatoriales_chargees else None))
         if par:
-            vues.append(_vue("parlementaires", "Parlementaires", "S304", par,
-                             notes=["Une commune partagée entre plusieurs cantons ou circonscriptions les a toutes."]
-                             if len(circos_t) > 1 and not tout else []))
+            notes = (["Une commune partagée entre plusieurs cantons ou circonscriptions les a toutes."]
+                     if len(circos_t) > 1 and not tout else [])
+            if avec or nu.senatoriales_chargees:
+                notes.append("Nuance attribuée par le ministère de l'Intérieur à l'élection : législatives de 2024 "
+                             "(second tour), sénatoriales de 2026. Un député arrivé depuis, en remplacement, n'en a pas.")
+            # Le répertoire peut ne pas avoir encore pris en compte les sénatoriales : l'écart est dit, rien n'est remplacé.
+            absents = [x for x in senateurs if nu.senatoriales_chargees and nu.senateur(*x) is None]
+            if absents:
+                notes.append(f"Élus aux sénatoriales de 2026 : {_liste(_personne(*x) for x in nu.senateurs_elus)}. "
+                             f"Le Répertoire national des élus nomme encore {_liste(_personne(*x) for x in absents)}, "
+                             f"qui n'en {'font' if len(absents) > 1 else 'fait'} pas partie.")
+            vues.append(_vue("parlementaires", "Parlementaires", "S304", par, notes=notes))
         return vues
 
     for t in p.tous:
@@ -165,11 +207,17 @@ def vues_acteurs(con, p) -> dict:
         membres = p.communes_de(t)
         if t.type == "commune":
             fonctions = municipaux.get(t.code, [])
-            vues.append(_vue("executif_communal", "Exécutif municipal", "S301",
-                             [_fait(f, f"{qui}, depuis le {_date(depuis)}" if depuis else qui)
-                              for _, f, qui, depuis in fonctions],
-                             None if fonctions else "Le Répertoire national des élus ne renseigne ni maire ni adjoint "
-                             "pour cette commune à la date de son extraction."))
+            vue = _vue("executif_communal", "Exécutif municipal", "S301",
+                       [_fait(f, f"{nomme}, depuis le {_date(depuis)}" if depuis else nomme,
+                              [qui(pr, n, nu.municipal(t.code, pr, n))] if nu.municipales_chargees else None)
+                        for _, f, nomme, depuis, pr, n in fonctions],
+                       None if fonctions else "Le Répertoire national des élus ne renseigne ni maire ni adjoint "
+                       "pour cette commune à la date de son extraction.",
+                       notes=[note_municipale] if nu.municipales_chargees else [])
+            if nu.municipales_chargees:
+                # Conseil municipal : la nuance la plus représentée parmi ses élus de 2026 (aucune à égalité).
+                vue["majorite"] = nu.majorite(t.code)
+            vues.append(vue)
             if epci_de.get(t.code):
                 vues.append(executif_epci(epci_de[t.code]))
             vues += elus_du_departement(cantons.get(t.code, set()), circos.get(t.code, set()), False)
