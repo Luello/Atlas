@@ -79,8 +79,11 @@ def _xls_ircom(dep: str, membres: list[tuple[str, int]], r: random.Random) -> by
     return b.getvalue()
 
 
-def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: list[str]) -> None:
-    """`communes` : (code, population, département) pour toutes les communes de France."""
+def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: list[str],
+            noms: dict[str, str] | None = None) -> None:
+    """`communes` : (code, population, département) pour toutes les communes de France ; `noms` : nom des communes du
+    département pilote (bases du patrimoine, qui nomment la commune au lieu de donner son code)."""
+    noms = noms or {}
     r = random.Random(GRAINE)
     # Le référentiel donne une population vide pour quelques communes (communes « mortes pour la France ») : 0.
     communes = [(c, p or 0, d) for c, p, d in communes]
@@ -728,10 +731,13 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     with open(brutes / "S077" / "conso_communes.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
         flux = [f"naf{a:02d}art{a + 1:02d}" for a in range(11, 25)]
-        w.writerow(["idcom", "idcomtxt", *flux, "naf11art25", "naf11art21", "naf21art25"])  # cumuls de même forme
+        # Cumuls de même forme que les flux. Surface de la commune en m² (couche de densité), tirée du code et non du
+        # hasard : les autres valeurs synthétiques restent celles des tests existants.
+        w.writerow(["idcom", "idcomtxt", *flux, "naf11art25", "naf11art21", "naf21art25", "surfcom2025"])
         for code, pop, _ in communes:
             valeurs = [round(pop * r.uniform(0, 4)) for _ in flux]
-            w.writerow([code, "x", *valeurs, sum(valeurs), sum(valeurs[:10]), sum(valeurs[10:])])
+            surface = (4 + int(code[-3:]) % 37) * 1_000_000
+            w.writerow([code, "x", *valeurs, sum(valeurs), sum(valeurs[:10]), sum(valeurs[10:]), surface])
 
     # S096 APL : une feuille de paramètres, puis une feuille par millésime, aux mêmes colonnes ; ligne d'unités après
     # l'en-tête. Le millésime ancien vaut 99 et les colonnes restreintes 88 : ils ne doivent jamais être lus.
@@ -766,6 +772,46 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     (brutes / "S002").mkdir(parents=True, exist_ok=True)
     with gzip.open(brutes / "S002" / "communes-100m.geojson.gz", "wt", encoding="utf-8") as f:
         json.dump({"type": "FeatureCollection", "features": entites}, f)
+
+    # S331 monuments historiques et S332 musées de France, au centre des carrés du damier (« latitude,longitude »).
+    def centre(i: int, dlat: float = 0.0, dlon: float = 0.0) -> str:
+        return f"{47.01 + (i // cote) * 0.02 + dlat:.5f},{4.01 + (i % cote) * 0.02 + dlon:.5f}"
+
+    nom = lambda i: noms.get(pilote[i], pilote[i])  # noqa: E731
+    (brutes / "S331").mkdir(parents=True, exist_ok=True)
+    entetes = ["Reference", "Titre_editorial_de_la_notice", "Denomination_de_l_edifice", "Typologie_de_la_protection",
+               "Date_et_typologie_de_la_protection", "Departement_format_numerique", "COG_Insee_lors_de_la_protection",
+               "Commune_forme_editoriale", "coordonnees_au_format_WGS84", "Format_abrege_du_siecle_de_construction",
+               "Date_de_la_derniere_mise_a_jour", "Auteur_de_l_edifice"]
+    monuments = [
+        # placé : code et point concordent
+        ["PA21900001", "Église Saint-Martin", "église", "classé MH", "1840 : classé MH", "21", pilote[0], nom(0),
+         centre(0), "12e s.;15e s.", "2026-01-15", "Personne Exemple"],
+        # placé par le nom : le code du fichier est un code postal, le point tombe dans la commune nommée
+        ["PA21900002", "Château", "château", "inscrit MH partiellement", "", "21", "21300", nom(1), centre(1),
+         "17e s.", "2026-01-15", ""],
+        # non placé : sans coordonnées
+        ["PA21900003", "Maison", "maison", "inscrit MH", "", "21", pilote[2], nom(2), "", "18e s.", "2026-01-15", ""],
+        # non placé : point à une dizaine de kilomètres de la commune déclarée
+        ["PA21900004", "Croix de chemin", "croix de chemin", "classé MH partiellement", "", "21", pilote[3], nom(3),
+         centre(10), "", "2026-01-15", ""],
+        # autre département : jamais lu
+        ["PA89900001", "Église", "église", "classé MH", "", "89", yonne, "x", "47.01,3.99", "", "2026-01-15", ""],
+    ]
+    with open(brutes / "S331" / "liste-des-immeubles-proteges-au-titre-des-monuments-historiques.csv", "w",
+              newline="", encoding="utf-8") as f:
+        csv.writer(f, delimiter="|").writerows([entetes, *monuments])
+    (brutes / "S332").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S332" / "musees-de-france-base-museofile.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, delimiter="|").writerows([
+            ["Identifiant", "Nom_officiel", "Lieu", "Code_postal", "Ville", "Departement", "Coordonnees",
+             "Domaine_thematique", "Date_de_mise_a_jour"],
+            ["M9001", "musée municipal", "", "21000", nom(0), "Côte-d'Or", centre(0, 0.002, 0.002).replace(",", ", "),
+             "Histoire", "2026-02-01"],
+            ["M9002", "musée du vin", "", "21000", "Ailleurs", "Côte-d'Or", centre(4).replace(",", ", "), "Ethnologie",
+             "2026-02-01"],
+            ["M9003", "musée de l'Yonne", "", "89000", "Auxerre", "Yonne", "47.79, 3.57", "Beaux-arts", "2026-02-01"],
+        ])
 
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)

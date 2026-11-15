@@ -153,14 +153,27 @@ def _relier(segments: list[tuple[tuple[int, int], tuple[int, int]]]) -> list[lis
     return lignes
 
 
+def cadre(contours: dict[str, dict], largeur: int = LARGEUR) -> dict:
+    """Passage du Lambert-93 aux unités d'un fond : origine (x0, y1), échelle et hauteur. Un point (X, Y) se place en
+    ((X − x0) · échelle, (y1 − Y) · échelle) ; deux fonds bâtis sur des contours différents se superposent ainsi."""
+    xs = [lambert93(*p[:2])[0] for g in contours.values() for a in anneaux(g) for p in a]
+    ys = [lambert93(*p[:2])[1] for g in contours.values() for a in anneaux(g) for p in a]
+    echelle = largeur / (max(xs) - min(xs))
+    return {"x0": min(xs), "y1": max(ys), "echelle": echelle, "hauteur": math.ceil((max(ys) - min(ys)) * echelle)}
+
+
+def superposition(local: dict, general: dict) -> list[float]:
+    """[s, tx, ty] : la transformation SVG « matrix(s 0 0 s tx ty) » qui pose un fond local sur le fond général."""
+    s = general["echelle"] / local["echelle"]
+    return [round(s, 6), round((local["x0"] - general["x0"]) * general["echelle"], 2),
+            round((general["y1"] - local["y1"]) * general["echelle"], 2)]
+
+
 def construire_fond(contours: dict[str, dict], epci_de: dict[str, str | None], largeur: int = LARGEUR) -> dict:
     """Fond du département : {viewBox, communes: {code: {d, x, y}}, departement, epci}."""
     projetes = {c: [[lambert93(*p[:2]) for p in a] for a in anneaux(g)] for c, g in contours.items()}
-    xs = [p[0] for rs in projetes.values() for a in rs for p in a]
-    ys = [p[1] for rs in projetes.values() for a in rs for p in a]
-    x0, y1 = min(xs), max(ys)
-    echelle = largeur / (max(xs) - x0)
-    hauteur = math.ceil((y1 - min(ys)) * echelle)
+    c = cadre(contours, largeur)
+    x0, y1, echelle, hauteur = c["x0"], c["y1"], c["echelle"], c["hauteur"]
 
     def point(p: tuple[float, float]) -> tuple[int, int]:
         return round((p[0] - x0) * echelle), round((y1 - p[1]) * echelle)
@@ -183,7 +196,7 @@ def construire_fond(contours: dict[str, dict], epci_de: dict[str, str | None], l
     entre_epci = [s for s, p in proprietaires.items() if len(p) == 2 and epci_de.get(p[0]) != epci_de.get(p[1])]
     tracer = lambda segs: "".join(_chemin(ligne, False) for ligne in _relier(segs))  # noqa: E731
     return {"viewBox": f"0 0 {largeur} {hauteur}", "largeur": largeur, "hauteur": hauteur, "communes": communes,
-            "departement": tracer(exterieur), "epci": tracer(entre_epci)}
+            "departement": tracer(exterieur), "epci": tracer(entre_epci), "metres_par_unite": round(1 / echelle, 3)}
 
 
 # ------------------------------------------------------------------------- classes

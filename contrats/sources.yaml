@@ -1212,6 +1212,54 @@ sources:
       code_iris: {nom: code_iris}
       nom_iris: {nom: nom_iris}
 
+  - id: S331
+    nom: Immeubles protégés au titre des monuments historiques (base Mérimée)
+    producteur: Ministère de la Culture
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5af120e5b595087cfabcde81
+      ressource: {titre: "^liste-des-immeubles-proteges", format: csv}
+    geographie: commune à la date de la protection (code officiel de l'époque), rattachée au COG 2026 ; coordonnées WGS84
+    # Lieux clés de la carte (décision de T du 15 novembre). Fichier national, séparé par « | » : seules les colonnes
+    # utiles sont gardées ; les personnes liées à l'édifice, les descriptions et l'historique ne sont pas chargés.
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: "|"}
+      garder: [Reference, Titre_editorial_de_la_notice, Denomination_de_l_edifice, Typologie_de_la_protection,
+               Date_et_typologie_de_la_protection, Departement_format_numerique, COG_Insee_lors_de_la_protection,
+               Commune_forme_editoriale, coordonnees_au_format_WGS84, Format_abrege_du_siecle_de_construction,
+               Date_de_la_derniere_mise_a_jour]
+    colonnes:
+      reference: {nom: Reference}
+      appellation: {nom: Titre_editorial_de_la_notice}
+      denomination: {nom: Denomination_de_l_edifice}
+      protection: {nom: Typologie_de_la_protection}
+      departement: {nom: Departement_format_numerique}
+      code_commune: {nom: COG_Insee_lors_de_la_protection}
+      coordonnees: {nom: coordonnees_au_format_WGS84}
+
+  - id: S332
+    nom: Répertoire des musées de France (base Muséofile)
+    producteur: Ministère de la Culture
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5d12ee8206e3e762c0c89a4c
+      ressource: {titre: "^musees-de-france-base-museofile", format: csv}
+    geographie: adresse et coordonnées WGS84 ; la commune est retrouvée par les contours (aucun code officiel au fichier)
+    verifie_le: 2026-11-15
+    lecture:
+      options: {delim: "|"}
+      garder: [Identifiant, Nom_officiel, Lieu, Code_postal, Ville, Departement, Coordonnees, Domaine_thematique,
+               Date_de_mise_a_jour]
+    colonnes:
+      identifiant: {nom: Identifiant}
+      nom: {nom: Nom_officiel}
+      ville: {nom: Ville}
+      departement: {nom: Departement}
+      coordonnees: {nom: Coordonnees}
+
   - id: S324
     nom: Populations légales (municipale, comptée à part et totale)
     producteur: INSEE

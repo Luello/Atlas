@@ -142,6 +142,8 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S325 à S328 | Recensement par IRIS : population par âge, logements, actifs et chômeurs, familles | INSEE | Melodi (`DS_RP_*_IRIS`) |
 | S329 | Revenus, pauvreté et niveau de vie par IRIS (Filosofi 2021) | INSEE | insee.fr (zip) |
 | S330 | Contours des IRIS de la Côte-d'Or (Contours... IRIS®) | IGN, INSEE | Géoplateforme (WFS) |
+| S331 | Immeubles protégés au titre des monuments historiques (base Mérimée) | Ministère de la Culture | data.gouv.fr ; colonnes utiles seulement, aucune personne liée à l'édifice |
+| S332 | Musées de France (base Muséofile) | Ministère de la Culture | data.gouv.fr |
 
 ## Règles appliquées
 
@@ -182,6 +184,10 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 - **Accueil** : recherche globale (territoire, thème, indicateur ; touche « / » depuis toute page), trois entrées, thèmes, cartes.
 - **Territoire** : portrait (résumé, carte de situation, chiffres clés, points signalés, thèmes à approfondir, ce que la fiche
   ne dit pas), puis une page par thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
+- **Lieux clés** (`proto/patrimoine.py`) : monuments historiques et musées de France placés à leurs coordonnées,
+  contrôlées contre la commune déclarée (code officiel ou nom, tolérance de 300 m) ; un lieu non placé reste compté,
+  sans position. Pictogramme en volume selon le type d'édifice nommé par la notice, jamais une représentation de
+  l'édifice ; liste par ordre alphabétique, lien vers la notice de la plateforme POP.
 - **Thème** : points signalés, chiffres clés, vues détaillées tirées des mêmes fichiers (`proto/approfondissement.py`), à
   l'échelle de la commune, de l'intercommunalité ou du département. Les quinze thèmes ont des données ; certains
   indicateurs restent à venir. Sécurité n'a que des vues détaillées, sans chiffre clé.

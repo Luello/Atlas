@@ -686,3 +686,21 @@ S330:
     titre: ''
     url: https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=STATISTICALUNITS.IRIS:contours_iris&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326&CQL_FILTER=code_insee%20LIKE%20%2721%25%27
   nom: Contours des IRIS de la Côte-d'Or (Contours... IRIS®)
+S331:
+  acquis_le: '2026-11-15T15:54:17Z'
+  fichiers:
+  - fichier: S331/liste-des-immeubles-proteges-au-titre-des-monuments-historiques.csv
+    sha256: a62edfdcc3487d90c4a7d470f8a24ee7ea4446f7a44d4b7deb41eca408cbae06
+    taille: 100208963
+    titre: liste-des-immeubles-proteges-au-titre-des-monuments-historiques.csv
+    url: https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv
+  nom: Immeubles protégés au titre des monuments historiques (base Mérimée)
+S332:
+  acquis_le: '2026-11-15T15:54:17Z'
+  fichiers:
+  - fichier: S332/musees-de-france-base-museofile.csv
+    sha256: 6115ba8c95f11800af71c5176ae3308d8651403bbbc4061de88eef4cba84afce
+    taille: 3367302
+    titre: musees-de-france-base-museofile.csv
+    url: https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/museofile.csv
+  nom: Répertoire des musées de France (base Muséofile)

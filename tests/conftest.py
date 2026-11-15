@@ -39,7 +39,8 @@ def chaine(dossier_donnees) -> duckdb.DuckDBPyConnection:
         "SELECT ancien_code FROM ref_passage WHERE ancien_code <> code ORDER BY 1 LIMIT 200").fetchall()]
     from tests import synthetique
 
-    synthetique.generer(dossier_donnees / "brutes", communes, anciens)
+    noms = dict(con.execute("SELECT code, nom FROM ref_communes WHERE departement = '21'").fetchall())
+    synthetique.generer(dossier_donnees / "brutes", communes, anciens, noms)
     cli.etape_charger(con)
     cli.etape_verifier(con)
     cli.etape_calculer(con)

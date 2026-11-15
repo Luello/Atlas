@@ -17,7 +17,7 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import anticiper, approfondissement, cartographie, enjeux, methode
+from . import anticiper, approfondissement, cartographie, enjeux, methode, patrimoine
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -571,9 +571,13 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
         if surfaces:
             densite = {c: ((n["population"] or 0) / (surfaces[c] / 1e6), "valeur")
                        for c, n in noms.items() if surfaces.get(c)}
+            # Période : celle de la population municipale publiée (mêmes valeurs que le référentiel, contrôle H3).
+            periode_population = con.execute(
+                "SELECT max(periode) FROM valeurs WHERE type = 'commune' AND indicateur = 'D01' "
+                "AND etat IN ('valeur', 'zero')").fetchone()[0]
             couches.insert(0, cartographie.couche(
                 "densite-de-population", "Densité de population", "Démographie", "habitants par km²",
-                f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", None, 1, densite,
+                f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", periode_population, 1, densite,
                 seuils=cartographie.SEUILS_DENSITE))
             couches[0]["methode"] = ["Population municipale ÷ surface de la commune (fichier du Cerema), en "
                                      "habitants par km².",
@@ -585,7 +589,8 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
     epci_noms = {r[0]: (r[1], r[2]) for r in con.execute("SELECT code, nom, slug FROM ref_epci").fetchall()}
     intercommunalites = [{"c": e, "n": epci_noms[e][0], "s": epci_noms[e][1]}
                          for e in sorted({c["epci"] for c in communes if c["epci"]}) if e in epci_noms]
-    ecrire(sortie / "cartes" / "fond.json", {k: fond[k] for k in ("viewBox", "largeur", "hauteur", "departement", "epci")}
+    ecrire(sortie / "cartes" / "fond.json", {k: fond[k] for k in ("viewBox", "largeur", "hauteur", "departement", "epci",
+                                                                  "metres_par_unite")}
            | {"communes": communes_fond, "intercommunalites": intercommunalites})
     ecrire(sortie / "cartes" / "couches.json", [{k: v for k, v in c.items() if k != "valeurs"} for c in couches])
     for c in couches:
@@ -596,6 +601,78 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
                  cartographie.apercu(petit, None, jetons, "Le département et ses intercommunalités"))
     return {c["c"]: {"x": round(c["x"] / fond["largeur"] * 100, 1), "y": round(c["y"] / fond["hauteur"] * 100, 1)}
             for c in communes_fond}
+
+
+def publier_lieux(con, sortie: Path, departement: str, sources: dict, verrou: dict) -> dict:
+    """Lieux clés de la carte (monuments protégés, musées de France), placés sur le fond du département.
+
+    Tableaux compacts, colonnes nommées une fois : le fichier n'est lu que par la carte. Renvoie le résultat de
+    `patrimoine.lieux`, pour les fiches."""
+    if not existe(con, "brut_S002"):
+        return {"lieux": [], "bilan": {}, "par_commune": {}, "non_places": {}}
+    contours = {c: json.loads(g) for c, g in con.execute("SELECT code, geometrie FROM brut_S002").fetchall()}
+    resultat = patrimoine.lieux(con, departement, cartographie.cadre(contours))
+    if not resultat["lieux"]:
+        return resultat
+    colonnes_lieux = ["id", "n", "type", "p", "s", "c", "x", "y", "maj"]
+    utilisees = sorted({x["src"] for x in resultat["lieux"]})
+    ecrire(sortie / "cartes" / "lieux.json", {
+        "colonnes": colonnes_lieux,
+        "lieux": [[x[k] for k in colonnes_lieux] for x in resultat["lieux"]],
+        "protections": {"2": "Classé monument historique", "1": "Classé monument historique en partie",
+                        "0": "Inscrit monument historique", "-1": "Protection non précisée", "-2": "Musée de France"},
+        "types": patrimoine.LIBELLES_TYPES,
+        "sources": [{**{k: sources[s][k] for k in ("id", "nom", "producteur", "licence")},
+                     "acquis_le": (verrou.get(s, {}).get("acquis_le") or "")[:10] or None} for s in utilisees],
+        "bilan": resultat["bilan"],
+        "tolerance_m": patrimoine.TOLERANCE_M,
+    })
+    return resultat
+
+
+def patrimoine_fiche(liste: list[dict], non_places: int, sources: dict, verrou: dict, detail: bool) -> dict | None:
+    """Bloc « patrimoine » d'une fiche : comptes, et pour une commune la liste de ses lieux, par ordre alphabétique."""
+    if not liste and not non_places:
+        return None
+    bloc = {"synthese": patrimoine.synthese(liste, non_places),
+            "sources": [{"nom": sources[s]["nom"], "producteur": sources[s]["producteur"],
+                         "licence": sources[s]["licence"],
+                         "acquis_le": (verrou.get(s, {}).get("acquis_le") or "")[:10] or None}
+                        for s in ("S331", "S332") if s in sources and verrou.get(s)]}
+    if detail:
+        bloc["lieux"] = [{"id": x["id"], "nom": x["n"], "type": x["type"], "type_libelle":
+                          patrimoine.LIBELLES_TYPES[x["type"]], "protection": x["pl"], "niveau": x["p"],
+                          "siecle": x["s"], "lien": patrimoine.lien_notice(x), "mise_a_jour": x["maj"]}
+                         for x in liste]
+    return bloc
+
+
+PROJETS_SEMBLABLES = 8  # lignes de projets montrées chez les communes semblables ; la liste complète est sur leur fiche
+
+
+def semblables(code: str, membres: list[dict], vues: dict, libelle: str | None, lien: str | None,
+               taille: int | None) -> dict | None:
+    """Communes du département qui partagent le groupe de comparaison, et leurs projets subventionnés les plus récents.
+
+    Ce que font des communes de même taille et de même densité : une source d'idées, jamais un classement (RG20). Les
+    communes sont par ordre alphabétique ; les projets par exercice, du plus récent au plus ancien, puis par commune,
+    jamais par montant."""
+    autres = [m for m in membres if m["code"] != code]
+    if not autres:
+        return None
+    projets = []
+    for m in autres:
+        for x in next((v for v in vues.get(("commune", m["code"]), {}).get("finances-locales", [])
+                       if v.get("id") == "projets"), {}).get("lignes", []):
+            projets.append({"commune": m["nom"], "slug": m["slug"], "annee": x["annee"], "intitule": x["intitule"],
+                            "dispositif": x["dispositif"], "subvention_texte": x["subvention_texte"]})
+    projets.sort(key=lambda x: (-int(x["annee"]), x["commune"], x["intitule"]))
+    annees = sorted({x["annee"] for x in projets})
+    return {"groupe": libelle, "groupe_lien": lien, "groupe_taille": taille,
+            "communes": [{"code": m["code"], "nom": m["nom"], "slug": m["slug"]} for m in autres],
+            "projets": projets[:PROJETS_SEMBLABLES], "projets_total": len(projets),
+            "projets_communes": len({x["slug"] for x in projets}),
+            "projets_periode": f"{annees[0]}-{annees[-1]}" if annees else None, "projets_source": "S209"}
 
 
 def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
@@ -633,6 +710,13 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     for r in _dict(con, "SELECT * FROM references_terr WHERE valeur IS NOT NULL"):
         refs[(r["indicateur"], r["niveau"], r["code"])] = r["valeur"]
     groupes = {r["code"]: r for r in _dict(con, "SELECT * FROM groupes WHERE code IN (SELECT unnest(?))", [codes])}
+    # Membres de chaque groupe dans le département, par ordre alphabétique : le bloc « communes semblables ».
+    membres_dep: dict[str, list[dict]] = {}
+    for c in communes:
+        g = groupes.get(c["code"])
+        if g:
+            for cle in (g["cle_region"], g["cle_nation"]):
+                membres_dep.setdefault(cle, []).append({"code": c["code"], "nom": c["nom"], "slug": c["slug"]})
     anciennes = {}
     for code, nom, typ, actuel in con.execute("SELECT code, nom, type, code_actuel FROM ref_anciennes "
                                               "WHERE code_actuel IN (SELECT unnest(?)) ORDER BY nom", [codes]).fetchall():
@@ -697,6 +781,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                                                       for a in liste).items())],
     })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
+    lieux = publier_lieux(con, sortie, dep, sources, verrou)
     scen = anticiper.scenarios(con, dep)
     publier_analyse(sortie, cfg, vues, sources,
                     anticiper.resume(scen, anticiper.ages(con, noms["departement"][dep]), noms["departement"][dep]))
@@ -775,6 +860,11 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "outils": liens_outils(outils, "commune", c["code"]),
             "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
             "non_dit": non_dit(blocs),
+            "patrimoine": patrimoine_fiche(lieux["par_commune"].get(c["code"], []),
+                                           lieux["non_places"].get(c["code"], 0), sources, verrou, True),
+            "semblables": semblables(c["code"], membres_dep.get(groupes_publies[groupe_lien]["cle"], []), vues,
+                                     groupes_publies[groupe_lien]["libelle"], groupe_lien,
+                                     tailles.get(groupes_publies[groupe_lien]["cle"])) if groupe_lien else None,
         }
         ecrire(sortie / "communes" / f"{c['slug']}.json", fiche)
         ecrire(sortie / "themes" / "communes" / f"{c['slug']}.json", vues["commune", c["code"]])
@@ -812,6 +902,9 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "themes": synthese_themes(blocs, None, vues["epci", code], v1),
             "non_dit": non_dit(blocs),
             "outils": liens_outils(outils, "epci", code),
+            "patrimoine": patrimoine_fiche([x for m in membres for x in lieux["par_commune"].get(m["code"], [])],
+                                           sum(lieux["non_places"].get(m["code"], 0) for m in membres), sources,
+                                           verrou, False),
         }
         ecrire(sortie / "intercommunalites" / f"{e['slug']}.json", fiche)
         ecrire(sortie / "themes" / "intercommunalites" / f"{e['slug']}.json", vues["epci", code])
@@ -846,6 +939,9 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
         "themes": synthese_themes(blocs, None, vues[portee_vues.departement.cle], v1),
         "non_dit": non_dit(blocs),
         "outils": liens_outils(outils, "departement", dep),
+        # Tous les lieux du fichier départemental non placés, même sans commune déclarée (musées).
+        "patrimoine": patrimoine_fiche(lieux["lieux"], sum(lieux["bilan"].get(k, 0) for k in (
+            "sans_coordonnees", "hors_commune", "hors_departement")), sources, verrou, False),
     })
     ecrire(sortie / "themes" / "departements" / f"{dep_slug}.json", vues[portee_vues.departement.cle])
     index.append({"t": "departement", "c": dep, "n": dep_nom, "s": dep_slug, "p": population_dep, "e": None, "cp": ""})

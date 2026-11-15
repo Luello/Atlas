@@ -68,8 +68,12 @@ def _cellule(x: dict, decimales: int, unite: str) -> dict:
     return {"texte": texte + (" *" if x.get("indicatif") else ""), "etat": "valeur"}
 
 
-def carte(con, iris: list[str], noms: dict, mesures: dict[str, dict[str, dict]]) -> dict | None:
-    """Fond des quartiers d'une commune et classes de chaque indicateur, établies entre ses quartiers."""
+def carte(con, iris: list[str], noms: dict, mesures: dict[str, dict[str, dict]],
+          general: dict | None = None) -> dict | None:
+    """Fond des quartiers d'une commune et classes de chaque indicateur, établies entre ses quartiers.
+
+    `general` : cadre du fond du département ; la carte porte alors la transformation qui pose ses quartiers à leur
+    place sur ce fond (la carte d'accueil s'y rapproche de la commune sans changer de dessin)."""
     if not existe(con, "brut_S330"):
         return None
     contours = {c: json.loads(g) for c, g in con.execute(
@@ -101,8 +105,10 @@ def carte(con, iris: list[str], noms: dict, mesures: dict[str, dict[str, dict]])
                         "valeurs": valeurs})
     if not couches:
         return None
+    transformation = (cartographie.superposition(cartographie.cadre(contours, LARGEUR_CARTE), general)
+                      if general else None)
     return {"viewBox": fond["viewBox"], "largeur": fond["largeur"], "hauteur": fond["hauteur"],
-            "contour": fond["departement"],
+            "contour": fond["departement"], "transformation": transformation,
             "quartiers": [{"c": c, "n": noms.get(c, c), "d": g["d"]} for c, g in sorted(fond["communes"].items())],
             "couches": couches}
 
@@ -120,6 +126,8 @@ def vues_quartiers(con, p: Portee) -> dict:
             if _a_colonnes(con, "brut_S329", "IRIS", "DISP_MED21", "DISP_TP6021") else {})
     noms = libelles_metadonnees("S325", "GEO")
     periode = con.execute("SELECT max(TIME_PERIOD) FROM brut_S325").fetchone()[0]
+    general = (cartographie.cadre({c: json.loads(g) for c, g in con.execute(
+        "SELECT code, geometrie FROM brut_S002").fetchall()}) if existe(con, "brut_S002") else None)
     par_commune: dict[str, list[str]] = {}
     for (code, age), _v in pop.items():
         if age == "_T":
@@ -175,7 +183,7 @@ def vues_quartiers(con, p: Portee) -> dict:
         vues = [grille("quartiers", "Par quartier (IRIS)", "S325", periode, ["Quartier"] + [c[1] for c in colonnes],
                        lignes, f"{formater(len(iris))} quartiers IRIS, par ordre alphabétique ; la dernière ligne "
                        "réunit la commune.", notes)]
-        fond = carte(con, iris, noms, par_iris)
+        fond = carte(con, iris, noms, par_iris, general)
         if fond:
             vues.append({"id": "carte_quartiers", "type": "carte_quartiers", "titre": "Carte des quartiers",
                          "source": "S330", "periode": None, "lecture": None,
