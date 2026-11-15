@@ -94,6 +94,7 @@ from .vues.methodes import (  # noqa: F401  (réexport : l'ancien module rassemb
     METHODES_VUES,
     RP,
 )
+from .vues.quartiers import vues_quartiers
 from .vues.societe import (  # noqa: F401  (réexport : l'ancien module rassemblait tout)
     CATEGORIES_SOCIALES,
     PROFESSIONS_APL,
@@ -135,7 +136,7 @@ CONSTRUCTEURS = {
 # Vues ajoutées à un thème déjà construit, et vues déplacées d'un thème à l'autre (par identifiant).
 COMPLEMENTS = {
     "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
-                                          vues_soldes(con, p), anticiper.populations_legales(con, p),
+                                          vues_soldes(con, p), anticiper.populations_legales(con, p), vues_quartiers(con, p),
                                           anticiper.vues(con, p)),
     "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
     "Emploi et économie": lambda con, p: _fusion(vues_flux(con, p), vues_tourisme(con, p), vues_agriculture(con, p)),

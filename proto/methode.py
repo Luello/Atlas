@@ -437,7 +437,7 @@ def decisions_en_attente(definitions: dict[str, dict], cfg=CONFIG) -> list[dict]
             "ne publie ses résultats communaux qu'en cartes. Le registre V1 n'a pas d'indicateur agricole : les vues "
             "sont rangées dans « Emploi et économie », en attendant un éventuel thème. Le climat futur (EN3) renvoie "
             "vers Climadiag Commune : les projections ne sont ouvertes que sur une grille de 8 km. Identifiants S317 "
-            "à S321 créés faute de catalogue. S322 à S324 (projections Omphale, populations légales) de même.",
+            "à S321 créés faute de catalogue. S322 à S328 (projections Omphale, populations légales, IRIS) de même.",
         }
     )
     sortie.append(

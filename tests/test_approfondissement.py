@@ -485,3 +485,18 @@ def test_grand_age_en_eventail(chaine):
     assert "(" not in premiere and " à " in derniere
     assert any("pas une prévision" in n for n in v["notes"])
     assert "Côte-d'Or" in v["titre"]
+
+
+def test_lecture_par_quartier(chaine):
+    vues = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["demographie"]}
+    q = vues["quartiers"]
+    noms = [r["libelle"] for r in q["lignes"]]
+    # Ordre alphabétique des quartiers (aucun classement), puis la commune entière.
+    assert noms == ["Centre", "Gare", "Zone d'activités", "Ensemble de Dijon"]
+    centre = q["lignes"][0]["cellules"]
+    assert centre[0]["texte"] == "2\u202f000" and centre[1]["texte"] == "20,0 %"
+    # Moins de 20 habitants à la base : non diffusé, jamais un taux sur trois personnes.
+    zone = q["lignes"][2]["cellules"]
+    assert zone[1]["texte"] == "non diffusé" and zone[1]["etat"] == "non_diffuse"
+    assert all(c["texte"] == "non diffusé" for c in zone[1:])
+    assert "quartiers" not in {v["id"] for v in lire("themes/communes/21425-montbard.json")["demographie"]}

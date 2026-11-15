@@ -139,6 +139,7 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S321 | État écologique des cours d'eau par commune | ADEME (TACCT), d'après les agences de l'eau | data.gouv.fr |
 | S322, S323 | Projections de population 2018-2070 (Omphale 2022), départements : trois scénarios, et âges du scénario central | INSEE | insee.fr (xlsx) |
 | S324 | Populations légales : municipale, comptée à part, totale | INSEE | Melodi `DS_POPULATIONS_REFERENCE` |
+| S325 à S328 | Recensement par IRIS : population par âge, logements, actifs et chômeurs, familles | INSEE | Melodi (`DS_RP_*_IRIS`) |
 
 ## Règles appliquées
 

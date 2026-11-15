@@ -201,6 +201,11 @@ METHODES_VUES |= {
         "basse et haute, qui encadrent les autres.",
         "Aucune projection n'est estimée pour une commune ou une intercommunalité.",
     ],
+    "quartiers": [
+        "Recensement de l'INSEE par IRIS : population par âge, logements par occupation et statut, actifs et chômeurs "
+        "de 15 à 64 ans, familles par type ; taux recalculés depuis les effectifs du fichier.",
+        "La ligne de la commune additionne ses IRIS. Taux non publié sous 20 à la base, indicatif sous 200.",
+    ],
     "vieillissement": [
         "Effectifs projetés par sexe et âge quinquennal de l'INSEE (Omphale 2022), additionnés à partir de 75 et de 85 "
         "ans, et rapportés à la population projetée de la même année et du même scénario.",

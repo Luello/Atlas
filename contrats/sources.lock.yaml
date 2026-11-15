@@ -632,3 +632,39 @@ S324:
     titre: Populations de référence
     url: https://api.insee.fr/melodi/file/DS_POPULATIONS_REFERENCE/DS_POPULATIONS_REFERENCE_2023_CSV_FR
   nom: Populations légales (municipale, comptée à part et totale)
+S325:
+  acquis_le: '2026-11-15T10:06:07Z'
+  fichiers:
+  - fichier: S325/DS_RP_POPULATION_PRINC_IRIS_CSV_FR.zip
+    sha256: 37cde0a1c004e0e5b286d90a35709e2d01451060a14c5e7d24e945f42ae6b5c7
+    taille: 20679303
+    titre: Population - Principaux indicateurs - Iris
+    url: https://api.insee.fr/melodi/file/DS_RP_POPULATION_PRINC_IRIS/DS_RP_POPULATION_PRINC_IRIS_2023_CSV_FR
+  nom: Population par âge, à l'IRIS (recensement)
+S326:
+  acquis_le: '2026-11-15T10:06:24Z'
+  fichiers:
+  - fichier: S326/DS_RP_LOGEMENT_PRINC_IRIS_CSV_FR.zip
+    sha256: 781cbdb76e9167531671516fbf4f11f3f00e5acf16c5603134bc62449457d6f6
+    taille: 43659894
+    titre: Logements - Principaux indicateurs - Iris
+    url: https://api.insee.fr/melodi/file/DS_RP_LOGEMENT_PRINC_IRIS/DS_RP_LOGEMENT_PRINC_IRIS_2023_CSV_FR
+  nom: Logements, à l'IRIS (recensement)
+S327:
+  acquis_le: '2026-11-15T10:06:49Z'
+  fichiers:
+  - fichier: S327/DS_RP_EMPLOI_LR_PRINC_IRIS_CSV_FR.zip
+    sha256: ac83891a69a0cbf8e898af81e6761430a7f423b9d783bbbf48459043268ac3de
+    taille: 61300087
+    titre: Population active et chômage - Principaux indicateurs - Iris
+    url: https://api.insee.fr/melodi/file/DS_RP_EMPLOI_LR_PRINC_IRIS/DS_RP_EMPLOI_LR_PRINC_IRIS_2023_CSV_FR
+  nom: Population active et chômage, à l'IRIS (recensement)
+S328:
+  acquis_le: '2026-11-15T10:06:53Z'
+  fichiers:
+  - fichier: S328/DS_RP_FAMILLE_COMP_IRIS_CSV_FR.zip
+    sha256: f21578df2386739eb9d52acd10f0a8ffe438a0450c238092bea3846cfce84bf1
+    taille: 5195105
+    titre: Famille - Principaux indicateurs - Iris
+    url: https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP_IRIS/DS_RP_FAMILLE_COMP_IRIS_2023_CSV_FR
+  nom: Familles, à l'IRIS (recensement)

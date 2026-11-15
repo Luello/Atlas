@@ -1125,6 +1125,58 @@ sources:
       age: {nom: TRAGE}
       population_2018: {nom: POP_2018}
 
+  - id: S325
+    nom: Population par âge, à l'IRIS (recensement)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_POPULATION_PRINC_IRIS
+      charger_seulement: {SEX: _T, IMMI: _T, NATIONALITY_TYPE: _T, HAR: _T}
+    geographie: IRIS du découpage en vigueur au millésime du recensement
+    # Lecture par quartier (F-FIC-10) : estimations du recensement sur de petits effectifs, à lire avec prudence.
+    # Contrôle : les 66 IRIS de Dijon totalisent 161 830 habitants, la population de référence 2023.
+    verifie_le: 2026-11-15
+
+  - id: S326
+    nom: Logements, à l'IRIS (recensement)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_LOGEMENT_PRINC_IRIS
+      charger_seulement: {RP_MEASURE: DWELLINGS, L_STAY: _T, TDW: _T, NRG_SRC: _T, CARS: _T, CARPARK: _T, NOR: _T, BUILD_END: _T, UFS: _T}
+    geographie: IRIS du découpage en vigueur au millésime du recensement
+    # Lecture par quartier (F-FIC-10) : estimations du recensement sur de petits effectifs, à lire avec prudence.
+    # Contrôle : les 66 IRIS de Dijon totalisent 161 830 habitants, la population de référence 2023.
+    verifie_le: 2026-11-15
+
+  - id: S327
+    nom: Population active et chômage, à l'IRIS (recensement)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_EMPLOI_LR_PRINC_IRIS
+      charger_seulement: {SEX: _T, EDUC: _T, AGE: Y15T64}
+    geographie: IRIS du découpage en vigueur au millésime du recensement
+    # Lecture par quartier (F-FIC-10) : estimations du recensement sur de petits effectifs, à lire avec prudence.
+    # Contrôle : les 66 IRIS de Dijon totalisent 161 830 habitants, la population de référence 2023.
+    verifie_le: 2026-11-15
+
+  - id: S328
+    nom: Familles, à l'IRIS (recensement)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_FAMILLE_COMP_IRIS
+      charger_seulement: {RP_MEASURE: NBFAM, NCH: _T}
+    geographie: IRIS du découpage en vigueur au millésime du recensement
+    # Lecture par quartier (F-FIC-10) : estimations du recensement sur de petits effectifs, à lire avec prudence.
+    # Contrôle : les 66 IRIS de Dijon totalisent 161 830 habitants, la population de référence 2023.
+    verifie_le: 2026-11-15
+
   - id: S324
     nom: Populations légales (municipale, comptée à part et totale)
     producteur: INSEE

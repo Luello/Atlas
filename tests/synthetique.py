@@ -564,6 +564,51 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     _melodi(brutes / "S324", "DS_POPULATIONS_REFERENCE", ["GEO", "GEO_OBJECT", "FREQ", "POPREF_MEASURE", "TIME_PERIOD",
                                                           "OBS_VALUE"], lignes)
 
+    # S325 à S328 recensement par IRIS : Dijon en trois quartiers (dont un d'activité presque vide), noms dans les
+    # métadonnées comme chez l'INSEE ; les autres communes ne sont pas découpées.
+    quartiers = [("212310101", "Centre", 2000), ("212310102", "Gare", 1500), ("212319801", "Zone d'activités", 15)]
+
+    def _melodi_iris(sid: str, jeu: str, entetes: list[str], lignes: list[list]) -> None:
+        dossier = brutes / sid
+        dossier.mkdir(parents=True, exist_ok=True)
+        data = dossier / f"{jeu}_2023_data.csv"
+        with open(data, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(entetes)
+            w.writerows(lignes)
+        meta = dossier / f"{jeu}_2023_metadata.csv"
+        with open(meta, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(["COD_VAR", "LIB_VAR", "COD_MOD", "LIB_MOD"])
+            for code, nom, _ in quartiers:
+                w.writerow(["GEO", "Géographie", code, nom])
+        with zipfile.ZipFile(dossier / f"{jeu}_CSV_FR.zip", "w") as z:
+            z.write(data, data.name)
+            z.write(meta, meta.name)
+        data.unlink()
+        meta.unlink()
+
+    _melodi_iris("S325", "DS_RP_POPULATION_PRINC_IRIS",
+                 ["GEO", "GEO_OBJECT", "SEX", "AGE", "IMMI", "NATIONALITY_TYPE", "HAR", "RP_MEASURE", "TIME_PERIOD",
+                  "OBS_VALUE"],
+                 [[c, "IRIS", "_T", age, "_T", "_T", "_T", "POP", "2023", round(n * part, 3)]
+                  for c, _, n in quartiers for age, part in (("_T", 1), ("Y_LT20", 0.2), ("Y_GE65", 0.25))])
+    _melodi_iris("S326", "DS_RP_LOGEMENT_PRINC_IRIS",
+                 ["GEO", "GEO_OBJECT", "OCS", "TSH", "RP_MEASURE", "L_STAY", "TDW", "NRG_SRC", "CARS", "CARPARK",
+                  "NOR", "BUILD_END", "UFS", "TIME_PERIOD", "OBS_VALUE"],
+                 [[c, "IRIS", ocs, tsh, "DWELLINGS", "_T", "_T", "_T", "_T", "_T", "_T", "_T", "_T", "2023", v]
+                  for c, _, n in quartiers
+                  for ocs, tsh, v in (("_T", "_T", n / 2), ("DW_MAIN", "_T", n / 2.2), ("DW_MAIN", "221", n / 10),
+                                      ("DW_VAC", "_T", n / 25))])
+    _melodi_iris("S327", "DS_RP_EMPLOI_LR_PRINC_IRIS",
+                 ["GEO", "GEO_OBJECT", "SEX", "EMPSTA_ENQ", "AGE", "EDUC", "RP_MEASURE", "TIME_PERIOD", "OBS_VALUE"],
+                 [[c, "IRIS", "_T", e, "Y15T64", "_T", "POP", "2023", v]
+                  for c, _, n in quartiers for e, v in (("1T2", n / 2), ("2", n / 20))])
+    _melodi_iris("S328", "DS_RP_FAMILLE_COMP_IRIS",
+                 ["GEO", "GEO_OBJECT", "RP_MEASURE", "NCH", "TFN", "TIME_PERIOD", "OBS_VALUE"],
+                 [[c, "IRIS", "NBFAM", "_T", tfn, "2023", v]
+                  for c, _, n in quartiers for tfn, v in (("_T", n / 4), ("1", n / 20))])
+
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S034" / "caf_prestations_communes.csv", "w", newline="", encoding="utf-8-sig") as f:
