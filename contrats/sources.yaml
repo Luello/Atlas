@@ -1177,6 +1177,41 @@ sources:
     # Contrôle : les 66 IRIS de Dijon totalisent 161 830 habitants, la population de référence 2023.
     verifie_le: 2026-11-15
 
+  - id: S329
+    nom: Revenus, pauvreté et niveau de vie par IRIS (Filosofi 2021, revenus disponibles)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.insee.fr/fr/statistiques/fichier/8229323/BASE_TD_FILO_IRIS_2021_DISP_CSV.zip
+      format: zip
+    geographie: IRIS du découpage 2021, rattachés au découpage du recensement par leur code
+    secret: Codes « ns » (non significatif), « nd » (non disponible) et « s » (secret), repris tels quels
+    verifie_le: 2026-11-15
+    lecture:
+      membre: '^BASE_TD_FILO_IRIS_\d{4}_DISP\.csv$'
+      encodage: cp1252
+      options: {delim: ";"}
+    colonnes:
+      iris: {nom: IRIS}
+      taux_pauvrete: {nom: DISP_TP6021}
+      niveau_vie_median: {nom: DISP_MED21}
+
+  - id: S330
+    nom: Contours des IRIS de la Côte-d'Or (Contours... IRIS®)
+    producteur: IGN, INSEE (Géoplateforme)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=STATISTICALUNITS.IRIS:contours_iris&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326&CQL_FILTER=code_insee%20LIKE%20%2721%25%27"
+      fichier: contours_iris_21.json
+      format: geojson
+    geographie: IRIS du découpage en vigueur à la date d'extraction ; un IRIS « 0000 » est une commune non découpée
+    verifie_le: 2026-11-15
+    colonnes:
+      code_iris: {nom: code_iris}
+      nom_iris: {nom: nom_iris}
+
   - id: S324
     nom: Populations légales (municipale, comptée à part et totale)
     producteur: INSEE

@@ -492,11 +492,21 @@ def test_lecture_par_quartier(chaine):
     q = vues["quartiers"]
     noms = [r["libelle"] for r in q["lignes"]]
     # Ordre alphabétique des quartiers (aucun classement), puis la commune entière.
-    assert noms == ["Centre", "Gare", "Zone d'activités", "Ensemble de Dijon"]
+    assert noms == ["Centre", "Gare", "Nord", "Sud", "Zone d'activités", "Ensemble de Dijon"]
     centre = q["lignes"][0]["cellules"]
     assert centre[0]["texte"] == "2\u202f000" and centre[1]["texte"] == "20,0 %"
     # Moins de 20 habitants à la base : non diffusé, jamais un taux sur trois personnes.
-    zone = q["lignes"][2]["cellules"]
+    zone = q["lignes"][4]["cellules"]
     assert zone[1]["texte"] == "non diffusé" and zone[1]["etat"] == "non_diffuse"
-    assert all(c["texte"] == "non diffusé" for c in zone[1:])
+    # Filosofi : code de l'INSEE repris tel quel ; la ligne de la commune n'a pas de niveau de vie additionné.
+    assert q["entetes"][-2:] == ["Niveau de vie médian", "Taux de pauvreté"]
+    assert zone[-1]["texte"] == "non significatif" and centre[-2]["texte"] == "20 000 €"
+    assert q["lignes"][-1]["cellules"][-1]["texte"] == "—"
+    c = vues["carte_quartiers"]
+    assert len(c["quartiers"]) == 5 and "population" not in {k["id"] for k in c["couches"]}
+    # Un secret ou une valeur non diffusée n'a pas de classe : jamais la couleur d'une valeur.
+    pauvrete = next(k for k in c["couches"] if k["id"] == "pauvrete") if any(
+        k["id"] == "pauvrete" for k in c["couches"]) else None
+    assert pauvrete is None or "k" not in pauvrete["valeurs"]["212319801"]
+    assert all(c["texte"] == "non diffusé" for c in zone[1:7])
     assert "quartiers" not in {v["id"] for v in lire("themes/communes/21425-montbard.json")["demographie"]}

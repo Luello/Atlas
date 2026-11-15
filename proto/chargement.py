@@ -234,6 +234,10 @@ def charger_sources(con: duckdb.DuckDBPyConnection, contrats: dict | None = None
         try:
             if sid == "S002":
                 rapport[sid] = {"lignes": charger_contours(con, next(dossier.glob("*.geojson*")))}
+            elif sid == "S330":
+                from .cartographie import charger_contours_iris
+
+                rapport[sid] = {"lignes": charger_contours_iris(con, next(dossier.glob("*.json")))}
             elif mode == "melodi":
                 archive = dossier / f"{c['acquisition']['jeu']}_CSV_FR.zip"  # le jeu du contrat, pas un ancien
                 if not archive.exists():

@@ -2374,3 +2374,26 @@ html {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Carte des quartiers (IRIS) */
+.carte-quartiers {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 220px;
+	gap: 16px;
+	align-items: start;
+	margin-top: 10px;
+}
+.carte-quartiers__vue {
+	position: relative;
+	width: 100%;
+}
+.carte-quartiers__vue svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+@media (max-width: 640px) {
+	.carte-quartiers {
+		grid-template-columns: 1fr;
+	}
+}

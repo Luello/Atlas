@@ -566,7 +566,8 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
 
     # S325 à S328 recensement par IRIS : Dijon en trois quartiers (dont un d'activité presque vide), noms dans les
     # métadonnées comme chez l'INSEE ; les autres communes ne sont pas découpées.
-    quartiers = [("212310101", "Centre", 2000), ("212310102", "Gare", 1500), ("212319801", "Zone d'activités", 15)]
+    quartiers = [("212310101", "Centre", 2000), ("212310102", "Gare", 1500), ("212310103", "Nord", 1800),
+                 ("212310104", "Sud", 1200), ("212319801", "Zone d'activités", 15)]
 
     def _melodi_iris(sid: str, jeu: str, entetes: list[str], lignes: list[list]) -> None:
         dossier = brutes / sid
@@ -608,6 +609,25 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                  ["GEO", "GEO_OBJECT", "RP_MEASURE", "NCH", "TFN", "TIME_PERIOD", "OBS_VALUE"],
                  [[c, "IRIS", "NBFAM", "_T", tfn, "2023", v]
                   for c, _, n in quartiers for tfn, v in (("_T", n / 4), ("1", n / 20))])
+
+    # S329 Filosofi par IRIS : codes de l'INSEE pour la zone d'activités (non significatif) ; virgule décimale.
+    (brutes / "S329").mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(brutes / "S329" / "BASE_TD_FILO_IRIS_2021_DISP_CSV.zip", "w") as z:
+        lignes = ["IRIS;DISP_TP6021;DISP_MED21"] + [
+            f"{c};{'ns' if n < 100 else str(10 + i * 4) + ',0'};{'ns' if n < 100 else 20000 + 1000 * i}"
+            for i, (c, _, n) in enumerate(quartiers)]
+        z.writestr("BASE_TD_FILO_IRIS_2021_DISP.csv", "\n".join(lignes) + "\n")
+        z.writestr("meta_BASE_TD_FILO_IRIS_2021_DISP.csv", "COD_VAR;LIB_VAR\n")
+    # S330 contours des IRIS : quatre carrés côte à côte.
+    (brutes / "S330").mkdir(parents=True, exist_ok=True)
+    entites = []
+    for i, (c, nom, _) in enumerate(quartiers):
+        x = 5.0 + i * 0.01
+        anneau = [[x, 47.3], [x + 0.01, 47.3], [x + 0.01, 47.31], [x, 47.31], [x, 47.3]]
+        entites.append({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [anneau]},
+                        "properties": {"code_iris": c, "nom_iris": nom, "type_iris": "H", "code_insee": c[:5]}})
+    (brutes / "S330" / "contours_iris_21.json").write_text(
+        json.dumps({"type": "FeatureCollection", "features": entites}), encoding="utf-8")
 
     # S034 Caf : foyers arrondis à 5, deux décembres ; Paris par arrondissement ; une commune sans ligne.
     (brutes / "S034").mkdir(parents=True, exist_ok=True)

@@ -68,6 +68,18 @@ def charger_contours(con: duckdb.DuckDBPyConnection, chemin: Path, cfg=CONFIG) -
     return len(lignes)
 
 
+def charger_contours_iris(con: duckdb.DuckDBPyConnection, chemin: Path) -> int:
+    """Contours des IRIS (Géoplateforme), gardés tels quels : code, nom, type, commune et géométrie."""
+    d = lire_geojson(chemin)
+    con.execute("DROP TABLE IF EXISTS brut_S330")
+    con.execute("CREATE TABLE brut_S330 (code_iris VARCHAR, nom_iris VARCHAR, type_iris VARCHAR, code_insee VARCHAR, "
+                "geometrie VARCHAR)")
+    lignes = [(x["properties"]["code_iris"], x["properties"]["nom_iris"], x["properties"]["type_iris"],
+               x["properties"]["code_insee"], json.dumps(x["geometry"], separators=(",", ":"))) for x in d["features"]]
+    inserer(con, "brut_S330", sorted(lignes))
+    return len(lignes)
+
+
 def _segments(geometrie: dict) -> set[tuple]:
     sortie = set()
     for a in anneaux(geometrie):

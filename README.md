@@ -140,6 +140,8 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S322, S323 | Projections de population 2018-2070 (Omphale 2022), départements : trois scénarios, et âges du scénario central | INSEE | insee.fr (xlsx) |
 | S324 | Populations légales : municipale, comptée à part, totale | INSEE | Melodi `DS_POPULATIONS_REFERENCE` |
 | S325 à S328 | Recensement par IRIS : population par âge, logements, actifs et chômeurs, familles | INSEE | Melodi (`DS_RP_*_IRIS`) |
+| S329 | Revenus, pauvreté et niveau de vie par IRIS (Filosofi 2021) | INSEE | insee.fr (zip) |
+| S330 | Contours des IRIS de la Côte-d'Or (Contours... IRIS®) | IGN, INSEE | Géoplateforme (WFS) |
 
 ## Règles appliquées
 

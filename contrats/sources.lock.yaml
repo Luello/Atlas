@@ -668,3 +668,21 @@ S328:
     titre: Famille - Principaux indicateurs - Iris
     url: https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP_IRIS/DS_RP_FAMILLE_COMP_IRIS_2023_CSV_FR
   nom: Familles, à l'IRIS (recensement)
+S329:
+  acquis_le: '2026-11-15T10:49:04Z'
+  fichiers:
+  - fichier: S329/BASE_TD_FILO_IRIS_2021_DISP_CSV.zip
+    sha256: ba9f39560f27fbfda3f414d51fbaa776cc256f940039e6b55417bb4c9ff33bb5
+    taille: 913460
+    titre: ''
+    url: https://www.insee.fr/fr/statistiques/fichier/8229323/BASE_TD_FILO_IRIS_2021_DISP_CSV.zip
+  nom: Revenus, pauvreté et niveau de vie par IRIS (Filosofi 2021, revenus disponibles)
+S330:
+  acquis_le: '2026-11-15T10:49:06Z'
+  fichiers:
+  - fichier: S330/contours_iris_21.json
+    sha256: a8b8d9ef2d8e6d35071e433836393d1591379d68650ab9c6edb408c3b0d116d1
+    taille: 3468438
+    titre: ''
+    url: https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=STATISTICALUNITS.IRIS:contours_iris&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326&CQL_FILTER=code_insee%20LIKE%20%2721%25%27
+  nom: Contours des IRIS de la Côte-d'Or (Contours... IRIS®)

@@ -9,6 +9,7 @@
 	import { lienSource } from '../liens.js';
 	import { enregistrerPng, enregistrerSvg, imageVue } from '../image.js';
 	import Grille from './graphiques/Grille.svelte';
+	import CarteQuartiers from './graphiques/CarteQuartiers.svelte';
 	import Projets from './graphiques/Projets.svelte';
 	import Repartition from './graphiques/Repartition.svelte';
 
@@ -71,6 +72,7 @@
 				{/each}
 			</ul>
 		{:else if vue.type === 'grille'}<Grille {vue} />
+		{:else if vue.type === 'carte_quartiers'}<CarteQuartiers {vue} />
 		{:else if vue.type === 'faits'}
 			<dl class="faits">
 				{#each vue.lignes as l (l.libelle)}<div><dt>{l.libelle}</dt><dd>{l.valeur_texte}</dd></div>{/each}

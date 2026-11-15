@@ -205,6 +205,11 @@ METHODES_VUES |= {
         "Recensement de l'INSEE par IRIS : population par âge, logements par occupation et statut, actifs et chômeurs "
         "de 15 à 64 ans, familles par type ; taux recalculés depuis les effectifs du fichier.",
         "La ligne de la commune additionne ses IRIS. Taux non publié sous 20 à la base, indicatif sous 200.",
+        "Niveau de vie médian et taux de pauvreté : Filosofi par IRIS, tels que publiés ; ils ne s'additionnent pas.",
+    ],
+    "carte_quartiers": [
+        "Contours des IRIS de l'IGN et de l'INSEE ; classes à effectifs voisins, établies entre les quartiers de la "
+        "commune (quatre classes sous 15 quartiers, cinq au-delà).",
     ],
     "vieillissement": [
         "Effectifs projetés par sexe et âge quinquennal de l'INSEE (Omphale 2022), additionnés à partir de 75 et de 85 "
