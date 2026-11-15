@@ -60,6 +60,6 @@
 {/if}
 
 <nav class="voisins" aria-label="Thème précédent et suivant">
-	{#if d.precedent}<a href={lienTheme(t.type, t.slug, d.precedent.slug)}><small>Thème précédent</small>{d.precedent.theme}</a>{:else}<a href={lienTerritoire(t.type, t.slug)}><small>Retour</small>Portrait</a>{/if}
+	{#if d.precedent}<a href={lienTheme(t.type, t.slug, d.precedent.slug)}><small>Thème précédent</small>{d.precedent.theme}</a>{:else}<a href={lienTerritoire(t.type, t.slug)}><small>Retour</small>Carte et portrait</a>{/if}
 	{#if d.suivant}<a class="suivant" href={lienTheme(t.type, t.slug, d.suivant.slug)}><small>Thème suivant</small>{d.suivant.theme}</a>{/if}
 </nav>

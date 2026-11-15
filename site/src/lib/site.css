@@ -2397,3 +2397,46 @@ html {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Carte d'accueil d'un territoire (« salle des cartes ») : modes | carte | panneau */
+.terr--carte .terr__corps {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0;
+}
+.terr--carte .terr__plan,
+.terr--carte .terr__avenir,
+.terr--carte .terr__autre {
+	display: none !important;
+}
+.terr--carte .terr__nav {
+	position: static;
+	max-height: none;
+	overflow: visible;
+	padding: 0;
+	margin: 0;
+	background: none;
+	border: 0;
+}
+.terr--carte .terr__onglets {
+	display: flex;
+	gap: 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	border-bottom: 1px solid var(--filet);
+}
+.terr--carte .terr__onglets a {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 14px;
+	color: var(--encre-2);
+	font-weight: 600;
+	text-decoration: none;
+}
+.terr--carte .terr__onglets a[aria-current] {
+	color: var(--encre);
+	box-shadow: inset 0 -2px 0 var(--terre);
+}
+.terr--carte .terr__contenu {
+	padding-top: 16px;
+}

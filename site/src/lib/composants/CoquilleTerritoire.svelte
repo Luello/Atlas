@@ -1,7 +1,8 @@
 <script>
-	// Coquille de toutes les pages d'un territoire : qui il est, et où aller. Quatre espaces : Portrait, Thèmes
-	// (rangés par familles), Comparer, Produire. Sur ordinateur, le plan complet reste visible ; sur téléphone,
-	// quatre onglets et, dans un thème, la liste des thèmes par famille.
+	// Coquille de toutes les pages d'un territoire : qui il est, et où aller. Quatre espaces : Carte (l'accueil, avec
+	// le portrait dans son panneau), Thèmes (rangés par familles), Comparer, Produire. Sur l'accueil, la carte prend
+	// toute la largeur et les quatre espaces passent en onglets ; ailleurs, sur ordinateur, le plan complet reste
+	// visible ; sur téléphone, quatre onglets et, dans un thème, la liste des thèmes par famille.
 	// Le sélecteur d'échelle garde la rubrique : du logement de la commune au logement de son intercommunalité.
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -64,7 +65,7 @@
 	});
 </script>
 
-<div class="terr">
+<div class="terr" class:terr--carte={estPortrait}>
 	{#if depuis}
 		<p class="at-bandeau terr__depuis" role="status">
 			{depuis} est une ancienne commune, aujourd'hui rattachée à {t.nom}. Les chiffres portent sur la commune actuelle.
@@ -111,7 +112,7 @@
 	<div class="terr__corps">
 		<nav class="terr__nav" aria-label="Rubriques de {t.nom}">
 			<div class="terr__onglets" bind:this={ruban} role="list">
-				<a role="listitem" href={accueil} aria-current={espace === 'portrait' ? 'page' : undefined}>Portrait</a>
+				<a role="listitem" href={accueil} aria-current={espace === 'portrait' ? 'page' : undefined}>Carte</a>
 				<a role="listitem" href={lienTheme(t.type, t.slug, (familles[0]?.themes[0] ?? {}).slug)} aria-current={espace === 'themes' ? 'page' : undefined}>Thèmes</a>
 				<a role="listitem" href={t.type === 'commune' ? lienComparaison(t.slug) : lienComparer([t.code])} aria-current={espace === 'comparer' ? 'page' : undefined}>Comparer</a>
 				<a role="listitem" href={lienProduire(t.type, t.slug)} aria-current={espace === 'produire' ? 'page' : undefined}>Produire</a>
@@ -127,7 +128,7 @@
 				</label>
 			{/if}
 			<div class="at-sommaire terr__plan">
-				<a href={accueil} aria-current={estPortrait ? 'page' : undefined}>Portrait</a>
+				<a href={accueil} aria-current={estPortrait ? 'page' : undefined}>Carte et portrait</a>
 				<p class="terr__groupe">Thèmes</p>
 				{#each familles as f (f.nom)}
 					<p class="terr__famille">{f.nom}</p>

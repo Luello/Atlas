@@ -1,5 +1,6 @@
 <script>
-	import { lienApercu, lienCarte, lienComparaison, lienCentreTheme, lienFiche, lienSources, lienTerritoire, lienTheme } from '../liens.js';
+	// Suite du portrait, sous la carte d'accueil : le résumé, « Qui vit ici » et l'essentiel sont dans son panneau.
+	import { lienComparaison, lienCentreTheme, lienFiche, lienSources, lienTerritoire, lienTheme } from '../liens.js';
 	import PointsSignales from './PointsSignales.svelte';
 
 	let { t, d } = $props();
@@ -28,39 +29,6 @@
 	const vides = $derived(d.non_dit.filter((n) => n.etat !== 'Pas encore disponible'));
 </script>
 
-<section class="bloc" aria-labelledby="titre-bref">
-	<h2 id="titre-bref" class="sr-only">En bref</h2>
-	<div class="bref">
-		<div>
-			<p class="resume serif">{d.resume.join(' ')}</p>
-			<p class="legende">Texte composé par des modèles de phrases à partir des indicateurs de cette fiche.</p>
-		</div>
-		{#if t.situation}
-			<a class="situation" href="{lienCarte('densite-de-population')}?commune={t.code}" aria-label="{t.nom} sur la carte du département">
-				<span class="situation__carte" style:aspect-ratio="{d.dimensions.largeur} / {d.dimensions.hauteur}">
-					<img src={lienApercu('situation')} alt="" width={d.dimensions.largeur} height={d.dimensions.hauteur} />
-					<i style:left="{t.situation.x}%" style:top="{t.situation.y}%"></i>
-				</span>
-				<span class="legende">{t.nom} dans le département</span>
-				<span class="source-ligne">Contours : IGN, data.gouv.fr (ODbL)</span>
-			</a>
-		{/if}
-	</div>
-</section>
-
-{#if d.quiVitIci.length}
-	<section class="bloc" aria-labelledby="titre-qui">
-		<h2 id="titre-qui">Qui vit ici</h2>
-		<ul class="qui-vit-ici">
-			{#each d.quiVitIci as phrase, i (i)}<li>{phrase}</li>{/each}
-		</ul>
-		<p class="legende">
-			Phrases composées par des modèles à partir des détails des thèmes Démographie, Logement et Contexte
-			territorial (recensement de l'INSEE, aires d'attraction des villes).
-		</p>
-	</section>
-{/if}
-
 {#if d.enjeux.length}
 	<section class="bloc" aria-labelledby="titre-enjeux">
 		<h2 id="titre-enjeux">Enjeux croisés</h2>
@@ -84,26 +52,6 @@
 		</p>
 	</section>
 {/if}
-
-<section class="bloc" aria-labelledby="titre-portrait">
-	<h2 id="titre-portrait">L'essentiel</h2>
-	<ul class="en-bref">
-		{#each d.cartes as b (b.id)}
-			<li>
-				{#snippet contenu()}
-					<span class="legende">{b.libelle}</span>
-					{#if b.etat === 'valeur' || b.etat === 'zero'}
-						<span class="chiffre num">{b.valeur_texte} <small>{b.unite}</small></span>
-						{#if b.evolution_texte}<span class="legende num">Évolution : {b.evolution_texte}</span>{/if}
-					{:else}
-						<span class="etat">{ETATS_COURTS[b.etat] ?? b.etat}</span>
-					{/if}
-				{/snippet}
-				{#if b.ancre}<a href={lienInd(b.id)}>{@render contenu()}</a>{:else}<div class="sans-lien">{@render contenu()}</div>{/if}
-			</li>
-		{/each}
-	</ul>
-</section>
 
 {#if d.points}
 	<section class="bloc" aria-labelledby="titre-points">

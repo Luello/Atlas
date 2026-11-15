@@ -182,8 +182,14 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 ## Parcours de l'application
 
 - **Accueil** : recherche globale (territoire, thème, indicateur ; touche « / » depuis toute page), trois entrées, thèmes, cartes.
-- **Territoire** : portrait (résumé, carte de situation, chiffres clés, points signalés, thèmes à approfondir, ce que la fiche
-  ne dit pas), puis une page par thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
+- **Territoire** : la page d'une commune, d'une intercommunalité ou du département s'ouvre sur sa **carte**
+  (`SalleDesCartes.svelte`) : les vraies limites du département, sept modes de lecture (touches 1 à 7) et leurs couches,
+  calques des limites, des lieux clés du patrimoine et des quartiers. Un clic ouvre le territoire voisin en gardant le
+  mode et la couche ; la caméra glisse d'une échelle à l'autre. Le panneau donne le portrait, la lecture de chaque
+  couche (valeur, repère du département, position dans la distribution, définition), « Qui décide » (noms et
+  fonctions, initiales au lieu de photos), les communes semblables et leurs projets financés, les lieux. Suivent les
+  points signalés, les thèmes à approfondir et ce que la fiche ne dit pas, puis une page par thème, la comparaison, et
+  les sources avec le texte pour un dossier et l'export.
 - **Lieux clés** (`proto/patrimoine.py`) : monuments historiques et musées de France placés à leurs coordonnées,
   contrôlées contre la commune déclarée (code officiel ou nom, tolérance de 300 m) ; un lieu non placé reste compté,
   sans position. Pictogramme en volume selon le type d'édifice nommé par la notice, jamais une représentation de

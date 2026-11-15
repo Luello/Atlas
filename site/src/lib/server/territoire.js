@@ -1,5 +1,6 @@
 // Ce que chaque page d'un territoire reçoit : seulement ses données, pour garder des pages légères (H2).
-import { lireCatalogue, lireCouches, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
+import { boite, unir } from '../geometrie.js';
+import { lireAnalyse, lireCatalogue, lireCouches, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
 
 const themesDisponibles = () => lireMeta().themes.filter((t) => t.disponible);
 
@@ -59,6 +60,74 @@ export function portrait(dossier, slug) {
 		intercommunalites: f.intercommunalites ?? null,
 		outils: f.outils ?? [],
 		themeDe
+	};
+}
+
+const LIEUX_PRERENDUS = 12; // la liste complète des lieux arrive avec la carte : la page reste légère (H2)
+
+/** Accueil d'un territoire : sa carte, avec le panneau (portrait, lecture, qui décide, semblables, lieux), puis la
+ * suite du portrait. Seule la géométrie du voisinage est pré-rendue : la carte s'affiche avant tout chargement ;
+ * le fond complet, les couches et les lieux sont demandés ensuite. */
+export function accueil(dossier, slug) {
+	const f = lireFiche(dossier, slug);
+	const fond = lireFond();
+	const meta = lireMeta();
+	const vues = lireVues(dossier, slug);
+	const parCode = new Map(fond.communes.map((c) => [c.c, c]));
+	// Voisinage pré-rendu : la commune et ses voisines du département, ou les communes de l'intercommunalité.
+	const codes =
+		f.type === 'commune'
+			? [f.code, ...(f.voisines ?? []).filter((v) => v.slug).map((v) => v.code)]
+			: f.type === 'epci'
+				? fond.communes.filter((c) => c.e === f.code).map((c) => c.c)
+				: [];
+	const voisinage = codes
+		.map((c) => parCode.get(c))
+		.filter(Boolean)
+		.map((c) => ({ c: c.c, n: c.n, s: c.s, d: c.d, e: c.e }));
+	const propres = f.type === 'commune' ? voisinage.filter((c) => c.c === f.code) : voisinage;
+	const cadre = f.type === 'departement' ? [0, 0, fond.largeur, fond.hauteur] : unir(propres.map((c) => boite(c.d)));
+	const autour = f.type === 'commune' ? unir(voisinage.map((c) => boite(c.d))) : cadre;
+	// Valeurs du territoire pour la lecture : celles de sa fiche, avec leur période et leur source (RG37).
+	const parFiche = Object.fromEntries(lireCatalogue().map((e) => [e.slug, e.id]));
+	const blocs = Object.fromEntries(f.indicateurs.map((b) => [b.id, b]));
+	const dimensions = lireAnalyse().dimensions.map((d) => ({
+		id: d.id,
+		nom: d.nom,
+		question: d.question,
+		couches: [...d.aplats, ...d.symboles].map(({ slug: s, titre, unite, periode, fiche, mode }) => {
+			const b = blocs[parFiche[fiche]];
+			return {
+				slug: s,
+				titre,
+				unite,
+				periode,
+				fiche,
+				mode,
+				ici: b ? { texte: b.valeur_texte, etat: b.etat, periode: b.periode, source: b.source?.producteur ?? null, departement: b.references?.find((r) => r.niveau === 'departement')?.valeur_texte ?? null } : null
+			};
+		})
+	}));
+	const acteurs = (vues['acteurs-et-gouvernance'] ?? [])
+		.filter((v) => v.lignes?.length || v.lecture)
+		.map(({ id, titre, lignes, lecture, source }) => ({ id, titre, lignes: lignes ?? [], lecture, source: meta.sources[source]?.producteur ?? null }));
+	const quartiers = (vues.demographie ?? []).some((v) => v.id === 'carte_quartiers' && v.transformation);
+	const p = f.patrimoine ?? null;
+	return {
+		...portrait(dossier, slug),
+		carte: {
+			largeur: fond.largeur,
+			hauteur: fond.hauteur,
+			voisinage,
+			cadre,
+			autour,
+			quartiers,
+			dimensions
+		},
+		acteurs,
+		semblables: f.semblables ? { ...f.semblables, projets_source_nom: meta.sources[f.semblables.projets_source]?.producteur ?? null } : null,
+		patrimoine: p ? { synthese: p.synthese, sources: p.sources, lieux: (p.lieux ?? []).slice(0, LIEUX_PRERENDUS), total: p.lieux?.length ?? null } : null,
+		departement: meta.departement
 	};
 }
 
