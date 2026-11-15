@@ -323,6 +323,22 @@ def grille(ident: str, titre: str, source: str, periode: str | None, entetes: li
             "notes": notes or [], "entetes": entetes, "lignes": lignes}
 
 
+def marquer_evolutions(cellules: list[dict], valeurs: list[float | None], reperes: list, decimales: int = 0) -> None:
+    """Ajoute à chaque cellule d'une suite d'années son évolution depuis la précédente : sens et écart signé, en
+    valeur absolue (un pourcentage sur de petits nombres grossirait les écarts). Rien si l'une des deux manque : une
+    valeur non diffusée n'est jamais comparée. Le sens ne dit pas si c'est bien ou mal, seulement si ça monte."""
+    for i in range(1, len(valeurs)):
+        avant, apres = valeurs[i - 1], valeurs[i]
+        if avant is None or apres is None:
+            continue
+        ecart = round(apres - avant, decimales)
+        cellules[i]["evolution"] = {
+            "sens": "hausse" if ecart > 0 else "baisse" if ecart < 0 else "stable",
+            "ecart": formater(ecart, decimales, signe=True),
+            "depuis": str(reperes[i - 1]),
+        }
+
+
 def cellule(v: float | None, etat: str = "valeur", decimales: int = 0) -> dict:
     if v is None:
         return {"texte": {"non_diffuse": "non diffusé", "incalculable": "non calculable"}.get(etat, "—"), "etat": etat}

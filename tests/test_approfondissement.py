@@ -532,3 +532,19 @@ def test_questions_des_themes_sans_prediction_du_climat():
     """Chaque thème pose une question ; aucune ne promet d'évolution du climat (pas de prédiction pour l'instant)."""
     for _, question in a.THEMES:
         assert question.endswith("?") and "climat" not in question.lower()
+
+
+def test_tendances_d_une_annee_a_l_autre():
+    """Sens et écart signé depuis l'année précédente ; rien quand l'une des deux valeurs manque."""
+    from proto.vues.base import cellule, marquer_evolutions
+
+    valeurs = [372, 395, None, 400, 400]
+    cellules = [cellule(v) if v is not None else cellule(None, "non_diffuse") for v in valeurs]
+    marquer_evolutions(cellules, valeurs, [2021, 2022, 2023, 2024, 2025])
+    assert "evolution" not in cellules[0]
+    assert cellules[1]["evolution"] == {"sens": "hausse", "ecart": "+23", "depuis": "2021"}
+    assert "evolution" not in cellules[2] and "evolution" not in cellules[3]
+    assert cellules[4]["evolution"]["sens"] == "stable"
+    cellules = [cellule(v) for v in (10, 7)]
+    marquer_evolutions(cellules, [10, 7], ["2024", "2025"])
+    assert cellules[1]["evolution"]["ecart"] == "−3" and cellules[1]["evolution"]["sens"] == "baisse"

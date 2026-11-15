@@ -22,6 +22,7 @@ from .base import (
     courbe,
     derniere_periode,
     grille,
+    marquer_evolutions,
     melodi,
     repartition,
     vue_absente,
@@ -458,15 +459,19 @@ def vues_securite(con, p: Portee) -> dict:
         commune = t.type == "commune"
         rangs = []
         for ind in indicateurs:
-            cells = []
+            cells, sommes = [], []
             for a in annees:
                 vals = [val.get((c, a, ind)) for c in membres]
                 if any(x is not None and x[0] is None for x in vals):
                     cells.append(cellule(None, "non_diffuse" if commune else "incalculable"))
+                    sommes.append(None)
                 elif all(x is None for x in vals):
                     cells.append(cellule(None, "absent"))
+                    sommes.append(None)
                 else:
-                    cells.append(cellule(sum(x[0] for x in vals if x is not None)))
+                    sommes.append(sum(x[0] for x in vals if x is not None))
+                    cells.append(cellule(sommes[-1]))
+            marquer_evolutions(cells, sommes, annees)
             if commune:
                 x = val.get((t.code, annees[-1], ind))
                 cells.append(cellule(x[1], decimales=1) if x and x[1] is not None
@@ -480,7 +485,9 @@ def vues_securite(con, p: Portee) -> dict:
             continue
         entetes = ["Catégorie", *annees] + ([f"Pour 1 000 habitants en {annees[-1]}"] if commune else [])
         notes = ["« Non diffusé » : le ministère ne publie pas les petits nombres d'une commune ; la valeur n'est pas "
-                 "nulle pour autant."]
+                 "nulle pour autant.",
+                 "Flèches : hausse ou baisse du nombre de faits par rapport à l'année précédente. Une hausse peut "
+                 "aussi venir de plaintes plus nombreuses, par exemple pour les violences intrafamiliales."]
         if not commune:
             notes.append("« Non calculable » : au moins une commune a une valeur non diffusée, la somme serait "
                          "incomplète.")

@@ -2,6 +2,7 @@
 	import { formaterAxe, graduations } from '../../texte.js';
 	import { COULEURS } from './palette.js';
 	import Tableau from './Tableau.svelte';
+	import Tendance from './Tendance.svelte';
 
 	let { vue } = $props();
 	let largeur = $state(640);
@@ -42,7 +43,18 @@
 		const px = ev.clientX - r.left;
 		survol = annees.reduce((m, a) => (Math.abs(x(a) - px) < Math.abs(x(m) - px) ? a : m), annees[0]);
 	}
-	const lignes = $derived(annees.map((a) => [String(a), ...series.map((s) => s.points.find((p) => p[0] === a)?.[2] ?? null)]));
+	// Tendance de chaque valeur depuis la précédente connue de sa série (années de recensement espacées comprises).
+	function tendance(s, a) {
+		const i = s.points.findIndex((p) => p[0] === a);
+		const p = s.points[i];
+		if (!p || p[1] === null) return null;
+		const avant = s.points.slice(0, i).findLast((q) => q[1] !== null);
+		if (!avant) return null;
+		return { sens: p[1] > avant[1] ? 'hausse' : p[1] < avant[1] ? 'baisse' : 'stable', depuis: String(avant[0]) };
+	}
+	const lignes = $derived(
+		annees.map((a) => [String(a), ...series.map((s) => ({ texte: s.points.find((p) => p[0] === a)?.[2] ?? null, ...tendance(s, a) }))])
+	);
 </script>
 
 {#if series.length > 1}
@@ -79,7 +91,7 @@
 		<div class="infobulle" style:left="{Math.min(x(survol) + 10, largeur - 190)}px" style:top="8px">
 			<b>{survol}</b>
 			{#each series as s (s.nom)}
-				<span>{series.length > 1 ? `${s.nom} : ` : ''}{s.points.find((p) => p[0] === survol)?.[2] ?? 'non disponible'}</span>
+				<span>{series.length > 1 ? `${s.nom} : ` : ''}{s.points.find((p) => p[0] === survol)?.[2] ?? 'non disponible'}{#if tendance(s, survol)}<Tendance {...tendance(s, survol)} />{/if}</span>
 			{/each}
 		</div>
 	{/if}

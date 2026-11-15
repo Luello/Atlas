@@ -1,5 +1,7 @@
 <script>
-	// Tableau à double entrée : chaque cellule dit sa valeur ou pourquoi elle manque (non diffusé, non calculable).
+	// Tableau à double entrée : chaque cellule dit sa valeur ou pourquoi elle manque (non diffusé, non calculable),
+	// et, dans une suite d'années, sa tendance depuis l'année précédente.
+	import Tendance from './Tendance.svelte';
 	let { vue } = $props();
 </script>
 
@@ -14,7 +16,7 @@
 				<tr>
 					<th scope="row">{l.libelle}{#if l.precision}<small class="grille-vue__precision">{l.precision}</small>{/if}</th>
 					{#each l.cellules as c, j (j)}
-						<td class="n num" class:grille-vue__manque={c.etat !== 'valeur'}>{c.texte}</td>
+						<td class="n num" class:grille-vue__manque={c.etat !== 'valeur'} style:white-space={c.evolution ? 'nowrap' : null}>{c.texte}{#if c.evolution}<Tendance {...c.evolution} />{/if}</td>
 					{/each}
 				</tr>
 			{/each}
