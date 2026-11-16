@@ -78,6 +78,7 @@ Ces points relèvent de T et des référents du projet : signaler, proposer, ne 
 
 | Besoin | Fichier |
 |---|---|
+| Attentes de T, décisions en attente, reste à construire (à tenir à jour à chaque demande) | `ATTENTES.md` |
 | Contrat d'une source (acquisition, colonnes, secret, licence) | `contrats/sources.yaml` |
 | Calcul des 17 indicateurs | `registres/indicateurs_prototype.yaml`, `proto/indicateurs.py` |
 | Règles métier et phrases publiques | `proto/regles.py` |

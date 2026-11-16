@@ -1,0 +1,239 @@
+# Attentes de T pour l'application
+
+Ce document rassemble, en un seul endroit versionné, tout ce que T a demandé pour l'application au fil des séances
+(du 5 au 16 novembre 2026), l'état de chaque demande, les décisions qui attendent T et ce qui reste à construire.
+
+Le détail de chaque lot reste dans le bilan (`donnees/sorties/bilan-premiere-execution.md`, non versionné) et dans les
+notes de `propositions/`. Ici, une ligne par attente, avec l'endroit où la retrouver.
+
+**À tenir à jour** : chaque nouvelle demande de T s'ajoute ici, avec sa date, dès qu'elle est formulée. L'état d'une
+ligne change avec le commit qui la livre. Une décision de T passe de la section 4 à la section 3.
+
+États : **fait** ; **en partie** (ce qui manque est dit) ; **prévu** (planifié, rien de construit) ; **pas fait** ;
+**attend T** (rien ne bouge sans sa décision).
+
+## 1. Ce que l'application doit être
+
+- **La plateforme de référence** pour centraliser l'information publique et comprendre stratégiquement son
+  territoire. Elle ne prend pas de fonctions qui n'ont pas leur place ici, comme demander un rendez-vous (14 nov).
+- **Un outil tactique et analytique décisif, pas un dictionnaire** qui range des informations. Chaque donnée est
+  amenée à l'utilisateur de façon réfléchie, avec le moins de friction possible (15 et 16 nov).
+- **Une interface d'analyse et d'accompagnement à la décision**, sur le modèle ergonomique d'une carte de jeu de
+  stratégie (CK3) :
+  - une carte multicouche et multi-échelle, avec les dimensions à prendre en compte ;
+  - une carte hiérarchique, où chaque territoire est rattaché à un plus grand (14 et 15 nov).
+- **La centralisation et l'interconnexion des données**, pour comprendre les ressorts et les moyens d'une politique
+  publique. On doit savoir qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle (16 nov).
+- **Le maximum d'informations neutres** pour se repérer sociologiquement, sur la composition des territoires comme sur
+  les décideurs (11 nov).
+- **Des visuels qui portent une lecture ambitieuse** :
+  - des repères faciles à saisir ;
+  - des illustrations adaptées à ce qui est étudié : élus, monuments, lieux historiques (15 nov).
+- **Tout questionner, ne rien laisser au détail** : chaque élément est tactique (15 nov).
+- **Une direction artistique cohérente, sans mélange de couleurs**, avec une palette réfléchie par thème. On repère
+  d'un coup d'œil si une donnée est une statistique officielle ou non (16 nov).
+- **La transparence des calculs** : les choix et le détail des calculs sont expliqués discrètement dans
+  l'application, derrière un « ? ». Des détecteurs d'anomalies apportent une explication (7 nov).
+
+## 2. Les demandes et leur état
+
+### Navigation, fiches, espaces
+
+| Date | Demande de T | État | Où |
+|---|---|---|---|
+| 6 nov | Un prototype applicatif, avant de répondre aux questions | fait | site SvelteKit |
+| 6 nov | Une navigation par thèmes qui permette d'approfondir chacun, au lieu d'une seule page de comparaison | fait | `cf74a39`, puis fiches en quatre espaces |
+| 6 nov | Des interfaces réfléchies et élégantes, un parcours utilisateur travaillé | en continu | toute l'application |
+| 6 nov | Les cartes | fait | explorateur de cartes, puis carte d'accueil |
+| 7 nov | Calculs, choix et détails expliqués derrière un « ? » | fait | `1b68b37` |
+| 7 nov | Des détecteurs d'anomalies qui expliquent | fait (seuils provisoires, section 4) | `1b68b37` |
+| 13 nov | La fiche A4 d'abord | fait | `390b9ab` |
+| 14 nov | Les fiches en quatre espaces : Portrait, Thèmes, Comparer, Produire | fait | `9a2c9ba` |
+| 14 nov | L'espace « Produire » | fait : note avant une réunion, dossier de subvention, kits ABS et ROB | `db94b31`, `5c0550d`, `a817e2c` |
+| 15 nov | Un signe visuel de hausse ou de baisse d'une année à l'autre (par exemple, les faits de délinquance) | fait : flèches neutres, écart en nombre | `0487b76` |
+
+### Carte tactique
+
+| Date | Demande de T | État | Où |
+|---|---|---|---|
+| 14 nov | Une interface tactique multicouche, construite sur les dimensions du territoire | fait | espace « Analyser » (`09d738b`), `contenus/dimensions.yaml` |
+| 14 nov | L'axe du temps | fait | `642acf8` |
+| 14 nov | Anticiper, avec les projections officielles | fait | `ec38c0d` |
+| 15 nov | Une carte multicouche et multi-échelle comme base du tableau de bord, sur les vrais découpages (pas de damier) | fait : la carte est l'accueil de chaque territoire | `bfe6811` |
+| 15 nov | Les monuments et lieux clés, affichés avec élégance, en volume | en partie : 867 lieux placés en volume ; les bâtiments de l'IGN en 3D ne sont pas faits | `9183ee5`, `bfe6811` |
+| 15 nov | Un panneau de carte nettement plus large | fait | `4443d10` |
+| 15 nov | La lecture du survol sur le côté, jamais sous la souris | fait | `4443d10` |
+| 15 nov | Une carte hiérarchique : le zoom fait passer d'un niveau à l'autre, sans mettre en avant les voisines | fait | `4443d10` |
+| 15 nov | Corriger l'INP | fait : moins de 200 ms sur les quatre pages mesurées | `4b891fe` |
+| 16 nov | Zoomer à la molette sans Ctrl | fait | `56f27f7` |
+| 16 nov | Une palette par thème, élégante | fait : une rampe par mode de lecture | `ed2f75d` |
+| 16 nov | Bannir les « enjeux croisés » posés sous la carte | fait : contenu repris dans l'onglet Enjeux | `56f27f7` |
+| 16 nov | Repenser l'onglet « Semblables » | fait : les semblables situent le territoire et donnent des idées de projets | `56f27f7` |
+| 16 nov | Caractériser le territoire face aux autres de même échelle | fait : onglet Profil | `56f27f7` |
+| 16 nov | Des lieux faciles à masquer | fait : bouton et touche L | `56f27f7` |
+| 16 nov | Toutes les variables en aplats, plus de ronds | fait | `ed2f75d` |
+| 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
+| 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
+
+### Tableau de bord et atouts décisifs
+
+| Date | Demande de T | État | Où |
+|---|---|---|---|
+| 15 nov | Des fonctions tactiques qui apportent une plus-value décisive | conçu | `propositions/atouts-tactiques.md` |
+| 15 nov | Un tableau de bord par collectivité, avec un suivi réfléchi des forces et des faiblesses | en partie : le panneau de la carte (Profil, Enjeux) en tient lieu. Les cadrans par famille, « ce qui a changé » et « mon suivi » ne sont pas faits. La coloration en forces et faiblesses attend T | atouts A |
+| 15 nov | Dix idées, puis des interfaces et des visuels à valider | fait | `propositions/maquettes-atouts.html` |
+| 15 nov | Repenser le « cockpit » (trop naïf sur les sujets sociaux et politiques) et la « signature » (peu de plus-value) | fait : abandonnés au profit de la carte d'accueil | `bfe6811` |
+| 15 nov | Un espace dédié aux seuils réglementaires, tenu à jour | en partie : un moteur et un brouillon du registre des obligations existent. Rien n'est publié avant validation | `e08358e`, `propositions/obligations-a-valider.md` |
+
+### Acteurs, politique, sociologie
+
+| Date | Demande de T | État | Où |
+|---|---|---|---|
+| 11 nov | Les agents de la fonction publique visés et les fonctions à leur offrir | analyse faite, approfondie le 14 nov | bilan, 14 nov |
+| 11 nov | Une dimension sur les acteurs politiques et sur les sociologies du territoire : qui est où, rattaché à quel parti | fait : thème « Acteurs et gouvernance », composition sociale, « Qui vit ici », nuances | `8e8c8e9`, `1e9271d` |
+| 15 nov | Les couleurs politiques, pour les personnes et pour les territoires | fait : nuance attribuée par le ministère de l'Intérieur | `1e9271d`, `4443d10` |
+| 15 nov | Intégrer les données politiques (organisation territoriale, personnes, couleurs) dans toute la navigation | fait pour l'essentiel : carte hiérarchique, « Qui décide », onglet Acteurs | `4443d10`, `5e17ece` |
+| 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
+| 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
+| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Les rôles « met en œuvre » et « finance » restent incomplets (SIRENE, marchés, budgets) | onglet Acteurs (`9d73815`, `5e17ece`) |
+| 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | en partie : RNE, BANATIC et HATVP sont faits, SIRENE et RNA ne le sont pas | `d1b139e` |
+| 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
+| 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
+
+### Données et thèmes
+
+| Date | Demande de T | État | Où |
+|---|---|---|---|
+| 6 nov | Intégrer beaucoup plus de données | fait : lots 1 à 9, puis patrimoine, nuances, usage du sol, gouvernance | bilan |
+| 11 nov | Poursuivre l'intégration des sources et le plan de charge | fait : lots 1 à 17 | bilan |
+| 11 nov | Les DPE : leur intérêt et leur exploitation | fait : étiquettes F et G | `96aa9b5` |
+| 11 nov | Tout ce qui sert la capacité d'analyse et de décision, organisé avec l'existant ; agréger les sources en parallèle | fait : lots 3 à 9 | bilan |
+| 13 nov | Agriculture et climat | fait : agriculture et cours d'eau ; climat par renvoi vers Climadiag Commune | `1208f6c` |
+| 14 nov | Le vieillissement | fait : éventail des trois scénarios de l'INSEE | `cede9f6` |
+| 15 nov | Projections jusqu'en 2070 | fait | `cede9f6` |
+| 15 nov | Un plan de kits de documents réglementaires | fait : huit kits planifiés, deux construits (ABS, ROB) | `propositions/kits-documents.md` |
+| 15 nov | Des familles de thèmes et des questions tirées des besoins des collectivités | fait | `7a932b0` |
+| 15 nov | La presse locale : ce qui se dit, par thème, dans toute l'application | prévu (lot 10) | `propositions/suite-et-anticipation.md` |
+| 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : seules les aides DETR et DSIL sont chargées. Les marchés publics sont prévus (lot 11) | idem |
+| 15 nov | La vie économique des entreprises : créations, pertes, types de marché | prévu (lot 12) | idem |
+| 16 nov | Ne pas oublier les acteurs, les politiques, les médias et les enjeux économiques | acteurs et politiques faits ; médias et enjeux économiques = lots 10 à 12 | section 5 |
+
+### Méthode
+
+| Date | Demande de T | État | Où |
+|---|---|---|---|
+| 5 nov | Réaliser la première exécution en autonomie, jusqu'au bilan ; ne s'arrêter que pour un registre, un seuil ou une règle | fait | bilan |
+| 6 nov | Mesurer l'INP | fait : tâche `python taches.py inp` | `6e1b3c8` |
+| 13 nov | Prévoir en détail l'organisation de la suite | fait | `propositions/suite-et-anticipation.md` |
+| 14 nov | Approfondir les besoins des agents, selon la diversité des postes et des missions | fait : la fiche « rendez-vous » devient une note avant une réunion | bilan, 14 nov |
+| 16 nov | Dix postes des collectivités, cinq besoins clés, dix pratiques du quotidien, et dix fonctions clés à en tirer | analyse faite en séance, à valider par T ; non versée dans `propositions/`. Deux manques en ressortent : l'export sourcé et la veille (section 5, points 4 à 6) | séance du 16 nov |
+| 14 nov | Mener les lots suivants en parallèle | fait : lots 15, 16 et 17 | `5a92f99`, `e08358e` |
+
+## 3. Règles posées par T en séance
+
+Elles complètent `CLAUDE.md`.
+
+- Pas de prédiction du climat pour l'instant : un simple renvoi vers Climadiag Commune (15 nov).
+- Les projections du grand âge vont jusqu'en 2070, l'horizon de l'INSEE, avec la mention de l'incertitude (15 nov).
+- Pas de fonction étrangère à la compréhension du territoire, comme la prise de rendez-vous (14 nov).
+- Carte :
+  - les vrais découpages territoriaux ;
+  - des aplats, jamais de ronds ;
+  - aucune voisine mise en avant ;
+  - la lecture du survol sur le côté ;
+  - la molette zoome sans Ctrl (15 et 16 nov).
+- La carte est la page d'accueil de chaque territoire ; le portrait passe dans son panneau (15 nov).
+- Le patrimoine est chargé, avec des coordonnées contrôlées. Un lieu sans coordonnées sûres n'est pas placé (15 nov).
+- Nuances politiques :
+  - affichées en couleur (décision du soir du 15 nov, qui renverse celle du matin) ;
+  - toujours la nuance attribuée par le ministère, avec son libellé officiel ;
+  - jamais croisées dans « Analyser » ni utilisées pour comparer.
+- Photos de personnes : les parlementaires seulement, si la licence le permet ; des initiales pour les élus locaux
+  (15 nov).
+- Couleurs : une palette par thème et une direction artistique sobre ; la provenance d'une donnée se lit d'un coup
+  d'œil (16 nov).
+
+## 4. Décisions qui attendent T
+
+Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien n'y est tranché par le prototype.
+
+### Registres, seuils, règles
+
+1. Questions de la première exécution : population et budget de FI1 à FI3, épargne négative, L02, Q01, S033,
+   outre-mer, protocole de l'INP (bilan, « Questions ouvertes »).
+2. Seuils provisoires :
+   - détecteurs d'anomalies ;
+   - seuils d'évolution de ±0,25 et ±1 % par an ;
+   - D03N et D03M en divergent ;
+   - classe « 0 » des couches où les zéros dominent (bilan, 7, 14 et 16 nov).
+3. Champ « sens » au registre des indicateurs, vocabulaire « atouts et points de vigilance », affichage public des
+   points signalés, seuils de « ce qui a changé » et de « ce qui distingue » (`propositions/atouts-tactiques.md`).
+4. Vues détaillées et couche de densité, publiées hors du registre : faut-il les y inscrire (bilan, 6 nov) ?
+5. Registre des obligations : neuf questions, dont l'ajout de la population totale
+   (`propositions/obligations-a-valider.md`).
+6. Kits : ordre des huit kits, relecture par les référents, double vérification des références
+   (`propositions/kits-documents.md`).
+7. Noms et ordre des familles de thèmes et des dimensions (`contenus/dimensions.yaml`).
+8. F-CAR-02 révisée dans `registres/fonctions.yaml` (aplats partout, à ta demande) : à reporter dans le dossier de
+   conception.
+9. Autres questions de lot restées ouvertes, dans le bilan : ED2, NR2, lots 3, 5, 6, 9, 10, 13 et 14 ;
+   `contenus/outils.yaml` (lot 15) et le glossaire, à relire.
+
+### Politique et personnes
+
+10. Familles de nuances et leurs couleurs, classements discutables, libellés UG, ENS et UXD (`contrats/nuances.yaml`).
+11. Une couche « vote des électeurs » (législatives de 2024 par commune) pour les communes sans nuance. Elle dirait
+    le vote des habitants, jamais la couleur du conseil.
+12. Sénateurs : garder le répertoire national des élus (encore à 2020), ou prendre les résultats de 2026 ?
+13. Photos des parlementaires : demander l'accord de l'Assemblée et du Sénat, ou rester aux initiales. Les comptes
+    officiels de réseaux sociaux sont aussi à décider.
+14. Conseillers départementaux : les résultats de 2021 n'ont pas de licence précisée.
+
+### Carte et poids du site
+
+15. Familles des catégories : sol dominant, orientation agricole, grands secteurs employeurs.
+16. « Ce qui distingue » apparaît deux fois, sous la carte et dans le Profil.
+17. 61 Mo de vignettes photo non recompressées.
+18. L'explorateur de cartes à 3,3 s, le poids total du site, la licence ODbL des contours (bilan, 6 nov).
+
+### Acteurs et politiques publiques
+
+19. Fondements et ressources de `contenus/politiques.yaml`, règle de mots qui rattache un projet DETR ou DSIL à une
+    politique, services de l'annuaire retenus, classement des sources en familles (`contenus/provenances.yaml`).
+20. BANATIC coche le développement économique pour 1 intercommunalité sur 19. Faut-il vérifier la source, ou poser
+    une règle de droit pour les compétences obligatoires ?
+
+### Plan de charge
+
+21. Presse locale : médias retenus, rubriques exclues, durée de conservation.
+22. Marchés publics : nommer les entreprises titulaires, et à partir de quel montant.
+23. Vie des entreprises : procédures collectives en nombres seulement, ou nominatives.
+24. Ordre de développement des atouts (`propositions/atouts-tactiques.md`, « Ordre proposé »).
+
+### Validation extérieure
+
+25. L'avis de l'expert de la Côte-d'Or sur 20 communes (H4). Le classeur `donnees/sorties/relecture-experte-H4.xlsx`
+    est prêt.
+
+## 5. Ce qui reste à construire
+
+Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
+
+1. **SIRENE et RNA** : opérateurs, associations et établissements qui mettent en œuvre une politique.
+2. **Ce qui finance** :
+   - les marchés publics (DECP), avec leurs entreprises titulaires (22) ;
+   - les balances comptables de la DGFiP ;
+   - les taux du versement mobilité (URSSAF) ;
+   - les opérateurs de transport (transport.data.gouv.fr).
+3. **Tableau de bord complet** : cadrans par famille, « ce qui a changé », « mon suivi ». Sa coloration dépend de la
+   décision 3.
+4. **« Quoi de neuf depuis une date »** et dossier partagé.
+5. **Presse locale**, « ce qui se dit » (lot 10 ; décision 21).
+6. **Vie économique des entreprises** (lot 12 ; décision 23).
+7. **Kits** 3 à 8 : PLU, artificialisation, PLH, PCAET, convention territoriale globale, risques (décision 6).
+8. **Obligations et seuils publiés**, après validation du registre (décision 5).
+9. **Visages et comptes officiels** des parlementaires (décision 13).
+10. **Bâtiments de l'IGN en volume** sur la carte.
+11. **Pièces locales** versées pour un premier territoire : arrêtés de délégation, organigramme, budget.
+
+Hors périmètre pour l'instant, par décision de T : la prédiction du climat (projections DRIAS).
