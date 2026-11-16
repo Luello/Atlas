@@ -22,6 +22,7 @@ from pathlib import Path
 import requests
 import yaml
 
+from . import photos
 from .config import CONFIG
 from .fichiers import ecrire_texte
 
@@ -369,6 +370,7 @@ MODES = {
     "datagouv": acquerir_datagouv,
     "ods": acquerir_ods,
     "datafair": acquerir_datafair,
+    "commons": photos.acquerir_commons,
 }
 
 

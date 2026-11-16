@@ -873,6 +873,16 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             parts = {"21231": (0.7, 0.2, 0.1), "21425": (0.07, 0.18, 0.75)}.get(code, (0.05, 0.75, 0.2))
             w.writerow([code, "21", 1e7, *(p * 1e7 for p in parts), "", ""])
 
+    # S341 photos des lieux (Wikidata, Commons) : une photo libre pour l'église placée, sa vignette à côté.
+    (brutes / "S341" / "vignettes").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S341" / "photos.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            ["reference", "fichier_commons", "vignette", "auteur", "licence", "licence_url", "page"],
+            ["PA21900001", "Eglise X.jpg", "https://upload.example/Eglise_X.jpg", "Ana Exemple", "CC BY-SA 4.0",
+             "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Eglise_X.jpg"],
+        ])
+    (brutes / "S341" / "vignettes" / "PA21900001.jpg").write_bytes(b"\xff\xd8\xff\xd9")
+
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)
     wb = Workbook()

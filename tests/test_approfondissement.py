@@ -656,6 +656,24 @@ def test_carte_d_accueil_garde_ses_gestes_rapides():
     assert "ev.key === 'l'" in script and "basculerLieux()" in script
 
 
+def test_photos_des_lieux_servies_par_le_site_avec_auteur_et_licence():
+    """Demande de T : la photo principale d'un lieu, servie par le site lui-même (aucun appel d'un navigateur à un
+    service tiers), toujours avec son auteur, sa licence et le lien vers sa page sur Wikimedia Commons."""
+    from proto.fichiers import lire_texte
+
+    code = lire_texte(CONFIG.racine / "site" / "src" / "lib" / "composants" / "SalleDesCartes.svelte")
+    figure = code[code.index('<figure class="salle__photo">'):]
+    figure = figure[: figure.index("</figure>")]
+    assert "resolve('/photos/[ref].jpg'" in figure and "wikimedia.org" not in figure
+    assert "Photo : {ph[0]}" in figure and 'rel="license external noopener"' in figure and "photos.page" in figure
+    route = lire_texte(CONFIG.racine / "site" / "src" / "routes" / "photos" / "[ref].jpg" / "+server.js")
+    assert "prerender = true" in route and "image/jpeg" in route
+    # Les mentions ne sont demandées qu'à l'ouverture d'un lieu, pas avec le fond de carte (H2).
+    script = code[: code.index("</script>", code.index("<script>"))]
+    choisir = script[script.index("function choisirLieu("):]
+    assert "demander('photos'" in choisir[: choisir.index("\n\t}\n")] and script.count("demander('photos'") == 1
+
+
 def test_questions_des_themes_sans_prediction_du_climat():
     """Chaque thème pose une question ; aucune ne promet d'évolution du climat (pas de prédiction pour l'instant)."""
     for _, question in a.THEMES:

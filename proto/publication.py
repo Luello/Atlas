@@ -18,7 +18,7 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import anticiper, approfondissement, cartographie, enjeux, methode, nuances, patrimoine
+from . import anticiper, approfondissement, cartographie, enjeux, methode, nuances, patrimoine, photos
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -861,6 +861,18 @@ def publier_lieux(con, sortie: Path, departement: str, sources: dict, verrou: di
         return resultat
     colonnes_lieux = ["id", "n", "type", "p", "s", "c", "x", "y", "maj"]
     utilisees = sorted({x["src"] for x in resultat["lieux"]})
+    # Photo principale (Wikidata, Wikimedia Commons) : la vignette est copiée dans le site, avec auteur et licence.
+    index = photos.lire_index(CONFIG.brutes / "S341" / "photos.csv")
+    avec_photo = []
+    for x in resultat["lieux"]:
+        src = CONFIG.brutes / "S341" / "vignettes" / photos.vignette_locale(x["id"])
+        if x["id"] in index and src.exists():
+            (sortie / "photos").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, sortie / "photos" / photos.vignette_locale(x["id"]))
+            avec_photo.append(x["id"])
+    mentions, licences = photos.attributions(index, avec_photo)
+    if avec_photo:
+        utilisees.append("S341")
     ecrire(sortie / "cartes" / "lieux.json", {
         "colonnes": colonnes_lieux,
         "lieux": [[x[k] for k in colonnes_lieux] for x in resultat["lieux"]],
@@ -872,6 +884,9 @@ def publier_lieux(con, sortie: Path, departement: str, sources: dict, verrou: di
         "bilan": resultat["bilan"],
         "tolerance_m": patrimoine.TOLERANCE_M,
     })
+    # Mentions des photos à part : la carte ne les demande qu'à l'ouverture d'un lieu, pas avec le fond.
+    if avec_photo:
+        ecrire(sortie / "cartes" / "photos-lieux.json", {"mentions": mentions, "licences": licences, "page": photos.PAGE})
     return resultat
 
 

@@ -149,6 +149,7 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S336 | Législatives 2024, résultats définitifs du second tour par circonscription | Ministère de l'Intérieur | data.gouv.fr ; nom, prénom et nuance des candidats, voix non chargées |
 | S337, S338 | Sénatoriales 2026 : sénateurs élus, libellés des nuances | Ministère de l'Intérieur | data.gouv.fr ; ni date de naissance, ni profession |
 | S340 | Occupation du sol des communes (Corine Land Cover, niveau 1) : surfaces artificialisées, agricoles, forêts, zones humides, eau | OFB, d'après Corine Land Cover (AEE, SDES) | Géoplateforme de l'OFB (WFS) ; identifiant d'objet retiré, car tiré à chaque demande |
+| S341 | Image principale des monuments historiques et musées de France | Wikidata et Wikimedia Commons | API de Wikidata et de Commons ; licences libres seulement, auteur et licence affichés sous chaque photo, vignettes servies par le site |
 
 ## Règles appliquées
 
@@ -207,7 +208,10 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 - **Lieux clés** (`proto/patrimoine.py`) : monuments historiques et musées de France placés à leurs coordonnées,
   contrôlées contre la commune déclarée (code officiel ou nom, tolérance de 300 m) ; un lieu non placé reste compté,
   sans position. Pictogramme en volume selon le type d'édifice nommé par la notice, jamais une représentation de
-  l'édifice ; liste par ordre alphabétique, lien vers la notice de la plateforme POP.
+  l'édifice ; liste par ordre alphabétique, lien vers la notice de la plateforme POP. Photo principale tirée de
+  Wikidata (`proto/photos.py`) quand elle est sous licence libre et que son auteur est nommé : vignette servie par le
+  site, aucun appel d'un navigateur à un service tiers. Les photos des notices POP, pour la plupart « diffusion RMN-GP »
+  et tous droits réservés, ne sont pas reprises.
 - **Thème** : points signalés, chiffres clés, vues détaillées tirées des mêmes fichiers (`proto/approfondissement.py`), à
   l'échelle de la commune, de l'intercommunalité ou du département. Les quinze thèmes ont des données ; certains
   indicateurs restent à venir. Sécurité n'a que des vues détaillées, sans chiffre clé.

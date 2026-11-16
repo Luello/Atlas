@@ -40,6 +40,11 @@ export const lireCouche = (slug) => lire(`cartes/couches/${slug}.json`);
 export const lireCoucheUneFois = (slug) => lireUneFois(`cartes/couches/${slug}.json`);
 // Lieux clés : absents tant que les bases du patrimoine ne sont pas chargées ; la carte s'en passe alors.
 export const lireLieux = () => (existsSync(resolve(DOSSIER, 'cartes/lieux.json')) ? lire('cartes/lieux.json') : null);
+export const lirePhotosLieux = () =>
+	existsSync(resolve(DOSSIER, 'cartes/photos-lieux.json')) ? lire('cartes/photos-lieux.json') : null;
+export const lirePhoto = (ref) => readFileSync(resolve(DOSSIER, `photos/${ref}.jpg`));
+export const listerPhotos = () =>
+	existsSync(resolve(DOSSIER, 'photos')) ? readdirSync(resolve(DOSSIER, 'photos')).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];
 export const lireApercu = (nom) => readFileSync(resolve(DOSSIER, `cartes/apercus/${nom}.svg`), 'utf-8');
 export const listerApercus = () =>
 	readdirSync(resolve(DOSSIER, 'cartes/apercus'))

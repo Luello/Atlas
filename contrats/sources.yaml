@@ -1469,3 +1469,17 @@ sources:
       foret: {nom: s3}
       humide: {nom: s4}
       eau: {nom: s5}
+
+  # Photos des lieux clés (demande de T du 16 novembre). Les photos des notices POP sont pour la plupart sous droits
+  # (« diffusion RMN-GP ») : l'image principale de Wikidata, fichier libre de Wikimedia Commons, les remplace, avec son
+  # auteur et sa licence. Vignettes servies par le site : aucun appel à un service tiers depuis le navigateur.
+  - id: S341
+    nom: Image principale des monuments historiques et musées de France (Wikidata, Wikimedia Commons)
+    producteur: Wikidata et Wikimedia Commons (contributeurs)
+    licence: "Données : CC0 ; photos : licence libre de chaque fichier (Creative Commons ou domaine public)"
+    acquisition:
+      mode: commons
+      departement_wikidata: Q3342  # Côte-d'Or (code INSEE 21, propriété P2586)
+    geographie: lieux rattachés par leur référence Mérimée (P380) ou Muséofile (P539)
+    donnees_personnelles: nom de l'auteur de chaque photo, exigé par sa licence
+    verifie_le: 2026-11-16

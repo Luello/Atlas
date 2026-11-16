@@ -2,7 +2,7 @@
 	// Ce qui survit d'une page de territoire à l'autre : fond, couches, lieux déjà chargés, et le dernier cadre de la
 	// caméra, pour glisser d'une commune à son intercommunalité au lieu de recharger une carte. Rien n'est écrit chez le
 	// visiteur (RG31) : cette mémoire disparaît avec l'onglet.
-	const memoire = { fond: null, couches: {}, lieux: null, definitions: null, quartiers: {}, cadre: null };
+	const memoire = { fond: null, couches: {}, lieux: null, photos: null, definitions: null, quartiers: {}, cadre: null };
 	const demandes = new Map();
 	function demander(cle, url) {
 		if (!demandes.has(cle)) {
@@ -62,6 +62,7 @@
 	let fond = $state(memoire.fond);
 	let couches = $state({ ...memoire.couches });
 	let lieux = $state(memoire.lieux);
+	let photos = $state(memoire.photos);
 	let definitions = $state(memoire.definitions);
 	let quartiers = $state(memoire.quartiers[untrack(() => t.slug)] ?? null);
 	// H2 (INP) : un geste se peint d'abord (bouton enfoncé, liste ouverte) ; le travail lourd vient à l'image suivante.
@@ -546,6 +547,7 @@
 	}
 	function choisirLieu(l, centrer = true) {
 		lieuChoisi = l;
+		if (!photos) demander('photos', resolve('/cartes/photos-lieux.json')).then((x) => (photos = memoire.photos = x));
 		onglet = 'lieux';
 		if (centrer) {
 			const l2 = Math.min(vue.l, 260);
@@ -1102,6 +1104,18 @@
 					{#if s.non_places}<p class="legende">{s.non_places} lieu{s.non_places > 1 ? 'x' : ''} de la notice non placé{s.non_places > 1 ? 's' : ''} : coordonnées absentes ou hors de leur commune déclarée.</p>{/if}
 				{/if}
 				{#if lieuChoisi}
+					{@const ph = photos?.mentions?.[lieuChoisi.id]}
+					{#if ph}
+						{@const [nomLicence, adresseLicence] = photos.licences[ph[1]]}
+						<figure class="salle__photo">
+							<img src={resolve('/photos/[ref].jpg', { ref: lieuChoisi.id })} alt={lieuChoisi.n} width="480" height="320" loading="lazy" decoding="async" />
+							<figcaption>
+								Photo : {ph[0]} ·
+								{#if adresseLicence}<a href={adresseLicence} rel="license external noopener">{nomLicence}</a>{:else}{nomLicence}{/if}
+								· <a href={ph[2].startsWith('http') ? ph[2] : photos.page + ph[2]} rel="external noopener">Wikimedia Commons</a>
+							</figcaption>
+						</figure>
+					{/if}
 					<article class="salle__fiche-lieu">
 						<svg viewBox="-16 -26 32 30" width="64" height="60" aria-hidden="true" class="toit-{toit(lieuChoisi.p)}"><use href="#iso-{lieuChoisi.type}" /></svg>
 						<div>
@@ -2178,6 +2192,26 @@
 .salle__chiffres b {
 	font: 600 24px/1.1 var(--font-serif);
 	color: var(--encre);
+}
+.salle__photo {
+	margin: 10px 0 0;
+}
+.salle__photo img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+	border-radius: var(--rayon-m) var(--rayon-m) 0 0;
+	background: var(--surface-sourde);
+}
+.salle__photo figcaption {
+	padding: 4px 0 0;
+	font-size: 11.5px;
+	color: var(--encre-3);
+}
+.salle__photo + .salle__fiche-lieu {
+	margin-top: 6px;
 }
 .salle__fiche-lieu {
 	display: flex;

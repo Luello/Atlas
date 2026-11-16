@@ -84,7 +84,12 @@ def test_lieux_publies_et_bilan_de_ce_qui_n_est_pas_place(chaine):
                               "hors_departement": 0}
     ids = [ligne[lieux["colonnes"].index("id")] for ligne in lieux["lieux"]]
     assert sorted(ids) == ["M9001", "PA21900001", "PA21900002"]
-    assert {s["id"] for s in lieux["sources"]} == {"S331", "S332"}
+    assert {s["id"] for s in lieux["sources"]} == {"S331", "S332", "S341"}
+    # Photo de l'église : vignette copiée dans le site, auteur et licence à part, demandés à l'ouverture d'un lieu.
+    photos = lire("cartes/photos-lieux.json")
+    assert photos["mentions"] == {"PA21900001": ["Ana Exemple", 0, "Eglise_X.jpg"]}
+    assert photos["licences"] == [["CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"]]
+    assert (CONFIG.sorties / "site" / "photos" / "PA21900001.jpg").exists() and "photos" not in lieux
     fond = lire("cartes/fond.json")
     largeur, hauteur = fond["largeur"], fond["hauteur"]
     ix, iy = lieux["colonnes"].index("x"), lieux["colonnes"].index("y")
