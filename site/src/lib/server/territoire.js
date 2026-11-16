@@ -1,6 +1,6 @@
 // Ce que chaque page d'un territoire reçoit : seulement ses données, pour garder des pages légères (H2).
 import { boite, unir } from '../geometrie.js';
-import { lireAnalyse, lireCatalogue, lireCouches, lireCoucheUneFois, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
+import { existeActeurs, lireAnalyse, lireCatalogue, lireCouches, lireCoucheUneFois, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
 
 const themesDisponibles = () => lireMeta().themes.filter((t) => t.disponible);
 
@@ -143,6 +143,14 @@ function ecarts(f, coucheDe) {
 
 const LIEUX_PRERENDUS = 12; // la liste complète des lieux arrive avec la carte : la page reste légère (H2)
 
+/** Familles de provenance (statistique publique, donnée administrative…) et famille de chaque producteur : la marque
+ * posée à côté d'une source, sur la carte et dans le panneau. Un producteur n'appartient qu'à une famille. */
+export function provenances(meta) {
+	const producteurs = {};
+	for (const s of Object.values(meta.sources)) if (s.famille) producteurs[s.producteur] = s.famille;
+	return { familles: meta.provenances ?? {}, producteurs };
+}
+
 /** Accueil d'un territoire : sa carte, avec le panneau (portrait, lecture, qui décide, semblables, lieux), puis la
  * suite du portrait. Seule la géométrie du voisinage est pré-rendue : la carte s'affiche avant tout chargement ;
  * le fond complet, les couches et les lieux sont demandés ensuite. */
@@ -208,6 +216,9 @@ export function accueil(dossier, slug) {
 			dimensions
 		},
 		acteurs,
+		// Politiques lues par acteur : le fichier du territoire est demandé à l'ouverture de l'onglet.
+		politiques: existeActeurs(dossier, slug) ? dossier : null,
+		provenances: provenances(meta),
 		profil: { identite: identite(f, presentes), ...ecarts(f, coucheDe) },
 		enjeuxCarte: (f.enjeux ?? []).map((e) => ({ ...e, lignes: e.lignes.map((l) => ({ ...l, couche: coucheDe.get(l.id) ?? null })) })),
 		semblables: f.semblables ? { ...f.semblables, projets_source_nom: meta.sources[f.semblables.projets_source]?.producteur ?? null } : null,

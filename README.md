@@ -150,6 +150,11 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S337, S338 | Sénatoriales 2026 : sénateurs élus, libellés des nuances | Ministère de l'Intérieur | data.gouv.fr ; ni date de naissance, ni profession |
 | S340 | Occupation du sol des communes (Corine Land Cover, niveau 1) : surfaces artificialisées, agricoles, forêts, zones humides, eau | OFB, d'après Corine Land Cover (AEE, SDES) | Géoplateforme de l'OFB (WFS) ; identifiant d'objet retiré, car tiré à chaque demande |
 | S341 | Image principale des monuments historiques et musées de France | Wikidata et Wikimedia Commons | API de Wikidata et de Commons ; licences libres seulement, auteur et licence affichés sous chaque photo, vignettes servies par le site |
+| S342 | Groupements de collectivités (BANATIC) : groupements, membres, compétences exercées | Ministère de l'Intérieur (DGCL) | fichier national réduit au département à l'acquisition, avec la table de passage code INSEE - SIREN ; ni le nom du président, ni le téléphone ou le courriel du siège d'un syndicat |
+| S343 | Répertoire national des élus : conseillers régionaux | Ministère de l'Intérieur | data.gouv.fr ; noms, fonctions et dates seulement |
+| S344 | Annuaire de l'administration : services publics du département | DILA | API de l'annuaire, export filtré ; contacts institutionnels seulement, jamais la personne affectée |
+| S345 | Répertoire des représentants d'intérêts : organisations établies dans le département et activités déclarées | HATVP | archive nationale réduite au département ; ni dirigeants, ni collaborateurs, ni travailleurs indépendants |
+| S346 | Liste des déclarations publiées des responsables publics | HATVP | fichier hatvp.fr ; lien vers la page de l'élu à la HATVP seulement, ni contenu ni photo |
 
 ## Règles appliquées
 
@@ -195,9 +200,10 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
   (département, intercommunalité, commune) ; sur une commune, son intercommunalité est cernée et les autres sont
   estompées. Le survol se lit dans une fiche rangée sur le côté, jamais sous le pointeur. Un clic ouvre le territoire
   en gardant le mode et la couche ; la caméra glisse d'une échelle à l'autre. Le panneau donne le portrait, la lecture de chaque
-  couche (valeur, repère du département, position dans la distribution, définition), « Qui décide » (noms et
-  fonctions, initiales au lieu de photos, nuance attribuée par le ministère de l'Intérieur avec son libellé et la couleur
-  de sa famille, `proto/nuances.py` et `contrats/nuances.yaml`) et les lieux. Le **profil** situe le territoire parmi
+  couche (valeur, repère du département, position dans la distribution, définition), les **acteurs** et les lieux.
+  L'onglet « Acteurs » se lit par politique publique ou par élus (noms et fonctions, initiales au lieu de photos,
+  nuance attribuée par le ministère de l'Intérieur avec son libellé et la couleur de sa famille, `proto/nuances.py` et
+  `contrats/nuances.yaml`). Le **profil** situe le territoire parmi
   ceux de son échelle : son identité en quatre traits (sol dominant, premier secteur employeur, orientation agricole,
   densité), puis ce qui le distingue de son groupe de comparaison (valeurs hors de l'intervalle interquartile, chacune
   ouvre sa couche sur la carte) et les communes semblables du département, que la carte peut cerner. Les **enjeux**
@@ -205,6 +211,26 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
   semblables ont financé. La molette zoome dans la carte ; le bouton des lieux ou la touche L les cache. Suivent les
   points signalés, les thèmes à approfondir et ce que la fiche ne dit pas, puis une page par thème, la comparaison, et
   les sources avec le texte pour un dossier et l'export.
+- **Politiques publiques lues par acteur** (`proto/politiques.py`, `contenus/politiques.yaml`) : pour onze
+  politiques (mobilité, eau, déchets, rivières, urbanisme, habitat, économie, social, énergie, éducation, numérique),
+  qui est **compétent** (registre des groupements : compétence pivot et compétences liées, couverture du territoire,
+  adhésion directe ou par l'intercommunalité, collectivité compétente par défaut quand aucun groupement ne la déclare,
+  avec son fondement), qui **décide** (conseil, président et vice-présidents du répertoire des élus, lien vers ses
+  déclarations à la HATVP quand une seule page correspond), qui **met en œuvre** (services du groupement, services de
+  l'annuaire de l'administration), qui **finance** (ressource prévue par la loi, projets aidés par la DETR et la DSIL
+  dont l'intitulé évoque la politique), qui **contrôle** (préfecture, chambre régionale des comptes, comptable public,
+  rapport d'activité du groupement), et qui **déclare chercher à peser** (organisations du département inscrites au
+  répertoire des représentants d'intérêts, par domaine). Chaque acteur garde ses contacts institutionnels et peut
+  montrer son périmètre sur la carte. Ce que les registres ne disent pas (délégation d'un vice-président, opérateur,
+  budget voté) attend une pièce locale (`contenus/documents_locaux.yaml` : arrêté de délégation, délibération de
+  désignation, organigramme, statuts, procès-verbal, convention, budget, rapport d'activité, marché public), versée à
+  la main avec son adresse, jamais extraite automatiquement. Un fichier par territoire (`acteurs/`) et un fichier
+  commun, demandés à l'ouverture de l'onglet.
+- **Provenance** (`contenus/provenances.yaml`) : chaque source appartient à une famille, statistique publique, donnée
+  administrative, déclaration, document local, contribution libre ou règle de droit. Une marque typographique la
+  signale devant chaque source citée, sans couleur ajoutée : petites capitales à empattements pour la statistique
+  publique, capitales sur fond sourd pour un registre, italique tireté pour une déclaration, filet à gauche pour une
+  pièce locale, pointillés pour une contribution libre, paragraphe pour une règle de droit.
 - **Lieux clés** (`proto/patrimoine.py`) : monuments historiques et musées de France placés à leurs coordonnées,
   contrôlées contre la commune déclarée (code officiel ou nom, tolérance de 300 m) ; un lieu non placé reste compté,
   sans position. Pictogramme en volume selon le type d'édifice nommé par la notice, jamais une représentation de

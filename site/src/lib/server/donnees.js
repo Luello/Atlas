@@ -45,6 +45,11 @@ export const lirePhotosLieux = () =>
 export const lirePhoto = (ref) => readFileSync(resolve(DOSSIER, `photos/${ref}.jpg`));
 export const listerPhotos = () =>
 	existsSync(resolve(DOSSIER, 'photos')) ? readdirSync(resolve(DOSSIER, 'photos')).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];
+// Politiques lues par acteur : absentes tant que le registre des groupements n'est pas chargé.
+export const existeActeurs = (dossier, slug) => existsSync(resolve(DOSSIER, `acteurs/${dossier}/${slug}.json`));
+export const lireActeurs = (dossier, slug) => lire(`acteurs/${dossier}/${slug}.json`);
+export const lireActeursCommun = () =>
+	existsSync(resolve(DOSSIER, 'acteurs/commun.json')) ? lire('acteurs/commun.json') : null;
 export const lireApercu = (nom) => readFileSync(resolve(DOSSIER, `cartes/apercus/${nom}.svg`), 'utf-8');
 export const listerApercus = () =>
 	readdirSync(resolve(DOSSIER, 'cartes/apercus'))

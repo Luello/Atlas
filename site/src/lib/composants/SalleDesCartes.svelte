@@ -2,7 +2,7 @@
 	// Ce qui survit d'une page de territoire à l'autre : fond, couches, lieux déjà chargés, et le dernier cadre de la
 	// caméra, pour glisser d'une commune à son intercommunalité au lieu de recharger une carte. Rien n'est écrit chez le
 	// visiteur (RG31) : cette mémoire disparaît avec l'onglet.
-	const memoire = { fond: null, couches: {}, lieux: null, photos: null, definitions: null, quartiers: {}, cadre: null };
+	const memoire = { fond: null, couches: {}, lieux: null, photos: null, definitions: null, quartiers: {}, cadre: null, acteurs: {}, communActeurs: null };
 	const demandes = new Map();
 	function demander(cle, url) {
 		if (!demandes.has(cle)) {
@@ -33,7 +33,10 @@
 	import { boite, cadrer, entre, unir } from '../geometrie.js';
 	import { MAQUETTES, priorite } from '../iso.js';
 	import { lienApercu, lienIndicateur, lienTerritoire, lienTheme } from '../liens.js';
+	import { familleDe } from '../provenance.js';
 	import { formaterNombre } from '../texte.js';
+	import ChaineActeurs from './ChaineActeurs.svelte';
+	import Provenance from './Provenance.svelte';
 
 	let { t, d } = $props();
 	const C = $derived(d.carte);
@@ -55,6 +58,12 @@
 	let voirQuartiers = $state(false);
 	let onglet = $state('profil');
 	let volet = $state('profil'); // contenu montré : suit l'onglet après l'image qui suit le geste (H2)
+	// Onglet « Acteurs » : par politique publique (qui est compétent, décide, met en œuvre, finance, contrôle) ou par
+	// élus. Les fichiers sont demandés à la première ouverture ; un acteur peut montrer son périmètre sur la carte.
+	let sousVue = $state('politiques');
+	let chaines = $state(memoire.acteurs[untrack(() => t.slug)] ?? null);
+	let communActeurs = $state(memoire.communActeurs);
+	let perimetre = $state(null); // { id, nom, codes }
 	const mode = $derived(C.dimensions.find((x) => x.id === modeId) ?? C.dimensions[0]);
 	const couche = $derived(mode.couches.find((x) => x.slug === coucheSlug) ?? mode.couches[0] ?? null);
 
@@ -395,6 +404,29 @@
 			if (onglet === o) volet = o;
 		});
 	});
+	$effect(() => {
+		if (volet !== 'acteurs' || !d.politiques) return;
+		const s = t.slug;
+		const dossier = d.politiques;
+		untrack(() => {
+			if (!communActeurs)
+				demander('acteurs-commun', resolve('/acteurs/commun.json')).then((x) => (communActeurs = memoire.communActeurs = x));
+			if (!chaines)
+				demander(`acteurs:${dossier}:${s}`, resolve('/acteurs/[dossier]/[slug].json', { dossier, slug: s })).then((x) => {
+					if (x) memoire.acteurs[s] = x;
+					if (t.slug === s) chaines = x;
+				});
+		});
+	});
+	function montrerPerimetre(p) {
+		perimetre = p;
+		if (p) {
+			voirSemblables = false;
+			// Cadré sur le seul périmètre de l'acteur (un syndicat de cinq communes se voit, même depuis le département).
+			const boites = p.codes.map((c) => parCode.get(c)).filter(Boolean).map((c) => boite(c.d));
+			if (fond && boites.length) voler(cadrer(unir(boites), rapport, C, 0.25));
+		}
+	}
 	// Même page, autre commune (navigation entre voisines) : ce qui tenait à la précédente est oublié.
 	let slugPrecedent = untrack(() => t.slug);
 	$effect.pre(() => {
@@ -407,7 +439,10 @@
 			lieuChoisi = null;
 			lieuxMontres = LIEUX_LISTE;
 			voirSemblables = false;
+			perimetre = null;
+			chaines = memoire.acteurs[s] ?? null;
 			if (onglet === 'enjeux' && !d.enjeuxCarte.length) onglet = volet = 'profil';
+			if (onglet === 'acteurs' && !d.politiques && !d.acteurs.length) onglet = volet = 'profil';
 		});
 	});
 	function clavier(ev) {
@@ -528,6 +563,7 @@
 	let voirSemblables = $state(false);
 	function basculerSemblables() {
 		voirSemblables = !voirSemblables;
+		if (voirSemblables) perimetre = null;
 		if (voirSemblables && fond && d.semblables) voler(cadreDe([t.code, ...d.semblables.communes.map((c) => c.code)]));
 	}
 	// Un repère du profil ou d'un enjeu se montre sur la carte : son mode de lecture et sa couche.
@@ -645,7 +681,10 @@
 	const coucheQuartiers = $derived(quartiers?.couches?.[0] ?? null);
 	let quartierCouche = $state(0);
 	const qc = $derived(quartiers?.couches?.[quartierCouche] ?? coucheQuartiers);
-	const semblablesCodes = $derived(new Set(voirSemblables ? (d.semblables?.communes ?? []).map((c) => c.code) : []));
+	// Communes soulignées sur la carte : les semblables, ou le périmètre d'un acteur montré depuis l'onglet « Acteurs ».
+	const semblablesCodes = $derived(
+		new Set(perimetre ? perimetre.codes : voirSemblables ? (d.semblables?.communes ?? []).map((c) => c.code) : [])
+	);
 	// Enjeux : ceux dont des repères s'écartent des territoires semblables d'abord ; l'ordre des questions, pas un rang.
 	const enjeux = $derived(
 		d.enjeuxCarte
@@ -657,11 +696,11 @@
 			{ id: 'profil', nom: 'Profil' },
 			{ id: 'enjeux', nom: 'Enjeux', si: d.enjeuxCarte.length > 0 },
 			{ id: 'lecture', nom: 'Lecture' },
-			{ id: 'decide', nom: 'Qui décide', si: d.acteurs.length > 0 },
+			{ id: 'acteurs', nom: 'Acteurs', si: d.acteurs.length > 0 || Boolean(d.politiques) },
 			{ id: 'lieux', nom: 'Lieux', si: Boolean(d.patrimoine) || lieuxIci.length > 0 }
 		].filter((o) => o.si !== false)
 	);
-	// Familles de nuances présentes dans « Qui décide » : la légende des couleurs ne montre que celles-là.
+	// Familles de nuances présentes parmi les élus : la légende des couleurs ne montre que celles-là.
 	const famillesVues = $derived.by(() => {
 		const m = new Map();
 		for (const v of d.acteurs) {
@@ -670,6 +709,8 @@
 		return [...m.values()];
 	});
 	const ETATS_COURTS = ETATS;
+	// Provenance d'une source citée par son producteur : statistique publique, registre, déclaration… (marque typographique).
+	const fam = (producteur) => familleDe(d.provenances, producteur);
 	const nombre = (n) => formaterNombre(n, 0);
 </script>
 
@@ -745,7 +786,7 @@
 					{#each communesVues as c (c.c)}
 						{@const f = teinte(c)}
 						<!-- De loin, le trait prend la couleur de l'aplat : les limites communales s'effacent. -->
-						<path d={c.d} data-c={c.c} fill={f} style:stroke={niveau === 'epci' && !semblablesCodes.has(c.c) ? f : null} class:hors={niveau === 'commune' && parente !== null && c.e !== parente} class:semblable={semblablesCodes.has(c.c)} />
+						<path d={c.d} data-c={c.c} fill={f} style:stroke={niveau === 'epci' && !semblablesCodes.has(c.c) ? f : null} class:hors={niveau === 'commune' && parente !== null && c.e !== parente} class:semblable={semblablesCodes.has(c.c)} class:eteinte={perimetre !== null && !semblablesCodes.has(c.c)} />
 					{/each}
 				</g>
 			{:else if C.voisinage.length}
@@ -864,7 +905,7 @@
 					{/if}
 				</div>
 				<!-- Source et période restent lisibles, légende repliée ou non. -->
-				{#if donnees}<p class="salle__source">{donnees.source}{donnees.periode ?? vueCouche.periode ? ` · ${(donnees.periode ?? vueCouche.periode).replace('-', ' à ')}` : ''}</p>{/if}
+				{#if donnees}<p class="salle__source"><Provenance famille={fam(donnees.source)} familles={d.provenances?.familles} /> {donnees.source}{donnees.periode ?? vueCouche.periode ? ` · ${(donnees.periode ?? vueCouche.periode).replace('-', ' à ')}` : ''}</p>{/if}
 			{/if}
 			{#if voirQuartiers && qc}
 				<div class="salle__legende-quartiers" hidden={!legendeOuverte}>
@@ -904,7 +945,9 @@
 							</div>
 						{/each}
 					</dl>
-					<p class="salle__source">{[...new Set(pr.identite.map((x) => [x.source, x.periode].filter(Boolean).join(', ')))].join(' · ')}</p>
+					<p class="salle__source">
+						{#each [...new Map(pr.identite.map((x) => [[x.source, x.periode].filter(Boolean).join(', '), x.source])).entries()] as [texte, source], i (texte)}{i ? ' · ' : ''}<Provenance famille={fam(source)} familles={d.provenances?.familles} /> {texte}{/each}
+					</p>
 				{/if}
 				{#if !pr.groupe && d.resume?.length}
 					<p class="salle__resume serif">{d.resume.join(' ')}</p>
@@ -1010,7 +1053,7 @@
 						<li class:active={c.slug === couche?.slug}>
 							<button type="button" class="salle__lecture-titre" aria-pressed={c.slug === couche?.slug} onclick={() => changerCouche(c.slug)}>{c.titre}</button>
 							<button type="button" class="salle__qmark" aria-expanded={ouverte === c.slug} aria-label="Définition et calcul : {c.titre}" onclick={() => { ouverte = ouverte === c.slug ? null : c.slug; ouvrirDefinitions(); }}>?</button>
-							<b class="num salle__valeur">
+							<b class="num salle__valeur" class:serif={fam(c.ici?.source ?? couches[c.slug]?.source) === 'statistique'}>
 								{#if c.ici && (c.ici.etat === 'valeur' || c.ici.etat === 'zero')}{c.ici.texte} <small>{c.unite}</small>{:else if c.ici}<span class="etat">{ETATS_COURTS[c.ici.etat] ?? c.ici.etat}</span>{:else if couches[c.slug]?.valeurs?.[t.code]?.t}{couches[c.slug].valeurs[t.code].t} <small>{c.unite}</small>{:else}<span class="etat">—</span>{/if}
 							</b>
 							{#if pos}
@@ -1023,7 +1066,7 @@
 							{:else if echelle === 'departement' && couches[c.slug]?.epci}
 								<small class="legende">Sur la carte : par intercommunalité.</small>
 							{/if}
-							<small class="salle__source">{[echelle !== 'departement' && c.ici?.departement ? `${d.departement.nom} : ${c.ici.departement} ${c.unite}` : null, c.ici?.source ?? couches[c.slug]?.source, (c.ici?.periode ?? c.periode)?.replace('-', ' à ')].filter(Boolean).join(' · ')}</small>
+							<small class="salle__source"><Provenance famille={fam(c.ici?.source ?? couches[c.slug]?.source)} familles={d.provenances?.familles} /> {[echelle !== 'departement' && c.ici?.departement ? `${d.departement.nom} : ${c.ici.departement} ${c.unite}` : null, c.ici?.source ?? couches[c.slug]?.source, (c.ici?.periode ?? c.periode)?.replace('-', ' à ')].filter(Boolean).join(' · ')}</small>
 							{#if ouverte === c.slug}
 								<div class="definition" role="note">
 									{#if !definitions}<p>…</p>{:else}
@@ -1038,7 +1081,26 @@
 					{/each}
 				</ul>
 				<p class="legende">Repère : la barre montre les communes du département ; le trait, leur médiane ; la zone claire, leur moitié centrale. Aucun rang n'est publié.</p>
-			{:else if volet === 'decide'}
+			{:else if volet === 'acteurs'}
+				{#if d.politiques && d.acteurs.length}
+					<div class="salle__sous-vues" role="group" aria-label="Lecture des acteurs">
+						<button type="button" aria-pressed={sousVue === 'politiques'} onclick={() => (sousVue = 'politiques')}>Par politique publique</button>
+						<button type="button" aria-pressed={sousVue === 'elus'} onclick={() => (sousVue = 'elus')}>Élus</button>
+					</div>
+				{/if}
+				{#if perimetre}
+					<p class="salle__perimetre">
+						<span>Souligné sur la carte : {perimetre.nom}</span>
+						<button type="button" class="lien" onclick={() => (perimetre = null)}>Effacer</button>
+					</p>
+				{/if}
+				{#if d.politiques && (sousVue === 'politiques' || !d.acteurs.length)}
+					{#if chaines && communActeurs}
+						<ChaineActeurs x={chaines} commun={communActeurs} lien={lienGarde} montrer={montrerPerimetre} {perimetre} />
+					{:else}
+						<p class="legende">Chargement des acteurs…</p>
+					{/if}
+				{:else}
 				{#each d.acteurs as v (v.id)}
 					<section class="salle__acteurs">
 						<h3 class="salle__titre">{v.titre}</h3>
@@ -1093,6 +1155,7 @@
 					a attribuée à l'élection, avec son libellé ; la couleur regroupe les nuances en grandes familles (regroupement du prototype, à valider).
 					Initiales au lieu de photos : l'Assemblée nationale et le Sénat soumettent la reproduction des portraits officiels à leur accord préalable.
 				</p>
+				{/if}
 			{:else if volet === 'lieux'}
 				{@const s = d.patrimoine?.synthese}
 				{#if s}
@@ -1357,6 +1420,9 @@
 /* De près, ce qui est hors de l'intercommunalité du territoire s'efface un peu ; de loin, toutes se lisent. */
 .salle__communes path.hors {
 	opacity: 0.6;
+}
+.salle__communes path.eteinte {
+	opacity: 0.32;
 }
 .salle__communes path.semblable {
 	opacity: 1;
@@ -1731,6 +1797,41 @@
 	height: 10px;
 	border-radius: 2px;
 	background: var(--toit);
+}
+.salle__sous-vues {
+	display: flex;
+	gap: 0;
+	margin: 0 0 14px;
+	border: 1px solid var(--filet);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.salle__sous-vues button {
+	flex: 1;
+	min-height: 34px;
+	border: 0;
+	background: var(--surface);
+	color: var(--encre-2);
+	font: 600 13px var(--font-sans);
+	cursor: pointer;
+}
+.salle__sous-vues button + button {
+	border-left: 1px solid var(--filet);
+}
+.salle__sous-vues button[aria-pressed='true'] {
+	background: var(--encre);
+	color: var(--surface);
+}
+.salle__perimetre {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 6px 10px;
+	border-left: 3px solid var(--encre);
+	background: var(--surface-sourde);
+	font-size: 13px;
 }
 .salle__source {
 	display: block;
