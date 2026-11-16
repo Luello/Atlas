@@ -40,7 +40,8 @@ def chaine(dossier_donnees) -> duckdb.DuckDBPyConnection:
     from tests import synthetique
 
     noms = dict(con.execute("SELECT code, nom FROM ref_communes WHERE departement = '21'").fetchall())
-    synthetique.generer(dossier_donnees / "brutes", communes, anciens, noms)
+    epci = dict(con.execute("SELECT code, epci FROM ref_communes WHERE departement = '21'").fetchall())
+    synthetique.generer(dossier_donnees / "brutes", communes, anciens, noms, epci)
     cli.etape_charger(con)
     cli.etape_verifier(con)
     cli.etape_calculer(con)

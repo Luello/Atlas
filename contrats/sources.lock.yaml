@@ -779,3 +779,68 @@ S341:
     url: https://query.wikidata.org/sparql
   nom: Image principale des monuments historiques et musées de France (Wikidata, Wikimedia
     Commons)
+S342:
+  acquis_le: '2026-11-16T18:40:41Z'
+  fichiers:
+  - fichier: S342/groupements.csv
+    sha256: 26c6a5fc735f35d53d28afa816ce11920ea811e3c7e03d06c67ff55a54580012
+    taille: 30464
+    titre: 174 lignes
+    url: https://www.banatic.interieur.gouv.fr/consultation/api/export/pregenere/telecharger/France
+  - fichier: S342/adhesions.csv
+    sha256: bae0a9da2072601f2a9daa71c4282a25c4f1cb823a77b49192b7059b62636eba
+    taille: 405705
+    titre: 8151 lignes
+    url: https://www.banatic.interieur.gouv.fr/consultation/api/export/pregenere/telecharger/France
+  - fichier: S342/competences.csv
+    sha256: 22bf100bd5cd6fa9410513e3fce6b487f7e59dd59b4ab7b5425ff3d3cc0a5216
+    taille: 79113
+    titre: 736 lignes
+    url: https://www.banatic.interieur.gouv.fr/consultation/api/export/pregenere/telecharger/France
+  - fichier: S342/communes.csv
+    sha256: f8a4ebfbeb807724116c429cd115f99f8e6ff8397135e04963067684f5b02a47
+    taille: 20523
+    titre: 698 lignes
+    url: https://www.banatic.interieur.gouv.fr/consultation/api/export/pregenere/telecharger/France
+  nom: Groupements de collectivités, adhésions et compétences (BANATIC)
+S343:
+  acquis_le: '2026-11-16T18:34:08Z'
+  fichiers:
+  - fichier: S343/elus-conseillers-regionaux-cr.csv
+    sha256: 110224814286d3f75418aecd15b6d819685103c74c697a5268a5743bac1c49b1
+    taille: 219488
+    titre: elus-conseillers-regionaux-cr.csv
+    url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-154932/elus-conseiller-regional-cr.csv
+  nom: Répertoire national des élus, conseillers régionaux
+S344:
+  acquis_le: '2026-11-16T18:34:09Z'
+  fichiers:
+  - fichier: S344/annuaire_administration_21.csv
+    sha256: 21fd4494bd2dee2d8eafa997e6c11d69cb31e0c286b168f640db433f92c21be2
+    taille: 1024333
+    titre: ''
+    url: https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/csv?delimiter=%3B&order_by=id&select=id%2Cnom%2Csigle%2Cpivot%2Ctype_organisme%2Csiren%2Csiret%2Ccode_insee_commune%2Cadresse%2Ctelephone%2Cadresse_courriel%2Csite_internet%2Curl_service_public%2Chierarchie%2Corganigramme&where=startswith%28code_insee_commune%2C%20%2221%22%29%20OR%20nom%20IN%20%28%22Chambre%20r%C3%A9gionale%20des%20comptes%20%28CRC%29%20-%20Bourgogne-Franche-Comt%C3%A9%22%2C%20%22Conseil%20r%C3%A9gional%20-%20Bourgogne-Franche-Comt%C3%A9%22%29
+  nom: Annuaire de l'administration (Base de données locales de Service-public.fr)
+S345:
+  acquis_le: '2026-11-16T18:34:12Z'
+  fichiers:
+  - fichier: S345/representants.csv
+    sha256: 59302afcc0a9f8bb69a9d1980b9ee75bb42ca4474ff8aeee5d1a2c657ab27fab
+    taille: 7926
+    titre: 30 lignes
+    url: https://www.hatvp.fr/agora/opendata/csv/Vues_Separees_CSV.zip
+  - fichier: S345/activites.csv
+    sha256: fab6309b9447b308f417a3d72a5285ea7db9d2aecf07ca45822f8177af74b7dd
+    taille: 530323
+    titre: 1368 lignes
+    url: https://www.hatvp.fr/agora/opendata/csv/Vues_Separees_CSV.zip
+  nom: Répertoire des représentants d'intérêts, organisations établies dans le département
+S346:
+  acquis_le: '2026-11-16T18:34:12Z'
+  fichiers:
+  - fichier: S346/liste_declarations.csv
+    sha256: 1160ee0f3c2b6425b63ca9bd13eb5ed0cba43a7125ae446cb52c9e1576c69412
+    taille: 3353267
+    titre: ''
+    url: https://www.hatvp.fr/livraison/opendata/liste.csv
+  nom: Liste des déclarations publiées par la HATVP

@@ -1483,3 +1483,105 @@ sources:
     geographie: lieux rattachés par leur référence Mérimée (P380) ou Muséofile (P539)
     donnees_personnelles: nom de l'auteur de chaque photo, exigé par sa licence
     verifie_le: 2026-11-16
+
+  # Gouvernance locale (demande de T du 16 novembre) : qui est compétent, qui décide, qui met en œuvre, qui finance,
+  # qui contrôle une politique publique. Registres nationaux d'abord ; les documents locaux complètent (contenus/).
+
+  # Groupements, adhésions et compétences : fichier national du jour, réduit à l'acquisition aux groupements qui
+  # touchent le département (proto/gouvernance.py), sans le nom du président.
+  - id: S342
+    nom: Groupements de collectivités, adhésions et compétences (BANATIC)
+    producteur: Ministère de l'Intérieur (DGCL)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: banatic
+      departement: "21"
+    geographie: groupements en vigueur, membres désignés par leur SIREN
+    donnees_personnelles: aucune (le nom du président n'est pas gardé)
+    verifie_le: 2026-11-16
+    colonnes:
+      siren: {nom: siren}
+      nature_juridique: {nom: nature_juridique}
+      siren_membre: {nom: siren_membre}
+      competence: {nom: competence}
+
+  # Répertoire national des élus, conseillers régionaux : président et vice-présidents de la région. Les fonctions
+  # intercommunales et départementales viennent de S302 et S303. Ni date de naissance, ni sexe, ni catégorie
+  # socio-professionnelle.
+  - id: S343
+    nom: Répertoire national des élus, conseillers régionaux
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: datagouv
+      jeu: 5c34c4d1634f4173183a64f1
+      ressource: {titre: "^elus-conseillers-regionaux-cr\\.csv$", format: csv}
+    geographie: régions et sections départementales
+    donnees_personnelles: nom, prénom et fonction seulement
+    verifie_le: 2026-11-16
+    lecture:
+      options: {delim: ";"}
+      garder: ["Code de la région", "Code de la section départementale", "Nom de l'élu", "Prénom de l'élu",
+               "Libellé de la fonction", "Date de début de la fonction"]
+    colonnes:
+      region: {nom: "Code de la région"}
+      fonction: {nom: "Libellé de la fonction"}
+
+  # Annuaire de l'administration : contacts institutionnels (mairies, intercommunalités, préfecture, chambre régionale
+  # des comptes, comptables publics). Jamais les personnes affectées à un service.
+  - id: S344
+    nom: Annuaire de l'administration (Base de données locales de Service-public.fr)
+    producteur: Direction de l'information légale et administrative (DILA)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: "https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/csv?delimiter=%3B&order_by=id&select=id%2Cnom%2Csigle%2Cpivot%2Ctype_organisme%2Csiren%2Csiret%2Ccode_insee_commune%2Cadresse%2Ctelephone%2Cadresse_courriel%2Csite_internet%2Curl_service_public%2Chierarchie%2Corganigramme&where=startswith%28code_insee_commune%2C%20%2221%22%29%20OR%20nom%20IN%20%28%22Chambre%20r%C3%A9gionale%20des%20comptes%20%28CRC%29%20-%20Bourgogne-Franche-Comt%C3%A9%22%2C%20%22Conseil%20r%C3%A9gional%20-%20Bourgogne-Franche-Comt%C3%A9%22%29"
+      fichier: annuaire_administration_21.csv
+    geographie: services dont la commune d'implantation est dans le département, conseil régional et chambre régionale des comptes
+    donnees_personnelles: aucune (le champ des personnes affectées n'est pas demandé)
+    verifie_le: 2026-11-16
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      nom: {nom: nom}
+      siren: {nom: siren}
+      code_commune: {nom: code_insee_commune}
+
+  # Répertoire des représentants d'intérêts : organisations établies dans le département et leurs activités
+  # déclarées. Ni dirigeants, ni collaborateurs, ni travailleurs indépendants (inscrits sous leur nom).
+  - id: S345
+    nom: Répertoire des représentants d'intérêts, organisations établies dans le département
+    producteur: Haute Autorité pour la transparence de la vie publique (HATVP)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: hatvp
+      departement: "21"
+    geographie: organisations dont l'adresse déclarée est dans le département (code postal)
+    donnees_personnelles: aucune (organisations seulement)
+    verifie_le: 2026-11-16
+    colonnes:
+      denomination: {nom: denomination}
+      objet: {nom: objet}
+      domaines: {nom: domaines}
+
+  # Déclarations des responsables publics : seulement le lien vers la page de l'élu sur le site de la HATVP, jamais
+  # le contenu des déclarations, ni la photo.
+  - id: S346
+    nom: Liste des déclarations publiées par la HATVP
+    producteur: Haute Autorité pour la transparence de la vie publique (HATVP)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      url: https://www.hatvp.fr/livraison/opendata/liste.csv
+      fichier: liste_declarations.csv
+    geographie: déclarants rattachés à un département
+    donnees_personnelles: nom, prénom, qualité et adresse de la page publique de la HATVP seulement
+    verifie_le: 2026-11-16
+    lecture:
+      options: {delim: ";"}
+      garder: [prenom, nom, type_mandat, qualite, type_document, departement, date_publication, url_dossier,
+               statut_publication]
+    colonnes:
+      nom: {nom: nom}
+      qualite: {nom: qualite}
+      lien: {nom: url_dossier}

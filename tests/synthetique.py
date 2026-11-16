@@ -80,10 +80,12 @@ def _xls_ircom(dep: str, membres: list[tuple[str, int]], r: random.Random) -> by
 
 
 def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: list[str],
-            noms: dict[str, str] | None = None) -> None:
+            noms: dict[str, str] | None = None, epci: dict[str, str] | None = None) -> None:
     """`communes` : (code, population, département) pour toutes les communes de France ; `noms` : nom des communes du
-    département pilote (bases du patrimoine, qui nomment la commune au lieu de donner son code)."""
+    département pilote (bases du patrimoine, qui nomment la commune au lieu de donner son code) ; `epci` : leur
+    intercommunalité (registre des groupements)."""
     noms = noms or {}
+    epci = epci or {}
     r = random.Random(GRAINE)
     # Le référentiel donne une population vide pour quelques communes (communes « mortes pour la France ») : 0.
     communes = [(c, p or 0, d) for c, p, d in communes]
@@ -883,6 +885,127 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         ])
     (brutes / "S341" / "vignettes" / "PA21900001.jpg").write_bytes(b"\xff\xd8\xff\xd9")
 
+    # Gouvernance locale (S342 à S346). Dijon Métropole porte la mobilité et l'eau ; le Montbardois n'a pas la mobilité
+    # (la région l'exerce) ; un syndicat des eaux réunit trois communes du Montbardois, dont Montbard ; un syndicat de
+    # rivière a les deux intercommunalités pour membres (ses communes par elles).
+    metropole, montbardois = "242100410", "242101491"
+    siren = {c: f"2121{c[2:]}0" for c in pilote}
+    dijonnaises = [c for c in pilote if epci.get(c) == metropole]
+    montbardoises = [c for c in pilote if epci.get(c) == montbardois]
+    eaux = (["21425"] + [c for c in montbardoises if c != "21425"])[:3]
+    siren[eaux[1]] = "200077777"  # commune nouvelle : SIREN en « 200… », retrouvé par la table de passage
+    mobilite = ("Organisation de services réguliers / à la demande de transports publics de personnes, des services de "
+                "mobilité solidaire, organisation ou contribution au développement des services relatifs aux mobilités "
+                "actives définies à l'article L. 1271-1 du code des transports, organisation ou contribution au "
+                "développement des services relatifs aux usages partagés des véhicules terrestres à moteur.")
+    eau = "Eau (production, traitement, stockage, transport, distribution)"
+    collecte = "Exercice de la compétence collecte des déchets ménagers et assimilés"
+    riviere = ("GEMAPI : Aménagement d'un bassin ou d'une fraction de bassin hydrographique (L. 211-7 1° du code de "
+               "l'environnement)")
+    (brutes / "S342").mkdir(parents=True, exist_ok=True)
+
+    def ecrire_s342(nom: str, lignes) -> None:
+        with open(brutes / "S342" / nom, "w", newline="", encoding="utf-8") as f:
+            csv.writer(f, lineterminator="\n").writerows(lignes)
+
+    ecrire_s342("groupements.csv", [
+        ["siren", "nom", "nature_juridique", "departement", "commune_siege", "date_creation", "syndicat_a_la_carte",
+         "population", "nombre_membres", "nombre_delegues", "adresse", "code_postal", "ville", "telephone", "courriel",
+         "site_internet"],
+        [metropole, "Dijon Métropole", "METRO", "21 - Côte-d'Or", "212102310 - Dijon", "01/01/2015", "", "250000",
+         str(len(dijonnaises)), "84", "40 avenue du Drapeau", "21000", "Dijon", "", "", ""],
+        [montbardois, "CC du Montbardois", "CC", "21 - Côte-d'Or", "214250000 - Montbard", "01/01/2014", "", "20000",
+         str(len(montbardoises)), "40", "", "21500", "Montbard", "", "", ""],
+        ["200099991", "SIVU des eaux du Montbardois", "SIVU", "21 - Côte-d'Or", "214250000 - Montbard",
+         "01/01/1970", "NON", "8000", "3", "6", "Mairie", "21500", "Montbard", "06 00 00 00 00", "elu@exemple.fr",
+         "https://eaux.exemple.fr"],
+        ["200099992", "Syndicat de la rivière", "SMF", "21 - Côte-d'Or", "212102310 - Dijon", "01/01/2018", "OUI",
+         "270000", "2", "10", "", "21000", "Dijon", "", "", ""],
+    ])
+    ecrire_s342("adhesions.csv", [
+        ["siren_groupement", "siren_membre", "nom_membre", "categorie_membre", "population_membre", "delegues_membre"],
+        *([metropole, siren[c], noms.get(c, c), "commune", "1000", "2"] for c in dijonnaises),
+        *([montbardois, siren[c], noms.get(c, c), "commune", "500", "1"] for c in montbardoises),
+        *(["200099991", siren[c], noms.get(c, c), "commune", "500", "2"] for c in eaux),
+        ["200099992", metropole, "Dijon Métropole", "groupement", "250000", "5"],
+        ["200099992", montbardois, "CC du Montbardois", "groupement", "20000", "5"],
+    ])
+    ecrire_s342("competences.csv", [["siren_groupement", "competence"], [metropole, mobilite], [metropole, eau],
+                                    [metropole, collecte], [montbardois, collecte], ["200099991", eau],
+                                    ["200099992", riviere]])
+    ecrire_s342("communes.csv", [["code_commune", "siren_commune", "nom_commune"],
+                                 *([c, siren[c], noms.get(c, c)] for c in pilote)])
+
+    (brutes / "S343").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S343" / "elus-conseillers-regionaux-cr.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Code de la région", "Libellé de la région", "Code de la section départementale",
+                    "Libellé de la section départementale", "Nom de l'élu", "Prénom de l'élu", *personnel,
+                    "Date de début du mandat", "Libellé de la fonction", "Date de début de la fonction"])
+        for k, fonction in enumerate(["Président du conseil régional", "1er Vice-président du conseil régional",
+                                      "2ème Vice-président du conseil régional", ""]):
+            w.writerow(["27", "Bourgogne-Franche-Comté", "21", "Côte-d'Or", f"REG{k}", "Élue", "F", "1970-01-01", "33",
+                        "x", "2021-07-02", fonction, "2021-07-02" if fonction else ""])
+        w.writerow(["11", "Île-de-France", "75", "Paris", "AUTRE", "Élu", "M", "1970-01-01", "33", "x", "2021-07-02",
+                    "Président du conseil régional", "2021-07-02"])
+
+    (brutes / "S344").mkdir(parents=True, exist_ok=True)
+
+    def pivot(typ: str, *codes: str) -> str:
+        return json.dumps([{"type_service_local": typ, "code_insee_commune": list(codes)}])
+
+    adresse = json.dumps([{"type_adresse": "Adresse", "numero_voie": "Place de la Libération", "code_postal": "21000",
+                           "nom_commune": "Dijon"}])
+    with open(brutes / "S344" / "annuaire_administration_21.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["id", "nom", "sigle", "pivot", "type_organisme", "siren", "siret", "code_insee_commune", "adresse",
+                    "telephone", "adresse_courriel", "site_internet", "url_service_public", "hierarchie",
+                    "organigramme"])
+        for ident, nom, typ, sir, code in (
+                ("a1", "Métropole - Dijon", "epci", metropole, "21231"),
+                ("a2", "Mairie - Dijon", "mairie", siren["21231"], "21231"),
+                ("a3", "Mairie - Montbard", "mairie", siren["21425"], "21425"),
+                ("a4", "Préfecture - Côte-d'Or", "prefecture", "172100018", "21231"),
+                ("a5", "Conseil départemental - Côte-d'Or", "cg", "222100018", "21231"),
+                ("a6", "Conseil régional - Bourgogne-Franche-Comté", "cr", "200053726", "25056"),
+                ("a7", "Chambre régionale des comptes (CRC) - Bourgogne-Franche-Comté", "crc", "", "21231"),
+                ("a8", "Direction régionale des finances publiques (DRFIP) - Bourgogne-Franche-Comté", "dr_fip",
+                 "130007222", "21231"),
+                ("a9", "Centre communal d'action sociale - Dijon", "ccas", "", "21231")):
+            w.writerow([ident, nom, "", pivot(typ, code), "", sir, "", code, adresse,
+                        json.dumps([{"valeur": "03 80 00 00 00", "description": ""}]), "contact@exemple.fr",
+                        json.dumps([{"libelle": "", "valeur": "https://www.exemple.fr"}]),
+                        f"https://lannuaire.service-public.gouv.fr/x/{ident}", "", ""])
+
+    (brutes / "S345").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S345" / "representants.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            ["representant_id", "denomination", "identifiant_national", "code_postal", "site_web", "inscrit_le",
+             "categorie", "secteurs", "niveaux"],
+            ["R1", "Association des usagers des transports", "100000001", "21000", "https://usagers.exemple.fr",
+             "2024-01-10", "Association", "Transports", "Local"],
+        ])
+    with open(brutes / "S345" / "activites.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            ["representant_id", "activite_id", "publiee_le", "objet", "domaines", "responsables_vises"],
+            ["R1", "A1", "2025-03-01", "Demande de nouvelles lignes de bus", "Transports, logistique",
+             "Élu ou membre de cabinet d'une collectivité territoriale"],
+            ["R1", "A2", "2024-06-01", "Sécurité des cyclistes", "Sécurité routière | Transports alternatifs",
+             "Député, sénateur"],
+            ["R1", "A3", "2024-02-01", "Tarifs de l'eau", "Eaux", "Agent de l’État"],
+        ])
+
+    (brutes / "S346").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S346" / "liste_declarations.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["civilite", "prenom", "nom", "classement", "type_mandat", "qualite", "type_document",
+                    "departement", "date_publication", "date_depot", "nom_fichier", "url_dossier", "open_data",
+                    "statut_publication", "id_origine", "url_photo"])
+        w.writerow(["M.", "Élu", "EPCI0", "x", "epci", "Président de Dijon Métropole", "di", "21", "", "2026-06-01", "",
+                    "/pages_nominatives/epci0-elu", "", "", "", "/photo.jpg"])
+        w.writerow(["Mme", "Élue", "REG0", "x", "region", "Présidente du conseil régional de Bourgogne-Franche-Comté",
+                    "di", "", "", "2026-06-01", "", "/pages_nominatives/reg0-elue", "", "", "", ""])
+
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)
     wb = Workbook()
@@ -927,3 +1050,13 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             for code in r.sample(codes, 4000) + r.sample(anciens_codes, 50):
                 cout = round(r.uniform(20_000, 900_000))
                 w.writerow([annee, r.choice(["DETR", "DSIL"]), code, code, "Projet", cout, round(cout * 0.3), 30])
+    # Projets portés par une intercommunalité : SIREN et département du bénéficiaire, sans code de commune.
+    with open(brutes / "S209" / "detr_groupements.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, delimiter=";").writerows([
+            ["Exercice", "dispositif", "beneficiaire_code_insee", "beneficiaire_id", "intitule", "cout_ht", "subvention",
+             "taux", "beneficiaire_siren", "beneficiaire_dep", "beneficiaire_nom"],
+            ["2025", "DSIL", "", "", "Mise en accessibilité de 20 arrêts de bus", "520000", "260000,0", "50",
+             "242100410", "021", "DIJON METROPOLE"],
+            ["2025", "DSIL", "", "", "Extension du cimetière intercommunal", "820000", "410000,0", "50", "242100410",
+             "021", "DIJON METROPOLE"],
+        ])
