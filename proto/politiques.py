@@ -1,0 +1,784 @@
+"""Politiques publiques lues par acteur (demande de T du 16 novembre).
+
+Pour une commune, une intercommunalité ou le département, et pour chaque politique de `contenus/politiques.yaml` :
+qui est compétent, qui décide, qui met en œuvre, qui finance, qui contrôle, et qui déclare chercher à peser sur la
+décision. Chaque fait vient d'un registre national (BANATIC, répertoire national des élus, annuaire de
+l'administration, HATVP, subventions de l'État), d'une règle de droit écrite avec son fondement, ou d'une pièce locale
+versée à la main (`contenus/documents_locaux.yaml`). Rien n'est déduit au-delà : ce que les registres taisent
+(délégation d'un vice-président, opérateur d'un réseau, budget voté) est nommé comme pièce locale à verser.
+
+Contacts : ceux des institutions seulement, tels que l'annuaire de l'administration les publie (standard, adresse
+générique, site, fiche de Service-public.fr) ; jamais ceux d'une personne (RG31). Le siège d'un syndicat n'est donné
+que par son adresse et son site : le registre BANATIC peut y porter le téléphone ou le courriel d'un élu.
+Aucun classement (RG20) : les acteurs sont rangés par rôle, puis par ordre alphabétique. Phrases par modèles (RG30).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from collections import Counter, defaultdict
+from functools import cache
+
+import yaml
+
+from .config import CONFIG
+from .fichiers import lire_texte
+from .formats import formater
+
+NATURES = {
+    "CC": "Communauté de communes", "CA": "Communauté d'agglomération", "CU": "Communauté urbaine",
+    "METRO": "Métropole", "SIVU": "Syndicat intercommunal à vocation unique",
+    "SIVOM": "Syndicat intercommunal à vocation multiple", "SMF": "Syndicat mixte fermé",
+    "SMO": "Syndicat mixte ouvert", "PETR": "Pôle d'équilibre territorial et rural", "POLEM": "Pôle métropolitain",
+}
+FISCALITE_PROPRE = {"CC", "CA", "CU", "METRO"}
+# Établissements publics de coopération intercommunale : le rapport annuel d'activité leur est dû (L. 5211-39 CGCT).
+EPCI_NATURES = FISCALITE_PROPRE | {"SIVU", "SIVOM"}
+HATVP = "https://www.hatvp.fr"
+# Responsables publics visés par une action d'influence, quand ce sont des élus ou agents locaux.
+CIBLES_LOCALES = {"Élu ou membre de cabinet d'une collectivité territoriale", "Agent d’une collectivité territoriale"}
+LISTE_SERVICES = 8  # services d'un même type nommés, les autres comptés
+LISTE_PROJETS = 8  # projets subventionnés nommés, les autres comptés
+LISTE_ACTIVITES = 2  # dernières activités d'influence citées par organisation
+EXEMPLES = 3  # groupements nommés dans la phrase de synthèse
+# Acteurs identiques pour tous les territoires du département : publiés une fois, dans le fichier commun.
+COMMUNS = {"departement", "region", "prefecture", "crc", "paierie", "drfip"}
+
+
+def registre(cfg=CONFIG) -> dict:
+    return yaml.safe_load(lire_texte(cfg.racine / "contenus" / "politiques.yaml"))
+
+
+def documents_locaux(cfg=CONFIG) -> dict:
+    return yaml.safe_load(lire_texte(cfg.racine / "contenus" / "documents_locaux.yaml"))
+
+
+def _a(con, table: str) -> bool:
+    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = ?",
+                            [table]).fetchone()[0])
+
+
+def _dict(con, sql: str, params=None) -> list[dict]:
+    cur = con.execute(sql, params or [])
+    noms = [d[0] for d in cur.description]
+    return [dict(zip(noms, r, strict=True)) for r in cur.fetchall()]
+
+
+def normaliser(texte: str | None) -> str:
+    """Minuscules sans accents, apostrophes droites, espaces simples : pour comparer des noms et des intitulés."""
+    t = unicodedata.normalize("NFD", (texte or "").replace("’", "'")).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z0-9']+", " ", t).split())
+
+
+def _premier(valeur: str | None, cle: str = "valeur") -> str | None:
+    """Premier élément d'un champ de l'annuaire publié en liste JSON (téléphones, sites, organigrammes)."""
+    if not valeur:
+        return None
+    try:
+        x = json.loads(valeur)
+    except ValueError:
+        return valeur.strip() or None
+    if isinstance(x, list):
+        x = next((e for e in x if isinstance(e, dict) and e.get(cle)), None)
+        return (x or {}).get(cle) or None
+    return None
+
+
+def _adresse_annuaire(valeur: str | None) -> str | None:
+    try:
+        liste = json.loads(valeur or "[]")
+    except ValueError:
+        return None
+    a = next((x for x in liste if x.get("type_adresse") == "Adresse"), liste[0] if liste else None)
+    if not a:
+        return None
+    rue = ", ".join(x for x in (a.get("complement1"), a.get("numero_voie")) if x)
+    return " ".join(x for x in (rue + ("," if rue else ""), a.get("code_postal"), a.get("nom_commune")) if x).strip(", ")
+
+
+def _site(texte: str | None) -> str | None:
+    """Première adresse web d'un champ libre (« http://www.exemple.fr ; ») ; rien si ce n'en est pas une."""
+    x = re.split(r"[\s;,]+", (texte or "").strip())[0]
+    return x if x.startswith(("http://", "https://")) else None
+
+
+def _montant(texte: str | None) -> float | None:
+    try:
+        return float(str(texte).replace(" ", "").replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def _euros(x: float) -> str:
+    return f"{formater(round(x))} €"
+
+
+def _pluriel(n: int, mot: str, pluriel: str | None = None) -> str:
+    return f"{formater(n)} {mot if n <= 1 else (pluriel or mot + 's')}"
+
+
+def _liste(noms: list[str]) -> str:
+    return " et ".join([", ".join(noms[:-1]), noms[-1]]) if len(noms) > 1 else "".join(noms)
+
+
+def _rang_fonction(f: str) -> int:
+    m = re.match(r"^(\d+)", f.strip())
+    return 0 if f.lower().startswith(("président", "maire")) else int(m.group(1)) if m else 99
+
+
+# --------------------------------------------------------------------------- registres chargés une fois
+
+
+class Registres:
+    """Les registres de la gouvernance du département, lus une fois pour tous ses territoires."""
+
+    def __init__(self, con, departement: str, region: str, nom_region: str):
+        self.dep, self.region, self.nom_region = departement, region, nom_region
+        self.groupes: dict[str, dict] = {}
+        self.membres: dict[str, list[dict]] = defaultdict(list)
+        self.exerce: dict[str, set[str]] = defaultdict(set)
+        self.siren_de: dict[str, str] = {}  # code commune → SIREN
+        self.commune_de: dict[str, str] = {}  # SIREN → code commune
+        if _a(con, "brut_S342"):
+            for r in _dict(con, "SELECT * FROM brut_S342 WHERE fichier LIKE '%groupements.csv'"):
+                self.groupes[r["siren"]] = r
+            for r in _dict(con, "SELECT * FROM brut_S342 WHERE fichier LIKE '%adhesions.csv' ORDER BY nom_membre"):
+                self.membres[r["siren_groupement"]].append(r)
+            for s, c in con.execute("SELECT siren_groupement, competence FROM brut_S342 "
+                                    "WHERE fichier LIKE '%competences.csv'").fetchall():
+                self.exerce[s].add(c.strip())
+            for code, siren in con.execute("SELECT code_commune, siren_commune FROM brut_S342 "
+                                           "WHERE fichier LIKE '%communes.csv'").fetchall():
+                self.siren_de[code] = siren
+                self.commune_de[siren] = code
+        self.banatic = bool(self.groupes)
+        self._elus(con)
+        self._annuaire(con)
+        self._declarations(con)
+        self._influence(con)
+        self._subventions(con)
+
+    # ---------------------------------------------------------------- périmètres
+    @cache  # noqa: B019 — un objet par publication
+    def communes_couvertes(self, siren: str, chemin: frozenset = frozenset()) -> frozenset[str]:
+        """Communes du département couvertes par un groupement : ses communes membres, et celles des groupements qui en
+        sont membres (une intercommunalité membre d'un syndicat y représente ses communes)."""
+        codes: set[str] = set()
+        for m in self.membres.get(siren, []):
+            s = m["siren_membre"]
+            if s in self.commune_de:
+                codes.add(self.commune_de[s])
+            elif s in self.groupes and s not in chemin and s != siren:
+                codes |= self.communes_couvertes(s, chemin | {siren})
+        return frozenset(codes)
+
+    def par_quel_membre(self, siren: str, commune: str) -> list[str]:
+        """Comment une commune appartient à un groupement : directement, ou par les groupements membres qui la couvrent."""
+        sc = self.siren_de.get(commune)
+        if any(m["siren_membre"] == sc for m in self.membres.get(siren, [])):
+            return []
+        return sorted(m["siren_membre"] for m in self.membres.get(siren, [])
+                      if m["siren_membre"] in self.groupes and commune in self.communes_couvertes(m["siren_membre"]))
+
+    # ---------------------------------------------------------------- élus (répertoire national des élus)
+    def _elus(self, con) -> None:
+        from .acteurs import _cle_commune
+
+        self.maires: dict[str, dict] = {}
+        self.adjoints: Counter = Counter()
+        if _a(con, "brut_S301"):
+            for code, nom, prenom, f, depuis in con.execute(
+                'SELECT "Code de la commune", "Nom de l\'élu", "Prénom de l\'élu", "Libellé de la fonction", '
+                '"Date de début de la fonction" FROM brut_S301 WHERE coalesce("Libellé de la fonction", \'\') <> \'\''
+            ).fetchall():
+                c = _cle_commune(code)
+                if f.strip().lower().startswith("maire"):
+                    self.maires[c] = {"fonction": "Maire", "prenom": prenom, "nom": nom, "depuis": depuis}
+                elif "adjoint" in f.lower():
+                    self.adjoints[c] += 1
+        self.presidents: dict[str, dict] = {}
+        self.vice_presidents: Counter = Counter()
+        if _a(con, "brut_S302"):
+            for siren, nom, prenom, f, depuis in con.execute(
+                'SELECT "N° SIREN", "Nom de l\'élu", "Prénom de l\'élu", "Libellé de la fonction", '
+                '"Date de début de la fonction" FROM brut_S302 WHERE coalesce("Libellé de la fonction", \'\') <> \'\''
+            ).fetchall():
+                s = str(siren).strip()
+                if f.lower().startswith("président"):
+                    self.presidents[s] = {"fonction": f.strip(), "prenom": prenom, "nom": nom, "depuis": depuis}
+                elif "vice" in f.lower():
+                    self.vice_presidents[s] += 1
+        self.president_dep, self.vp_dep = None, 0
+        if _a(con, "brut_S303"):
+            for nom, prenom, f in con.execute(
+                'SELECT "Nom de l\'élu", "Prénom de l\'élu", "Libellé de la fonction" FROM brut_S303 '
+                'WHERE "Code du département" = ? AND coalesce("Libellé de la fonction", \'\') <> \'\'', [self.dep]
+            ).fetchall():
+                if f.lower().startswith("président"):
+                    self.president_dep = {"fonction": f.strip(), "prenom": prenom, "nom": nom, "depuis": None}
+                elif "vice" in f.lower():
+                    self.vp_dep += 1
+        self.president_reg, self.vp_reg = None, 0
+        if _a(con, "brut_S343"):
+            for nom, prenom, f, depuis in con.execute(
+                'SELECT "Nom de l\'élu", "Prénom de l\'élu", "Libellé de la fonction", "Date de début de la fonction" '
+                'FROM brut_S343 WHERE "Code de la région" = ? AND coalesce("Libellé de la fonction", \'\') <> \'\'',
+                [self.region]
+            ).fetchall():
+                if f.lower().startswith("président"):
+                    self.president_reg = {"fonction": f.strip(), "prenom": prenom, "nom": nom, "depuis": depuis}
+                elif "vice" in f.lower():
+                    self.vp_reg += 1
+
+    # ---------------------------------------------------------------- annuaire de l'administration
+    def _annuaire(self, con) -> None:
+        self.services: list[dict] = []
+        if not _a(con, "brut_S344"):
+            return
+        for r in _dict(con, 'SELECT id, nom, "pivot", siren, adresse, telephone, adresse_courriel, site_internet, '
+                            'url_service_public, organigramme FROM brut_S344 ORDER BY nom, id'):
+            try:
+                pivot = json.loads(r["pivot"] or "[]")
+            except ValueError:
+                pivot = []
+            types = [p.get("type_service_local") for p in pivot]
+            communes = sorted({c for p in pivot for c in p.get("code_insee_commune") or []})
+            self.services.append({
+                "id": r["id"], "nom": r["nom"].strip(), "types": types, "communes": communes,
+                "siren": (r["siren"] or "").strip() or None,
+                "contact": {k: v for k, v in {
+                    "adresse": _adresse_annuaire(r["adresse"]), "telephone": _premier(r["telephone"]),
+                    "courriel": (r["adresse_courriel"] or "").split(";")[0].strip() or None,
+                    "site": _premier(r["site_internet"]), "fiche": r["url_service_public"],
+                    "organigramme": _premier(r["organigramme"]),
+                }.items() if v},
+            })
+        self.par_type: dict[str, list[dict]] = defaultdict(list)
+        for s in self.services:
+            for t in s["types"]:
+                self.par_type[t].append(s)
+
+    def service(self, type_: str, siren: str | None = None, commune: str | None = None) -> dict | None:
+        """Le service d'un type : celui du SIREN donné, sinon celui de la commune (la mairie principale)."""
+        liste = self.par_type.get(type_, [])
+        if siren:
+            x = [s for s in liste if s["siren"] == siren]
+            if x:
+                return x[0]
+        if commune:
+            x = sorted((s for s in liste if commune in s["communes"]), key=lambda s: (len(s["nom"]), s["nom"]))
+            return x[0] if x else None
+        return None if siren else (liste[0] if liste else None)
+
+    # ---------------------------------------------------------------- HATVP : pages des déclarations
+    def _declarations(self, con) -> None:
+        self.pages_hatvp: dict[tuple[str, str], set[str]] = defaultdict(set)
+        if not _a(con, "brut_S346"):
+            return
+        for prenom, nom, dep, qualite, url in con.execute(
+                "SELECT prenom, nom, departement, qualite, url_dossier FROM brut_S346 "
+                "WHERE coalesce(url_dossier, '') <> ''").fetchall():
+            if dep == self.dep or (self.nom_region and self.nom_region in (qualite or "")):
+                self.pages_hatvp[normaliser(prenom), normaliser(nom)].add(HATVP + url.strip())
+
+    def page_hatvp(self, prenom: str | None, nom: str | None) -> str | None:
+        """Page de l'élu sur le site de la HATVP, quand un seul déclarant du département porte ce nom."""
+        pages = self.pages_hatvp.get((normaliser(prenom), normaliser(nom)), set())
+        return next(iter(pages)) if len(pages) == 1 else None
+
+    # ---------------------------------------------------------------- HATVP : représentants d'intérêts
+    def _influence(self, con) -> None:
+        self.organisations: dict[str, dict] = {}
+        self.activites: list[dict] = []
+        if not _a(con, "brut_S345"):
+            return
+        for r in _dict(con, "SELECT * FROM brut_S345 WHERE fichier LIKE '%representants.csv' ORDER BY denomination"):
+            self.organisations[r["representant_id"]] = r
+        self.activites = _dict(con, "SELECT representant_id, activite_id, publiee_le, objet, domaines, "
+                                    "responsables_vises FROM brut_S345 WHERE fichier LIKE '%activites.csv' "
+                                    "ORDER BY publiee_le DESC, activite_id")
+
+    # ---------------------------------------------------------------- subventions de l'État (DETR, DSIL)
+    def _subventions(self, con) -> None:
+        self.projets: list[dict] = []
+        self.periode_projets: str | None = None
+        if not _a(con, "brut_S209"):
+            return
+        # Alias explicites : selon le millésime, l'en-tête dit « Exercice » ou « exercice » (DuckDB lit l'un pour
+        # l'autre, mais rend le nom tel que le premier fichier l'écrit).
+        self.projets = _dict(con, "SELECT exercice AS exercice, dispositif AS dispositif, "
+                                  "beneficiaire_siren AS beneficiaire_siren, beneficiaire_nom AS beneficiaire_nom, "
+                                  "intitule AS intitule, subvention AS subvention FROM brut_S209 WHERE beneficiaire_dep = ? "
+                                  "ORDER BY exercice DESC, beneficiaire_nom, intitule", [self.dep.zfill(3)])
+        annees = sorted({p["exercice"] for p in self.projets if p["exercice"]})
+        if annees:
+            self.periode_projets = annees[0] if len(annees) == 1 else f"{annees[0]}-{annees[-1]}"
+
+
+# --------------------------------------------------------------------------- une politique, un territoire
+
+
+def _texte_couverture(n: int, total: int, type_: str) -> str:
+    if type_ == "commune":
+        return "pour la commune"
+    if n == total:
+        return f"pour {'les' if total > 1 else 'la'} {_pluriel(total, 'commune')} du territoire"
+    return f"pour {formater(n)} des {_pluriel(total, 'commune')}"
+
+
+class Chaines:
+    """Chaînes d'acteurs de chaque politique pour les territoires d'une portée (communes, intercommunalités,
+    département)."""
+
+    def __init__(self, con, p, cfg=CONFIG):
+        self.p = p
+        self.reg = registre(cfg)
+        self.docs = documents_locaux(cfg)
+        dep = p.departement.code
+        region = con.execute("SELECT any_value(region) FROM ref_communes WHERE departement = ?", [dep]).fetchone()[0]
+        nom_region = con.execute("SELECT nom FROM ref_regions WHERE code = ?", [region]).fetchone()
+        self.nom_region = nom_region[0] if nom_region else None
+        self.r = Registres(con, dep, region, self.nom_region)
+        self.slugs = {("commune", c): s for c, s in con.execute(
+            "SELECT code, slug FROM ref_communes WHERE departement = ?", [dep]).fetchall()}
+        self.slugs |= {("epci", c): s for c, s in con.execute("SELECT code, slug FROM ref_epci").fetchall()}
+        self.slugs[("departement", dep)] = con.execute("SELECT slug FROM ref_departements WHERE code = ?",
+                                                       [dep]).fetchone()[0]
+        self.noms_communes = dict(con.execute("SELECT code, nom FROM ref_communes WHERE departement = ?",
+                                              [dep]).fetchall())
+        motifs = {}
+        for k, pol in self.reg["politiques"].items():
+            mots = sorted({normaliser(m) for m in pol.get("mots_projets", [])}, key=len, reverse=True)
+            motifs[k] = re.compile(r"\b(" + "|".join(re.escape(m) for m in mots) + r")\b") if mots else None
+        self.motifs = motifs
+        self.communs: dict[str, dict] = {}
+
+    def _retenir(self, a: dict, acteurs: dict) -> str:
+        """Un acteur cité : dans le fichier du territoire, ou dans le fichier commun s'il vaut pour tout le département."""
+        commun = a["id"] in COMMUNS or a["id"].startswith(("g:", "h:"))  # groupements : un périmètre, une fiche
+        (self.communs if commun else acteurs).setdefault(a["id"], a)
+        return a["id"]
+
+    def _acteur(self, cle: str, acteurs: dict) -> dict:
+        return acteurs.get(cle) or self.communs[cle]
+
+    # ---------------------------------------------------------------- acteurs
+    def _acteur_groupement(self, siren: str) -> dict:
+        g = self.r.groupes[siren]
+        nature = NATURES.get(g["nature_juridique"], g["nature_juridique"])
+        a = {"id": f"g:{siren}", "nom": g["nom"], "nature": nature, "sources": ["S342"],
+             "communes": sorted(self.r.communes_couvertes(siren))}
+        service = self.r.service("epci", siren=siren) if g["nature_juridique"] in FISCALITE_PROPRE else None
+        if service:
+            a["contact"], a["sources"] = service["contact"], ["S342", "S344"]
+        else:
+            siege = ", ".join(x for x in (g.get("adresse"), " ".join(y for y in (g.get("code_postal"), g.get("ville"))
+                                                                     if y)) if x)
+            a["contact"] = {k: v for k, v in {"adresse": siege or None, "site": g.get("site_internet") or None}.items()
+                            if v}
+        page = self.slugs.get(("epci", siren))
+        if page:
+            a["page"] = {"type": "epci", "slug": page}
+        if (g.get("syndicat_a_la_carte") or "").upper() == "OUI":
+            a["a_la_carte"] = True
+        return a
+
+    def _acteur_commune(self, code: str) -> dict:
+        a = {"id": f"c:{code}", "nom": self.noms_communes.get(code, code), "nature": "Commune", "sources": [],
+             "communes": [code], "page": {"type": "commune", "slug": self.slugs.get(("commune", code))}}
+        mairie = self.r.service("mairie", siren=self.r.siren_de.get(code), commune=code)
+        if mairie:
+            a["contact"], a["sources"] = mairie["contact"], ["S344"]
+        return a
+
+    def _acteur_collectivite(self, cle: str) -> dict:
+        dep = self.p.departement
+        if cle == "departement":
+            s = self.r.service("cg")
+            return {"id": "departement", "nom": f"Département ({dep.nom})", "nature": "Département",
+                    "tout": True, "contact": s["contact"] if s else {}, "sources": ["S344"] if s else [],
+                    "page": {"type": "departement", "slug": self.slugs[("departement", dep.code)]}}
+        if cle == "region":
+            s = self.r.service("cr")
+            return {"id": "region", "nom": f"Région {self.nom_region}" if self.nom_region else "Région",
+                    "nature": "Région", "tout": True, "contact": s["contact"] if s else {},
+                    "sources": ["S344"] if s else []}
+        if cle == "prefecture":
+            s = self.r.service("prefecture")
+            return {"id": "prefecture", "nom": s["nom"] if s else "Préfecture", "nature": "Service de l'État",
+                    "tout": True, "contact": s["contact"] if s else {}, "sources": ["S344"] if s else []}
+        if cle == "crc":
+            s = self.r.service("crc")
+            return {"id": "crc", "nom": s["nom"] if s else "Chambre régionale des comptes",
+                    "nature": "Juridiction financière", "tout": True, "contact": s["contact"] if s else {},
+                    "sources": ["S344"] if s else []}
+        if cle == "paierie":
+            s = self.r.service("paierie_departementale")
+            return {"id": "paierie", "nom": s["nom"] if s else "Paierie départementale",
+                    "nature": "Comptable public (DGFiP)", "tout": True, "contact": s["contact"] if s else {},
+                    "sources": ["S344"] if s else []}
+        if cle == "drfip":
+            s = self.r.service("dr_fip") or self.r.service("dd_fip")
+            return {"id": "drfip", "nom": s["nom"] if s else "Direction des finances publiques",
+                    "nature": "Comptable public (DGFiP)", "tout": True, "contact": s["contact"] if s else {},
+                    "sources": ["S344"] if s else []}
+        raise KeyError(cle)
+
+    # ---------------------------------------------------------------- élus
+    def _personne(self, e: dict | None, source: str) -> dict | None:
+        if not e:
+            return None
+        nom = f"{(e.get('prenom') or '').strip()} {(e.get('nom') or '').strip()}".strip()
+        x = {"fonction": e["fonction"], "nom": nom, "source": source}
+        if e.get("depuis"):
+            x["depuis"] = str(e["depuis"])[:10]
+        page = self.r.page_hatvp(e.get("prenom"), e.get("nom"))
+        if page:
+            x["hatvp"] = page
+        return x
+
+    # ---------------------------------------------------------------- une chaîne
+    def chaine(self, t, ident: str, pol: dict, acteurs: dict) -> dict:
+        r = self.r
+        communes_t = self.p.communes_de(t)
+        total = len(communes_t)
+        ensemble_t = set(communes_t)
+        competences = [c.strip() for c in pol["competences"]]
+        pivot = competences[0]
+        chaine: dict[str, list[dict]] = {k: [] for k in self.reg["roles"]}
+
+        def retenir(a: dict) -> str:
+            return self._retenir(a, acteurs)
+
+        # ------------------------------------------------ compétent
+        porteurs = []  # (siren, communes couvertes ici, compétences exercées dans la politique)
+        for s in sorted(r.groupes, key=lambda x: (r.groupes[x]["nom"], x)):
+            exercees = [c for c in competences if c in r.exerce.get(s, set())]
+            if not exercees:
+                continue
+            ici = r.communes_couvertes(s) & ensemble_t
+            if ici:
+                porteurs.append((s, ici, exercees))
+        pivots = [x for x in porteurs if pivot in x[2]]
+        autres = [x for x in porteurs if pivot not in x[2]]
+        couvertes = set().union(*(x[1] for x in pivots)) if pivots else set()
+        sans = sorted(ensemble_t - couvertes)
+
+        def element_groupement(s: str, ici: set, exercees: list[str], est_pivot: bool) -> dict:
+            a = retenir(self._acteur_groupement(s))
+            g = r.groupes[s]
+            debut = (f"Porte la compétence « {pol['pivot_court']} »" if est_pivot
+                     else f"Exerce {_pluriel(len(exercees), 'compétence')} de cette politique")
+            e = {"acteur": a, "texte": f"{debut} {_texte_couverture(len(ici), total, t.type)}.",
+                 "competences": [competences.index(c) for c in exercees], "source": "S342"}
+            liens = []
+            if t.type == "commune":
+                par = r.par_quel_membre(s, t.code)
+                if par:
+                    liens.append("La commune en est membre par " + _liste([r.groupes[x]["nom"] for x in par]) + ".")
+                else:
+                    d = next((m.get("delegues_membre") for m in r.membres[s]
+                              if m["siren_membre"] == r.siren_de.get(t.code)), None)
+                    liens.append("La commune en est membre directement"
+                                 + (f" et y désigne {_pluriel(int(d), 'délégué')}." if d and d.isdigit() else "."))
+            elif t.type == "epci" and s != t.code:
+                if any(m["siren_membre"] == t.code for m in r.membres[s]):
+                    liens.append("L'intercommunalité en est membre et y représente ses communes.")
+            hors = sum(1 for m in r.membres[s] if m.get("categorie_membre") == "commune"
+                       and m["siren_membre"] not in r.commune_de)
+            if hors:
+                liens.append(f"Compte aussi {_pluriel(hors, 'commune')} hors du département parmi ses membres.")
+            if (g.get("syndicat_a_la_carte") or "").upper() == "OUI":
+                liens.append("Syndicat à la carte : chaque membre choisit les compétences qu'il lui transfère ; le "
+                             "registre ne dit pas lesquelles, membre par membre.")
+            e["liens"] = liens
+            return e
+
+        for s, ici, exercees in pivots:
+            chaine["competent"].append(element_groupement(s, ici, exercees, True))
+        defaut = pol.get("sans_groupement")
+        porteurs_defaut: list[str] = []
+        if sans and defaut:
+            if defaut["acteur"] == "commune":
+                if t.type == "commune":
+                    porteurs_defaut = [retenir(self._acteur_commune(t.code))]
+                    cible = porteurs_defaut[0]
+                else:
+                    cible = retenir({"id": "communes", "nom": "Les communes", "nature": "Communes",
+                                     "communes": sans, "sources": []})
+            else:
+                cible = retenir(self._acteur_collectivite(defaut["acteur"]))
+                porteurs_defaut = [cible]
+            texte = defaut["texte"]
+            if t.type != "commune" and len(sans) < total:
+                texte += f" Cas de {_pluriel(len(sans), 'commune')} sur {formater(total)}."
+            chaine["competent"].append({"acteur": cible, "texte": texte, "fondement": defaut["fondement"],
+                                        "source": "droit", "communes": sans if t.type != "commune" else None})
+        elif sans and not pivots:
+            chaine["competent"].append({"texte": f"Aucun groupement de ce territoire ne déclare la compétence « "
+                                                 f"{pol['pivot_court']} » dans le registre des groupements.",
+                                        "source": "S342"})
+        for s, ici, exercees in autres:
+            chaine["competent"].append(element_groupement(s, ici, exercees, False))
+        for x in pol.get("aussi", []):
+            chaine["competent"].append({"acteur": retenir(self._acteur_collectivite(x["acteur"])), "texte": x["texte"],
+                                        "fondement": x["fondement"], "source": "droit"})
+
+        # ------------------------------------------------ décide
+        decideurs = [s for s, _, _ in pivots]
+        syndicats_resumes = 0
+        for s in decideurs:
+            g = r.groupes[s]
+            nj = g["nature_juridique"]
+            if t.type == "departement" and nj not in FISCALITE_PROPRE:
+                syndicats_resumes += 1
+                continue
+            membres, delegues = g.get("nombre_membres"), g.get("nombre_delegues")
+            if nj in FISCALITE_PROPRE:
+                instance = "Conseil métropolitain" if nj == "METRO" else "Conseil communautaire"
+                texte = f"{instance}" + (f" : {_pluriel(int(delegues), 'conseiller')} pour "
+                                          f"{_pluriel(int(membres), 'commune')} membres." if delegues and membres
+                                          else ".")
+                personnes = [x for x in [self._personne(r.presidents.get(s), "S302")] if x]
+                vp = r.vice_presidents.get(s, 0)
+                suite = []
+                if vp:
+                    suite.append(f"{_pluriel(vp, 'vice-président')} ; la délégation de chacun, dont celle qui couvre "
+                                 f"cette politique, est fixée par arrêté du président (pièce locale).")
+                if not personnes:
+                    suite.append("Le répertoire national des élus ne renseigne pas le président de cette "
+                                 "intercommunalité à la date de son extraction.")
+                chaine["decide"].append({"acteur": f"g:{s}", "texte": texte, "personnes": personnes, "liens": suite,
+                                         "source": "S302", "sources": ["S342", "S302"]})
+            else:
+                texte = "Comité syndical" + (f" : {_pluriel(int(delegues), 'délégué')} désignés par ses "
+                                             f"{_pluriel(int(membres), 'membre')}." if delegues and membres else ".")
+                chaine["decide"].append({"acteur": f"g:{s}", "texte": texte, "source": "S342", "liens": [
+                    "Le président est élu par le comité syndical ; le registre des groupements le nomme, le prototype "
+                    "ne reprend pas ce nom (hors répertoire national des élus).",
+                    "Les délégués de chaque membre sont désignés par délibération (pièce locale)."]})
+        if syndicats_resumes:
+            chaine["decide"].append({"texte": f"{_pluriel(syndicats_resumes, 'syndicat')} "
+                                              f"{'portent' if syndicats_resumes > 1 else 'porte'} aussi la compétence "
+                                              f"pivot : chacun décide en comité syndical, avec les délégués de ses "
+                                              f"membres.", "source": "S342"})
+        for cle in porteurs_defaut:
+            chaine["decide"].append(self._assemblee(cle))
+        if sans and defaut and defaut["acteur"] == "commune" and t.type != "commune":
+            chaine["decide"].append({"acteur": "communes", "texte": "Chaque conseil municipal, présidé par le maire.",
+                                     "source": "droit"})
+        for x in pol.get("aussi", []):
+            if x["acteur"] not in porteurs_defaut:
+                chaine["decide"].append(self._assemblee(x["acteur"]))
+
+        # ------------------------------------------------ met en œuvre
+        for s in decideurs:
+            a = self._acteur(f"g:{s}", acteurs)
+            if t.type == "departement" and r.groupes[s]["nature_juridique"] not in FISCALITE_PROPRE:
+                continue  # les syndicats du département : leur fiche dans « Compétent » suffit
+            if a.get("contact"):
+                chaine["met_en_oeuvre"].append({"acteur": a["id"], "texte": "Services du groupement : contact "
+                                                "institutionnel du siège.", "source": a["sources"][-1]})
+        for cle in porteurs_defaut:
+            a = self._acteur(cle, acteurs)
+            if a.get("contact"):
+                chaine["met_en_oeuvre"].append({"acteur": cle, "texte": "Services de la collectivité : contact "
+                                                "institutionnel.", "source": "S344"})
+        libelles = self.reg.get("services_annuaire", {})
+        for type_ in pol.get("services", []):
+            ici = [s for s in r.par_type.get(type_, []) if set(s["communes"]) & ensemble_t]
+            if not ici:
+                continue
+            nommes = []
+            for s in ici[:LISTE_SERVICES]:
+                nommes.append(retenir({"id": f"s:{s['id']}", "nom": s["nom"],
+                                       "nature": libelles.get(type_, type_), "contact": s["contact"],
+                                       "communes": [c for c in s["communes"] if c in self.noms_communes],
+                                       "sources": ["S344"]}))
+            reste = len(ici) - len(nommes)
+            chaine["met_en_oeuvre"].append({
+                "texte": f"{libelles.get(type_, type_)} : {_pluriel(len(ici), 'service')} au service de ce territoire"
+                         + (f" ({formater(reste)} autres non nommés ici)." if reste else "."),
+                "acteurs": nommes, "source": "S344"})
+        chaine["met_en_oeuvre"].append({"texte": "Opérateurs et prestataires (délégations de service public, marchés, "
+                                                 "conventions) : pas encore chargés.", "etat": "pas_encore",
+                                        "source": None})
+
+        # ------------------------------------------------ finance
+        for x in pol.get("financements", []):
+            chaine["finance"].append({"texte": x["texte"], "fondement": x["fondement"], "source": "droit"})
+        motif = self.motifs.get(ident)
+        if motif and r.projets:
+            beneficiaires = {s for s, _, _ in porteurs} | {r.siren_de[c] for c in communes_t if c in r.siren_de}
+            if t.type == "epci":
+                beneficiaires.add(t.code)
+            if t.type == "departement":
+                projets = [x for x in r.projets if motif.search(normaliser(x["intitule"]))]
+            else:
+                projets = [x for x in r.projets if x["beneficiaire_siren"] in beneficiaires
+                           and motif.search(normaliser(x["intitule"]))]
+            if projets:
+                somme = sum(_montant(x["subvention"]) or 0 for x in projets)
+                chaine["finance"].append({
+                    "texte": f"Subventions d'investissement de l'État (DETR, DSIL) à des projets dont l'intitulé "
+                             f"évoque cette politique : {_pluriel(len(projets), 'projet')}, {_euros(somme)} au total.",
+                    "projets": [{"exercice": x["exercice"], "dispositif": x["dispositif"],
+                                 "beneficiaire": x["beneficiaire_nom"], "intitule": " ".join(x["intitule"].split()),
+                                 "montant": _euros(_montant(x["subvention"]) or 0)}
+                                for x in projets[:LISTE_PROJETS]],
+                    "reste": max(0, len(projets) - LISTE_PROJETS), "periode": r.periode_projets,
+                    "note": "Rattachement par les mots de l'intitulé (" + ", ".join(pol["mots_projets"][:6])
+                            + "…) : une aide à la lecture, un projet peut relever de la politique sans les employer.",
+                    "source": "S209"})
+        chaine["finance"].append({"texte": "Budgets et comptes des collectivités : à lire dans leurs documents "
+                                           "budgétaires (pièce locale) ; balances comptables de la DGFiP pas encore "
+                                           "chargées.", "etat": "pas_encore", "source": None})
+
+        # ------------------------------------------------ contrôle
+        controles = [f"g:{s}" for s in decideurs] + porteurs_defaut
+        noms_controles = [self._acteur(k, acteurs)["nom"] for k in controles][:EXEMPLES]
+        for x in self.reg["controle"]:
+            if x["acteur"] == "groupement":
+                epci = [s for s in decideurs if r.groupes[s]["nature_juridique"] in EPCI_NATURES]
+                for s in epci:
+                    chaine["controle"].append({"acteur": f"g:{s}", "texte": x["role"] + ".",
+                                               "fondement": x["fondement"], "source": "droit"})
+                continue
+            if x["acteur"] == "comptable":
+                cle = "paierie" if porteurs_defaut == ["departement"] else "drfip"
+                texte = x["role"] + (". Le comptable de chaque collectivité est un service de gestion comptable de la "
+                                     "DGFiP ; l'annuaire ne dit pas lequel tient quels comptes."
+                                     if cle == "drfip" else ".")
+                chaine["controle"].append({"acteur": retenir(self._acteur_collectivite(cle)), "texte": texte,
+                                           "fondement": x["fondement"], "source": "droit"})
+                continue
+            if controles:
+                chaine["controle"].append({"acteur": retenir(self._acteur_collectivite(x["acteur"])),
+                                           "texte": x["role"] + (f" : {_liste(noms_controles)}"
+                                                                 + (" et les autres porteurs." if len(controles)
+                                                                    > EXEMPLES else ".") if noms_controles else "."),
+                                           "fondement": x["fondement"], "source": "droit"})
+
+        del chaine["influence"]  # la même pour tout le département : dans le fichier commun
+        return {"id": ident, "titre": pol["titre"], "pivot": pol["pivot_court"],
+                "resume": self._resume(t, pol, pivots, sans, defaut, total),
+                "chaine": chaine,
+                "carte": {"pivots": [f"g:{s}" for s, _, _ in pivots] + (porteurs_defaut if sans else [])}}
+
+    def influence(self, pol: dict) -> list[dict]:
+        """Organisations établies dans le département qui déclarent à la HATVP des activités dans les domaines de la
+        politique ; le répertoire ne dit pas quelle collectivité est visée, seulement la catégorie de responsables."""
+        r = self.r
+        domaines = set(pol.get("domaines_hatvp", []))
+        par_org: dict[str, list[dict]] = defaultdict(list)
+        for x in r.activites:
+            if domaines & set((x["domaines"] or "").split(" | ")):
+                par_org[x["representant_id"]].append(x)
+        sortie = []
+        for rid in sorted(par_org, key=lambda k: (r.organisations.get(k, {}).get("denomination") or "", k)):
+            o = r.organisations.get(rid)
+            if not o:
+                continue
+            liste = par_org[rid]
+            locales = sum(1 for x in liste if CIBLES_LOCALES & set((x["responsables_vises"] or "").split(" | ")))
+            site = _site(o.get("site_web"))
+            a = self._retenir({"id": f"h:{rid}", "nom": o["denomination"],
+                               "nature": o.get("categorie") or "Organisation",
+                               "contact": {"site": site} if site else {}, "sources": ["S345"], "tout": True}, {})
+            sortie.append({
+                "acteur": a,
+                "texte": f"{_pluriel(len(liste), 'activité déclarée', 'activités déclarées')} dans ces domaines"
+                         + (f", dont {formater(locales)} auprès d'élus ou d'agents de collectivités territoriales."
+                            if locales else "."),
+                "activites": [{"date": x["publiee_le"], "objet": x["objet"]} for x in liste[:LISTE_ACTIVITES]],
+                "source": "S345"})
+        return sortie
+
+    def commun(self) -> dict:
+        """Ce qui vaut pour tous les territoires du département : rôles, types de pièces locales, organisations qui
+        déclarent des actions d'influence, collectivités et services de l'État cités. À appeler après les
+        territoires, dont il réunit les acteurs communs."""
+        influence = {k: self.influence(pol) for k, pol in self.reg["politiques"].items()}
+        roles = list(self.reg["roles"])
+        # Liste et non dictionnaire : les clés des fichiers publiés sont triées, l'ordre de la chaîne compte.
+        return {"roles": [{"id": k, **v} for k, v in self.reg["roles"].items()],
+                "politiques": {k: {"titre": pol["titre"], "pivot": pol["pivot_court"],
+                                   "competences": [c.strip() for c in pol["competences"]]}
+                               for k, pol in self.reg["politiques"].items()},
+                "types_documents": {k: {"titre": d["titre"], "apporte": d["apporte"], "ou": d["ou"]}
+                                    for k, d in self.docs["types"].items()},
+                "a_verser": {role: [k for k, d in self.docs["types"].items() if role in d["roles"]]
+                             for role in roles},
+                "influence": influence, "acteurs": dict(sorted(self.communs.items())),
+                "periode_projets": self.r.periode_projets}
+
+    def _assemblee(self, cle: str) -> dict:
+        r = self.r
+        if cle.startswith("c:"):
+            code = cle[2:]
+            maire = self._personne(r.maires.get(code), "S301")
+            adj = r.adjoints.get(code, 0)
+            return {"acteur": cle, "texte": "Conseil municipal, présidé par le maire"
+                    + (f" ; {_pluriel(adj, 'adjoint')}." if adj else "."),
+                    "personnes": [maire] if maire else [], "source": "S301",
+                    "liens": ["Les délégations des adjoints sont fixées par arrêté du maire (pièce locale)."]}
+        if cle == "departement":
+            p = self._personne(r.president_dep, "S303")
+            return {"acteur": cle, "texte": "Conseil départemental" + (f" ; {_pluriel(r.vp_dep, 'vice-président')}."
+                                                                      if r.vp_dep else "."),
+                    "personnes": [p] if p else [], "source": "S303"}
+        if cle == "region":
+            p = self._personne(r.president_reg, "S343")
+            return {"acteur": cle, "texte": "Conseil régional" + (f" ; {_pluriel(r.vp_reg, 'vice-président')}."
+                                                                  if r.vp_reg else "."),
+                    "personnes": [p] if p else [], "source": "S343"}
+        return {"acteur": cle, "texte": "", "source": None}
+
+    def _resume(self, t, pol, pivots, sans, defaut, total) -> str:
+        """Phrase de synthèse (RG30) : qui porte la compétence pivot, et sur quelle part du territoire."""
+        nom = pol["pivot_court"]
+        noms = [self.r.groupes[s]["nom"] for s, _, _ in pivots]
+        if len(pivots) == 1 and not sans:
+            return f"{noms[0]} porte la compétence « {nom} » {_texte_couverture(total, total, t.type)}."
+        morceaux = []
+        if pivots:
+            cites = _liste(noms[:EXEMPLES] + ([f"{formater(len(noms) - EXEMPLES)} autres"] if len(noms) > EXEMPLES
+                                              else []))
+            morceaux.append(f"{_pluriel(len(pivots), 'groupement')} {'portent' if len(pivots) > 1 else 'porte'} la "
+                            f"compétence « {nom} » : {cites}")
+        if sans:
+            if defaut:
+                qui = {"commune": "la commune l'exerce" if t.type == "commune" else "chaque commune l'exerce",
+                       "region": "la région l'exerce", "departement": "le département l'exerce"}[defaut["acteur"]]
+                morceaux.append((f"pour {_pluriel(len(sans), 'commune')}, " if t.type != "commune" and pivots else "")
+                                + f"aucun groupement ne la déclare : {qui}")
+            else:
+                morceaux.append(f"aucun groupement ne la déclare pour {_pluriel(len(sans), 'commune')}"
+                                if t.type != "commune" else "aucun groupement ne la déclare pour la commune")
+        texte = " ; ".join(morceaux) + "."
+        return texte[0].upper() + texte[1:]
+
+    # ---------------------------------------------------------------- un territoire
+    def territoire(self, t) -> dict:
+        acteurs: dict[str, dict] = {}
+        politiques = [self.chaine(t, k, pol, acteurs) for k, pol in self.reg["politiques"].items()]
+        code = t.code
+        pieces = [x for x in self.docs.get("pieces") or [] if str(x.get("territoire")) == code]
+        for pol in politiques:
+            pol["pieces"] = [x for x in pieces if pol["id"] in (x.get("politiques") or [])]
+        sources = sorted({s for a in acteurs.values() for s in a.get("sources", [])}
+                         | {e["source"] for pol in politiques for role in pol["chaine"].values() for e in role
+                            if e.get("source") and e["source"] != "droit"})
+        return {"territoire": {"type": t.type, "code": t.code, "nom": t.nom},
+                "politiques": politiques, "acteurs": acteurs, "sources": sources}
+
+
+def chaines_politiques(con, p, cfg=CONFIG) -> tuple[dict, dict | None]:
+    """({(type, code): chaînes d'acteurs du territoire}, fichier commun) ; rien sans le registre des groupements."""
+    c = Chaines(con, p, cfg)
+    if not c.r.banatic:
+        return {}, None
+    territoires = {t.cle: c.territoire(t) for t in p.tous}
+    return territoires, c.commun()

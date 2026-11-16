@@ -18,7 +18,7 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import anticiper, approfondissement, cartographie, enjeux, methode, nuances, patrimoine, photos
+from . import anticiper, approfondissement, cartographie, enjeux, methode, nuances, patrimoine, photos, politiques
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -53,15 +53,40 @@ def _dict(con, sql, params=None) -> list[dict]:
     return [dict(zip(noms, r, strict=True)) for r in cur.fetchall()]
 
 
-def sources_publiees(contrats: dict, verrou: dict) -> dict[str, dict]:
+def provenances(cfg=CONFIG) -> dict:
+    """Familles de provenance (statistique publique, donnée administrative, déclaration…) et famille de chaque source
+    (`contenus/provenances.yaml`)."""
+    d = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "provenances.yaml"))
+    return {"familles": d["familles"], "de": {s: f for f, ids in d["sources"].items() for s in ids}}
+
+
+def sources_publiees(contrats: dict, verrou: dict, familles: dict[str, str] | None = None) -> dict[str, dict]:
     sortie = {}
     for c in contrats["sources"]:
         v = verrou.get(c["id"], {})
         sortie[c["id"]] = {
             "id": c["id"], "nom": c["nom"], "producteur": c["producteur"], "licence": c["licence"],
             "fichiers": [f["url"] for f in v.get("fichiers", [])],
-        }
+        } | ({"famille": familles[c["id"]]} if familles and c["id"] in familles else {})
     return sortie
+
+
+def publier_acteurs(con, sortie: Path, portee, sources: dict, prov: dict, slugs: dict) -> dict:
+    """Politiques lues par acteur : un fichier par territoire, demandé à l'ouverture de l'onglet « Acteurs », et un
+    fichier commun (rôles, organisations, collectivités et services de l'État), demandé une fois."""
+    territoires, commun = politiques.chaines_politiques(con, portee)
+    if not commun:
+        return {"territoires": 0}
+    dossiers = {"commune": "communes", "epci": "intercommunalites", "departement": "departements"}
+    utilisees = sorted({s for x in territoires.values() for s in x["sources"]} | {"S345"}
+                       | {s for a in commun["acteurs"].values() for s in a.get("sources", [])})
+    commun["sources"] = {s: {"producteur": sources[s]["producteur"], "nom": sources[s]["nom"],
+                             "famille": prov["de"].get(s)} for s in utilisees if s in sources}
+    commun["familles"] = prov["familles"]
+    ecrire(sortie / "acteurs" / "commun.json", commun)
+    for (type_, code), x in territoires.items():
+        ecrire(sortie / "acteurs" / dossiers[type_] / f"{slugs[type_, code]}.json", x)
+    return {"territoires": len(territoires)}
 
 
 def page_du_jeu(acq: dict) -> str | None:
@@ -939,7 +964,8 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     defs = definitions()
     contrats = charger_contrats()
     verrou = lire_verrou()
-    sources = sources_publiees(contrats, verrou)
+    prov = provenances(cfg)
+    sources = sources_publiees(contrats, verrou, prov["de"])
     # Date de mise à jour des fiches : dernière acquisition d'un contenu nouveau, lue dans le verrou (RG23, H1).
     integre_le = max((v.get("acquis_le", "")[:10] for v in verrou.values()), default=None) or None
     v1 = {d["id"]: d for d in yaml.safe_load((cfg.indicateurs.parent / "indicateurs_v1.yaml")
@@ -1238,8 +1264,13 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     ecrire(sortie / "glossaire.json", sorted(glossaire["termes"], key=lambda t: slug(t["terme"])))
     for sid, fiche_source in fiches_sources(contrats, verrou, defs, catalogue, vues).items():
         ecrire(sortie / "sources" / f"{sid.lower()}.json", fiche_source)
+    slugs = {("commune", c["code"]): c["slug"] for c in communes}
+    slugs |= {("epci", e): noms["epci"][e]["slug"] for e in epci_codes}
+    slugs[("departement", dep)] = dep_slug
+    publier_acteurs(con, sortie, portee_vues, sources, prov, slugs)
     ecrire(sortie / "meta.json", {
         "departement": {"code": dep, "nom": noms["departement"].get(dep)},
+        "provenances": prov["familles"],
         "indicateurs": [{k: d[k] for k in ("id", "theme", "libelle", "unite", "source")} for d in defs.values()],
         "sources": sources,
         "geographie": f"COG au 1er janvier {cfg.millesime_geo}",

@@ -1,0 +1,275 @@
+# Politiques publiques lues par acteur (demande de T du 16 novembre) : qui est compétent, qui décide, qui met en
+# œuvre, qui finance, qui contrôle, et qui cherche à peser sur la décision.
+#
+# - competences : libellés exacts des compétences de BANATIC (S342). La première est la compétence pivot : celle qui
+#   désigne l'autorité responsable de la politique.
+# - sans_groupement : qui exerce la compétence pivot quand aucun groupement ne la déclare, avec son fondement légal.
+#   Une règle de droit, jamais une valeur devinée ; à relire par T.
+# - aussi : autres collectivités qui interviennent de droit, avec le fondement.
+# - financements : mécanismes de financement que la loi prévoit pour la politique, avec leur fondement. Une règle,
+#   jamais un montant ; à relire par T.
+# - services : types de services de l'annuaire de l'administration (S344) qui mettent en œuvre la politique au plus
+#   près des habitants (« type_service_local »).
+# - mots_projets : mots qui rattachent à la politique un projet subventionné par l'État (DETR, DSIL : S209), d'après
+#   son intitulé. Une aide à la lecture, pas un classement officiel : un projet peut relever de la politique sans
+#   employer ces mots. À valider par T.
+# - domaines_hatvp : domaines d'intervention du répertoire des représentants d'intérêts (S345), libellés exacts.
+
+roles:
+  competent: {titre: Compétent, question: "Qui porte la compétence ?"}
+  decide: {titre: Décide, question: "Qui vote et qui préside ?"}
+  met_en_oeuvre: {titre: Met en œuvre, question: "Quels services et quels opérateurs ?"}
+  finance: {titre: Finance, question: "Quels budgets et quelles aides ?"}
+  controle: {titre: Contrôle, question: "Qui vérifie la légalité et les comptes ?"}
+  influence: {titre: Cherche à peser, question: "Qui déclare des actions d'influence ?"}
+
+controle:
+  - role: Contrôle de légalité et contrôle budgétaire des actes
+    acteur: prefecture
+    fondement: articles L. 2131-1, L. 1612-1 et suivants du code général des collectivités territoriales
+  - role: Contrôle des comptes et examen de la gestion
+    acteur: crc
+    fondement: articles L. 211-1 et suivants du code des juridictions financières
+  - role: Paiement des dépenses et recouvrement des recettes (séparation de l'ordonnateur et du comptable)
+    acteur: comptable
+    fondement: article L. 1617-2 du code général des collectivités territoriales
+  - role: Rapport annuel d'activité adressé au maire de chaque commune membre et présenté au conseil municipal
+    acteur: groupement
+    fondement: article L. 5211-39 du code général des collectivités territoriales
+
+# Libellés des types de services de l'annuaire de l'administration (« type_service_local ») repris par les politiques.
+services_annuaire:
+  ccas: Centre communal d'action sociale
+  mds: Maison départementale des solidarités
+  france_services: France services
+  mission_locale: Mission locale
+  pmi: Protection maternelle et infantile
+  cpam: Caisse primaire d'assurance maladie
+  msa: Mutualité sociale agricole
+  cci: Chambre de commerce et d'industrie
+  chambre_agriculture: Chambre d'agriculture
+  france_travail: France Travail
+  anah: Agence nationale de l'habitat
+  fr_renov: Conseil France Rénov'
+  caue: Conseil d'architecture, d'urbanisme et de l'environnement
+  cio: Centre d'information et d'orientation
+
+politiques:
+  mobilite:
+    titre: Mobilité et transports
+    competences:
+      - "Organisation de services réguliers / à la demande de transports publics de personnes, des services de mobilité solidaire, organisation ou contribution au développement des services relatifs aux mobilités actives définies à l'article L. 1271-1 du code des transports, organisation ou contribution au développement des services relatifs aux usages partagés des véhicules terrestres à moteur."
+      - "Organisation de transports scolaires"
+      - "Transports publics non urbains (L. 3111-1 du code des transports)"
+      - "Plans de mobilité"
+      - "Syndicat de transport de type SRU"
+      - "Mise en place d'itinéraires cyclables"
+      - "Création, aménagement, entretien de la voirie communale"
+      - "Signalisation, abris de voyageurs, parcs et aires de stationnement"
+      - "Conseil et accompagnement individualisé à la mobilité destiné aux personnes se trouvant en situation de vulnérabilité économique ou sociale ainsi qu'à celles en situation de handicap ou dont la mobilité est réduite"
+      - "Conseil en mobilité destiné aux employeurs et aux gestionnaires d'activités générant des flux de déplacements importants"
+      - "Organisation ou contribution au développement des services de transport de marchandises et de logistique urbaine"
+      - "Mise en place d'une zone à faible émissions mobilité (ZFE-m) (L. 2213-4-1 du CGCT)"
+      - "Création et entretien des infrastructures de charge nécessaires à l'usage des véhicules électriques ou hybrides rechargeables, en application de l'article L2224-37 du CGCT"
+      - "Participation à la gouvernance et à l'aménagement des gares situées sur le territoire métropolitain"
+      - "Compétences départementales en matières de voirie"
+    pivot_court: autorité organisatrice de la mobilité
+    sans_groupement:
+      acteur: region
+      texte: "Aucun groupement de ce territoire ne déclare la compétence d'organisation de la mobilité : la région l'exerce sur ce ressort."
+      fondement: articles L. 1231-1 et L. 1231-1-1 du code des transports
+    aussi:
+      - acteur: region
+        texte: "La région organise les services d'intérêt régional : trains régionaux, lignes interurbaines, transport scolaire hors ressort des autorités locales."
+        fondement: articles L. 1231-1-1 et L. 3111-1 du code des transports
+      - acteur: departement
+        texte: "Le département gère la voirie départementale."
+        fondement: article L. 131-2 du code de la voirie routière
+    financements:
+      - texte: "Versement mobilité : institué par l'autorité organisatrice de la mobilité, payé par les employeurs d'au moins onze salariés ; son taux est fixé par délibération."
+        fondement: articles L. 2333-64 et suivants du code général des collectivités territoriales
+    mots_projets: ["bus", "autobus", "tram", "tramway", "velo", "cyclable", "cyclables", "mobilite", "mobilites", "transport", "transports", "gare", "covoiturage", "stationnement", "voirie", "pietonne", "pietonnier", "recharge", "arret", "arrets"]
+    domaines_hatvp: ["Transports, logistique", "Transport de voyageurs", "Transports alternatifs", "Impact des transports individuels", "Impact des transports marchands et collectifs", "Sécurité routière"]
+
+  eau:
+    titre: Eau et assainissement
+    competences:
+      - "Eau (production, traitement, stockage, transport, distribution)"
+      - "Assainissement collectif des eaux usées"
+      - "Assainissement non collectif des eaux usées"
+      - "Gestion des eaux pluviales urbaines"
+    pivot_court: service public de l'eau potable
+    sans_groupement:
+      acteur: commune
+      texte: "Aucun groupement de ce territoire ne déclare la compétence de l'eau potable : la commune l'exerce."
+      fondement: article L. 2224-7-1 du code général des collectivités territoriales
+    financements:
+      - texte: "Budget annexe équilibré par les redevances des usagers : le service de l'eau et celui de l'assainissement sont des services publics industriels et commerciaux."
+        fondement: articles L. 2224-1, L. 2224-2 et L. 2224-12-1 du code général des collectivités territoriales
+      - texte: "Aides de l'agence de l'eau du bassin aux travaux des collectivités."
+        fondement: article L. 213-9-2 du code de l'environnement
+    mots_projets: ["eau potable", "assainissement", "epuration", "captage", "eaux pluviales", "forage", "reservoir", "reseau d'eau", "reseaux d'eau", "adduction"]
+    domaines_hatvp: ["Eaux", "Qualité de l'eau"]
+
+  dechets:
+    titre: Déchets ménagers
+    competences:
+      - "Exercice de la compétence collecte des déchets ménagers et assimilés"
+      - "Exercice de la compétence traitement des déchets ménagers et assimilés"
+    pivot_court: collecte des déchets ménagers
+    financements:
+      - texte: "Taxe ou redevance d'enlèvement des ordures ménagères, votée par la collectivité qui assure la collecte."
+        fondement: article 1520 du code général des impôts ; article L. 2333-76 du code général des collectivités territoriales
+    mots_projets: ["dechet", "dechets", "dechetterie", "decheterie", "ordures", "recyclerie", "ressourcerie", "biodechets", "compostage"]
+    domaines_hatvp: ["Déchets", "Dépollution"]
+
+  rivieres:
+    titre: Rivières et inondations (GEMAPI)
+    competences:
+      - "GEMAPI : Aménagement d'un bassin ou d'une fraction de bassin hydrographique (L. 211-7 1° du code de l'environnement)"
+      - "GEMAPI : Entretien et aménagement d'un cours d'eau, canal, lac ou plan d'eau (L. 211-7 2° du code de l'environnement)"
+      - "GEMAPI : Défense contre les inondations et contre la mer (L. 211-7 5° du code de l'environnement)"
+      - "GEMAPI : Protection et restauration des sites, des écosystèmes aquatiques, des zones humides et des formations boisées riveraines (L. 211-7 8° du code de l'environnement)"
+      - "Maîtrise des eaux pluviales et de ruissellement ou la lutte contre l'érosion des sols (L. 211-7 4° du code de l'environnement)"
+      - "Schéma d’aménagement et de gestion des eaux (SAGE)"
+    pivot_court: gestion des milieux aquatiques
+    financements:
+      - texte: "Taxe pour la gestion des milieux aquatiques et la prévention des inondations, facultative, instituée par l'intercommunalité."
+        fondement: article 1530 bis du code général des impôts
+    mots_projets: ["inondation", "inondations", "riviere", "cours d'eau", "berges", "digue", "zone humide", "zones humides", "gemapi", "ruissellement", "continuite ecologique"]
+    domaines_hatvp: ["Eaux", "Accidents et catastrophes naturelles", "Ressources naturelles"]
+
+  urbanisme:
+    titre: Urbanisme et foncier
+    competences:
+      - "Plan local d'urbanisme et document d'urbanisme en tenant lieu (Art. L. 153-1 du code de l'urbanisme)"
+      - "Schéma de cohérence territoriale (SCOT) (Art. L. 143-16 code de l'urbanisme)"
+      - "Instruction des autorisations d'occupation du sol (article L.423-1 et articles R.*423-14 et suivants du code de l'urbanisme)"
+      - "Délivrance des autorisations d'occupation du sol (Permis de construire...) (article L.422-3 du code de l'urbanisme)"
+      - "Droit de préemption urbain (article L.211-2 du code de l'urbanisme)"
+      - "Constitution de réserves foncières (articles L.210-1 et L.221-1 du code de l'urbanisme)"
+      - "Définition, création et réalisation d'opérations d'aménagement d'intérêt communautaire au sens de l'article L.300-1 du code de l'urbanisme (les ZAC entrent dans cette catégorie)"
+    pivot_court: plan local d'urbanisme
+    sans_groupement:
+      acteur: commune
+      texte: "Aucun groupement de ce territoire ne déclare le plan local d'urbanisme : la commune l'élabore."
+      fondement: article L. 153-8 du code de l'urbanisme
+    financements:
+      - texte: "Taxe d'aménagement, part communale ou intercommunale, sur les constructions nouvelles."
+        fondement: articles 1635 quater A et suivants du code général des impôts
+    services: ["caue"]
+    mots_projets: ["plu", "plui", "plan local d'urbanisme", "urbanisme", "friche", "friches", "lotissement", "zac", "revitalisation", "centre-bourg", "coeur de ville"]
+    domaines_hatvp: ["Construction, logement, aménagement du territoire", "Occupation des sols", "Développement des territoires"]
+
+  habitat:
+    titre: Habitat et logement
+    competences:
+      - "Programme local de l'habitat"
+      - "Action et aide financière en faveur du logement social"
+      - "Action en faveur du logement des personnes défavorisées"
+      - "Opération programmée d'amélioration de l'habitat (OPAH)"
+      - "Amélioration du parc immobilier bâti"
+      - "Actions de réhabilitation et résorption de l'habitat insalubre"
+      - "Délégation des aides à la pierre - Compétences insécables (IV Art.L.301-5-1 CCH) - Etat"
+      - "Aménagement, entretien et gestion des aires d'accueil des gens du voyage et des terrains familiaux locatifs"
+    pivot_court: programme local de l'habitat
+    financements:
+      - texte: "Aides à la pierre de l'État, déléguées à l'intercommunalité ou au département qui en fait la demande."
+        fondement: articles L. 301-5-1 et L. 301-5-2 du code de la construction et de l'habitation
+    services: ["anah", "fr_renov"]
+    mots_projets: ["logement", "logements", "habitat", "opah", "gens du voyage", "aire d'accueil", "insalubre"]
+    domaines_hatvp: ["Construction, logement, aménagement du territoire", "Logement", "Construction"]
+
+  economie:
+    titre: Économie et tourisme
+    competences:
+      - "Actions de développement économique dans les conditions prévues à l'article L. 4251-17 ; politique locale du commerce et soutien aux activités commerciales"
+      - "Création, aménagement, entretien et gestion de zones d'activité industrielle, commerciale, tertiaire, artisanale, touristique, portuaire ou aéroportuaire"
+      - "Promotion du tourisme dont la création d'offices de tourisme et animation touristique"
+      - "Gestion des équipements touristiques"
+      - "Marchés d'intérêt national, halles, foires et marchés"
+    pivot_court: développement économique
+    aussi:
+      - acteur: region
+        texte: "La région définit les aides aux entreprises et le schéma régional de développement économique."
+        fondement: articles L. 1511-2 et L. 4251-12 du code général des collectivités territoriales
+    financements:
+      - texte: "Aides aux entreprises : la région en fixe le régime ; communes et intercommunalités interviennent dans son cadre."
+        fondement: article L. 1511-2 du code général des collectivités territoriales
+    services: ["cci", "chambre_agriculture", "france_travail"]
+    mots_projets: ["zone d'activite", "zone d'activites", "commerce", "commerces", "commercial", "tourisme", "touristique", "office de tourisme", "artisanal", "halle", "halles", "pepiniere"]
+    domaines_hatvp: ["Economie", "Aides aux entreprises", "PME/TPE", "Entreprises et professions libérales", "Tourisme/hôtellerie", "Sports, loisirs, tourisme", "Agriculture, agroalimentaire"]
+
+  social:
+    titre: Petite enfance, social et santé
+    competences:
+      - "Centre intercommunal d'action sociale"
+      - "Accueil du jeune enfant : Crèches"
+      - "Accueil du jeune enfant : Relais petite enfance"
+      - "Accueil du jeune enfant : Maisons d'assistants maternels"
+      - "Maisons de santé pluridisciplinaires"
+      - "Activités sanitaires"
+      - "Action sociale communale"
+      - "Maison France services"
+    pivot_court: action sociale intercommunale
+    aussi:
+      - acteur: departement
+        texte: "Le département est chef de file de l'action sociale : protection de l'enfance, revenu de solidarité active, autonomie."
+        fondement: article L. 1111-9 du code général des collectivités territoriales
+    financements:
+      - texte: "Allocations de solidarité versées par le département : revenu de solidarité active, allocation personnalisée d'autonomie, prestation de compensation du handicap."
+        fondement: articles L. 262-1, L. 232-1 et L. 245-1 du code de l'action sociale et des familles
+    services: ["ccas", "mds", "france_services", "mission_locale", "pmi", "cpam", "msa"]
+    mots_projets: ["creche", "micro-creche", "petite enfance", "maison de sante", "pole de sante", "france services", "centre social", "ehpad", "residence autonomie", "relais petite enfance"]
+    domaines_hatvp: ["Emploi, solidarité", "Famille", "Handicap", "Système de santé et médico-social"]
+
+  energie:
+    titre: Énergie et climat
+    competences:
+      - "Elaboration et adoption du plan climat-air-énergie territorial en application de l'article L. 229-26 du code de l'environnement"
+      - "Concession de la distribution publique d'électricité"
+      - "Concession de la distribution publique de gaz"
+      - "Création, aménagement, entretien et gestion des réseaux de chaleur ou de froid urbains"
+      - "Soutien aux actions de maîtrise d'énergie"
+      - "Installation d'hydroélectricité, d'énergies renouvelables et autres installations visées à l'article L2224-32 du CGCT"
+      - "Contribution à la transition énergétique"
+      - "Eclairage public"
+    pivot_court: plan climat-air-énergie
+    services: ["fr_renov"]
+    mots_projets: ["eclairage public", "led", "photovoltaique", "photovoltaiques", "chaufferie", "reseau de chaleur", "renovation energetique", "isolation", "energetique", "solaire", "geothermie", "chaudiere"]
+    domaines_hatvp: ["Energie", "Energies renouvelables", "Energies fossiles", "Environnement"]
+
+  education:
+    titre: Écoles, culture et sport
+    competences:
+      - "Construction, entretien et fonctionnement d'équipements de l'enseignement préélémentaire et élémentaire"
+      - "Restauration scolaire"
+      - "Activités périscolaires (activités culturelles, sportives, artistiques complémentaires aux enseignements scolaires)"
+      - "Garderie périscolaire"
+      - "Construction, aménagement, entretien et fonctionnement d'équipements culturels et sportifs"
+      - "Activités culturelles ou socioculturelles"
+      - "Activités sportives"
+    pivot_court: écoles maternelles et élémentaires
+    sans_groupement:
+      acteur: commune
+      texte: "Aucun groupement de ce territoire ne déclare les écoles : la commune en a la charge."
+      fondement: article L. 212-4 du code de l'éducation
+    aussi:
+      - acteur: departement
+        texte: "Le département a la charge des collèges."
+        fondement: article L. 213-2 du code de l'éducation
+      - acteur: region
+        texte: "La région a la charge des lycées."
+        fondement: article L. 214-6 du code de l'éducation
+    services: ["cio"]
+    mots_projets: ["ecole", "ecoles", "groupe scolaire", "periscolaire", "cantine", "restauration scolaire", "gymnase", "complexe sportif", "stade", "mediatheque", "bibliotheque", "salle de sport", "piscine"]
+    domaines_hatvp: ["Education", "Education, enseignement, formation", "Arts, culture", "Accès à la culture", "Sports"]
+
+  numerique:
+    titre: Numérique
+    competences:
+      - "Réseaux et services locaux de communications électroniques d'initiative publique au sens de l'article L 1425-1 CGCT"
+      - "Système d'Information Géographique"
+    pivot_court: réseau d'initiative publique
+    mots_projets: ["numerique", "fibre", "wifi", "informatique", "tres haut debit"]
+    domaines_hatvp: ["Numérique", "Accès à l’Internet", "Infrastructures de télécommunications", "Accès aux moyens de télécommunications"]

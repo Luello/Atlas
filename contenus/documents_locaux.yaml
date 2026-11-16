@@ -1,0 +1,79 @@
+# Documents locaux (demande de T du 16 novembre) : ce que chaque pièce apporte au graphe des acteurs, quand les
+# registres nationaux se taisent (délégation d'un vice-président, opérateur d'un réseau, budget voté).
+#
+# Aucune extraction automatique, aucune valeur devinée : une pièce est versée à la main, par une personne qui l'a lue,
+# avec l'adresse où la collectivité la publie. Tant que rien n'est versé, chaque politique dit quelles pièces la
+# compléteraient (« à verser »).
+#
+# - types : nature de la pièce, ce qu'on en tire, les liens qu'elle crée entre acteurs, les rôles de la chaîne qu'elle
+#   documente (competent, decide, met_en_oeuvre, finance, controle) et où la trouver.
+# - pieces : pièces versées. Champs : territoire (code de la commune, SIREN de l'intercommunalité ou code du
+#   département), type, titre, date (AAAA-MM-JJ), adresse (https://, page officielle de la collectivité ou du
+#   recueil des actes), politiques (identifiants de contenus/politiques.yaml), faits (phrases relevées dans la pièce,
+#   telles qu'elles y figurent ; une fonction plutôt qu'un nom quand la pièce le permet).
+
+types:
+  arrete_delegation:
+    titre: Arrêté de délégation
+    apporte: "l'élu chargé de la politique (vice-président, adjoint) et l'étendue de sa délégation de fonctions ou de signature"
+    liens: ["élu → reçoit délégation → politique"]
+    roles: [decide]
+    ou: "recueil des actes administratifs ; page des actes publiés sur le site de la collectivité"
+
+  deliberation_designation:
+    titre: Délibération de désignation
+    apporte: "les représentants de la collectivité dans un syndicat, une société publique locale, un conseil d'administration ou une commission"
+    liens: ["collectivité → désigne → représentant", "représentant → siège dans → organisme"]
+    roles: [decide]
+    ou: "délibérations publiées sur le site de la collectivité"
+
+  organigramme:
+    titre: Organigramme des services
+    apporte: "la direction et le service chargés de la politique, leur rattachement"
+    liens: ["service → relève de → direction"]
+    roles: [met_en_oeuvre]
+    ou: "site de la collectivité ; rapport d'activité"
+
+  statuts:
+    titre: Statuts et arrêtés préfectoraux
+    apporte: "les compétences transférées et leur intérêt communautaire, les membres, le siège, la répartition des sièges"
+    liens: ["commune → transfère la compétence à → groupement"]
+    roles: [competent]
+    ou: "recueil des actes administratifs de la préfecture ; site du groupement"
+
+  proces_verbal:
+    titre: Procès-verbal de séance
+    apporte: "les décisions votées sur la politique, le sens des votes, les élus présents"
+    liens: ["assemblée → adopte → délibération"]
+    roles: [decide]
+    ou: "page des séances sur le site de la collectivité"
+
+  convention:
+    titre: Convention
+    apporte: "les partenaires, l'objet, la durée et les montants : délégation de service public, convention de financement, de mandat ou de partenariat"
+    liens: ["collectivité → confie le service à → opérateur", "financeur → finance → projet"]
+    roles: [met_en_oeuvre, finance]
+    ou: "délibérations qui l'approuvent ; site de la collectivité"
+
+  budget:
+    titre: Budget et compte
+    apporte: "les crédits votés pour la politique, les recettes qui lui sont affectées, les subventions versées"
+    liens: ["collectivité → finance → politique", "collectivité → subventionne → organisme"]
+    roles: [finance]
+    ou: "budget primitif et compte administratif (ou compte financier unique) publiés sur le site de la collectivité"
+
+  rapport_activite:
+    titre: Rapport d'activité
+    apporte: "les actions menées, les indicateurs du service, les moyens humains et financiers"
+    liens: ["groupement → rend compte à → communes membres"]
+    roles: [controle, met_en_oeuvre]
+    ou: "site du groupement ; conseils municipaux des communes membres"
+
+  marche_public:
+    titre: Marché public
+    apporte: "le titulaire, l'objet, le montant et la durée d'un achat de la collectivité"
+    liens: ["collectivité → achète à → entreprise"]
+    roles: [met_en_oeuvre]
+    ou: "avis d'attribution ; données essentielles de la commande publique"
+
+pieces: []

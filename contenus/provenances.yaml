@@ -1,0 +1,44 @@
+# Provenance des données (demande de T du 16 novembre) : repérer d'un coup d'œil si une valeur est une statistique
+# officielle, un registre administratif, une déclaration, une pièce locale ou une contribution libre. Une seule
+# direction artistique : la famille se lit à la typographie et à un petit signe, pas à une couleur de plus.
+#
+# - familles : libellé, explication en une phrase (montrée dans la légende), signe typographique (le site en tire le
+#   style : `site/src/lib/provenance.js`).
+# - sources : chaque source sous contrat dans une famille et une seule (test : tests/test_politiques.py).
+#   Classement proposé par le prototype, à valider par T.
+
+familles:
+  statistique:
+    libelle: Statistique publique
+    explication: "Produite par l'INSEE ou un service statistique ministériel, selon les règles de la statistique publique."
+    signe: academique
+  administratif:
+    libelle: Donnée administrative
+    explication: "Registre, référentiel ou fichier de gestion d'une administration ou d'un organisme public."
+    signe: registre
+  declaratif:
+    libelle: Déclaration
+    explication: "Déclarée par l'organisation ou la personne elle-même, publiée par l'autorité qui la reçoit."
+    signe: declaratif
+  local:
+    libelle: Document local
+    explication: "Pièce publiée par une collectivité (arrêté, délibération, budget), versée à la main avec son adresse."
+    signe: local
+  contribution:
+    libelle: Contribution libre
+    explication: "Base collaborative ouverte (Wikidata, Wikimedia Commons) : utile, à vérifier à la source."
+    signe: contribution
+  droit:
+    libelle: Règle de droit
+    explication: "Ce que la loi prévoit, avec son article : une règle, pas une observation du territoire."
+    signe: droit
+
+sources:
+  statistique: [S001, S015, S023, S024, S025, S026, S027, S028, S029, S030, S032, S033, S042, S049, S065, S068, S085,
+                S096, S106, S111, S112, S306, S312, S313, S314, S315, S316, S317, S318, S319, S320, S322, S323, S324,
+                S325, S326, S327, S328, S329]
+  administratif: [S002, S034, S066, S069, S071, S075, S077, S079, S105, S116, S117, S133, S135, S148, S151, S209, S210,
+                  S301, S302, S303, S304, S305, S307, S308, S309, S310, S311, S321, S330, S331, S332, S333, S334, S335,
+                  S336, S337, S338, S340, S342, S343, S344]
+  declaratif: [S345, S346]
+  contribution: [S341]
