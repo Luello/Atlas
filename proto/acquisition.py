@@ -174,7 +174,20 @@ def acquerir_url(c: dict, session: requests.Session) -> list[Fichier]:
     # Une adresse d'API (extraction filtrée) n'a pas de nom de fichier : le contrat en donne un.
     dest = CONFIG.brutes / c["id"] / (a.get("fichier") or Path(a["url"]).name)
     empreinte, taille = telecharger(session, a["url"], dest)
+    if a.get("retirer_colonnes"):
+        empreinte, taille = retirer_colonnes(dest, a["retirer_colonnes"])
     return [Fichier(c["id"], dest, a["url"], empreinte, taille)]
+
+
+def retirer_colonnes(chemin: Path, noms: list[str]) -> tuple[str, int]:
+    """Retire d'un CSV des colonnes qui changent à chaque demande sans rien dire de la donnée (identifiant d'objet tiré
+    par le service WFS) : deux acquisitions d'un même contenu gardent la même empreinte (H1, date de mise à jour)."""
+    with open(chemin, encoding="utf-8", newline="") as f:
+        lignes = list(csv.reader(f))
+    garder = [i for i, n in enumerate(lignes[0]) if n not in noms] if lignes else []
+    with open(chemin, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([[ligne[i] for i in garder] for ligne in lignes])
+    return sha256(chemin), chemin.stat().st_size
 
 
 def metadonnees_melodi(session: requests.Session, jeu: str) -> dict:

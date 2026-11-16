@@ -93,6 +93,40 @@ def test_extension_du_fichier_tiree_du_titre_quand_le_format_est_un_type_complet
     assert acquisition.acquerir_datagouv(c, None)[0].chemin.name == "Indicateur_d_APL.xlsx"
 
 
+def test_colonne_changeante_retiree_pour_une_empreinte_stable(tmp_path):
+    """Un service WFS numérote ses objets à chaque demande : la colonne est retirée, deux acquisitions d'un même
+    contenu ont la même empreinte (H1), et les autres colonnes restent dans leur ordre."""
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    a.write_text("FID,insee_com,s1\nzone.17,21001,0.5\nzone.18,21002,0\n", encoding="utf-8", newline="")
+    b.write_text("FID,insee_com,s1\nzone.903,21001,0.5\nzone.904,21002,0\n", encoding="utf-8", newline="")
+    ea, ta = acquisition.retirer_colonnes(a, ["FID"])
+    eb, tb = acquisition.retirer_colonnes(b, ["FID"])
+    assert ea == eb and ta == tb
+    assert a.read_text(encoding="utf-8") == "insee_com,s1\n21001,0.5\n21002,0\n"
+
+
+def test_verification_partielle_garde_les_autres_sources(tmp_path, monkeypatch):
+    """Vérifier une source ajoutée en cours de route ne doit effacer ni la table ni le fichier des autres sources :
+    le 16 novembre, `verification.yaml` s'est réduit à la seule source vérifiée."""
+    import duckdb
+    import yaml
+
+    from proto import chargement
+    from proto.fichiers import lire_texte
+
+    monkeypatch.setenv("PROTO_DONNEES", str(tmp_path))
+    con = duckdb.connect()
+    con.execute("CREATE TABLE brut_S900 (insee_com VARCHAR)")
+    a = {"id": "S900", "colonnes": {"code_commune": {"nom": "insee_com"}}}
+    b = {"id": "S901", "colonnes": {"code_commune": {"nom": "insee_com"}}}
+    chargement.verifier(con, {"sources": [a, b]})
+    assert chargement.verifier(con, {"sources": []}) == []
+    chargement.verifier(con, {"sources": [a]})
+    assert [r[0] for r in con.execute("SELECT source FROM verif ORDER BY source").fetchall()] == ["S900", "S901"]
+    ecrit = yaml.safe_load(lire_texte(tmp_path / "verification.yaml"))
+    assert [r["source"] for r in ecrit] == ["S900", "S901"]
+
+
 def test_contrats_lisibles_et_complets():
     contrats = charger_contrats()
     ids = [s["id"] for s in contrats["sources"]]

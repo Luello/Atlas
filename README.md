@@ -148,6 +148,7 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
 | S335 | Municipales 2026, listes candidates : libellés des nuances | Ministère de l'Intérieur | data.gouv.fr ; grille des nuances seulement, aucun candidat |
 | S336 | Législatives 2024, résultats définitifs du second tour par circonscription | Ministère de l'Intérieur | data.gouv.fr ; nom, prénom et nuance des candidats, voix non chargées |
 | S337, S338 | Sénatoriales 2026 : sénateurs élus, libellés des nuances | Ministère de l'Intérieur | data.gouv.fr ; ni date de naissance, ni profession |
+| S340 | Occupation du sol des communes (Corine Land Cover, niveau 1) : surfaces artificialisées, agricoles, forêts, zones humides, eau | OFB, d'après Corine Land Cover (AEE, SDES) | Géoplateforme de l'OFB (WFS) ; identifiant d'objet retiré, car tiré à chaque demande |
 
 ## Règles appliquées
 
@@ -207,8 +208,12 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
   indicateurs restent à venir. Sécurité n'a que des vues détaillées, sans chiffre clé.
 - **Indicateurs** : catalogue des 57 indicateurs, fiche de chacun (définition, calcul, écart avec la cible, répartition, valeurs
   par commune par ordre alphabétique, CSV).
-- **Cartes** : atlas et explorateur en SVG, sans bibliothèque (`proto/cartographie.py`) : aplats par classes pour les taux,
-  symboles proportionnels pour les effectifs, secret hachuré, liste équivalente alphabétique.
+- **Cartes** : atlas et explorateur en SVG, sans bibliothèque (`proto/cartographie.py`) : toujours des aplats par classes,
+  jamais de cercles ; un effectif est rapporté à la population ou à la surface (taux pour 1 000 habitants, part de la
+  surface, par habitant), avec la valeur brute dans la fiche de survol. Chaque mode de lecture a sa rampe de couleur
+  (`contenus/cartes.yaml`) ; les écarts au repère gardent la rampe divergente d'Atlas ; les cartes de catégories
+  (occupation du sol, orientation agricole, premier secteur employeur) ont trois couleurs au plus. Secret hachuré,
+  liste équivalente alphabétique.
 
 Les vues détaillées n'ajoutent aucun indicateur au registre : elles appliquent les mêmes règles (secret repris tel quel,
 non-diffusion sous 20 cas, fiabilité selon l'effectif, phrases par modèles, aucune liste classée par valeur).

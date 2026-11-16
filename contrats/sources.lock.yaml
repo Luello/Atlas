@@ -760,3 +760,12 @@ S338:
     url: https://static.data.gouv.fr/resources/elections-senatoriales-2026-candidatures-aux-scrutins-majoritaire-tour-1-et-proportionnel/20260918-152457/senatoriales-2026-candidatures-individuelles-scrutin-majoritaire.csv
   nom: Élections sénatoriales 2026, candidatures au scrutin majoritaire (libellés
     des nuances)
+S340:
+  acquis_le: '2026-11-16T17:06:17Z'
+  fichiers:
+  - fichier: S340/occupation_sol_communes_21.csv
+    sha256: 4712a4bac8ef6fa876e628ddf0150211c40a6986a5db3f38e607274d526dee5d
+    taille: 47366
+    titre: ''
+    url: https://wxs.ofb.fr/geoserver/referentiel/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=referentiel:ref_omon_ocs_niv1_com_2018_aee_pol_3857&outputFormat=csv&propertyName=insee_com,insee_dep,st_area,s1,s2,s3,s4,s5&CQL_FILTER=insee_dep%3D%2721%27
+  nom: Occupation du sol des communes (Corine Land Cover 2018, niveau 1)

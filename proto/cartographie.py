@@ -4,9 +4,10 @@ Le fichier de contours porte des frontières exactement partagées entre commune
 fois appartient au contour du département, un segment entre deux intercommunalités à leur limite. Aucun autre fichier
 n'est nécessaire. Aucune bibliothèque cartographique n'est utilisée : le site reste léger (H2).
 
-Règles (F-CAR-02) : aplats par classes pour les taux, symboles proportionnels pour les effectifs, mêmes classes pour
-toutes les communes. Un secret ou une valeur non diffusée n'a jamais la couleur d'une valeur (RG17, RG42). Une carte
-montre une répartition sans publier de classement (RG20) : la liste équivalente reste alphabétique.
+Règles (F-CAR-02, revue par T le 16 novembre) : toujours des aplats par classes, jamais de cercles ; un effectif est
+rapporté à la population ou à la surface (`contenus/cartes.yaml`). Mêmes classes pour toutes les communes, une rampe
+de couleur par mode de lecture. Un secret ou une valeur non diffusée n'a jamais la couleur d'une valeur (RG17, RG42).
+Une carte montre une répartition sans publier de classement (RG20) : la liste équivalente reste alphabétique.
 """
 
 from __future__ import annotations
@@ -235,18 +236,33 @@ def libelles_classes(seuils: list[float], decimales: int, signe: bool) -> list[s
     return [f"Moins de {t[0]}", *[f"De {a} à moins de {b}" for a, b in zip(t, t[1:], strict=False)], f"{t[-1]} ou plus"]
 
 
+def etaler(rampe: list[str], n: int) -> list[str]:
+    """`n` teintes prises dans la rampe, ses deux extrémités comprises : deux classes vont du plus clair au plus foncé."""
+    return rampe if n == len(rampe) else [rampe[round(i * (len(rampe) - 1) / max(n - 1, 1))] for i in range(n)]
+
+
 def couche(ident: str, titre: str, theme: str | None, unite: str, source: str, periode: str | None, decimales: int,
            lignes: dict[str, tuple[float | None, str]], mode: str = "aplats", seuils: list[float] | None = None,
-           divergente: bool = False, fiche: str | None = None) -> dict:
-    """`lignes` : {code: (valeur ou None, état)}. Les valeurs non diffusées gardent leur état, jamais une classe."""
+           divergente: bool = False, fiche: str | None = None, rampe: list[str] | None = None) -> dict:
+    """`lignes` : {code: (valeur ou None, état)}. Les valeurs non diffusées gardent leur état, jamais une classe.
+
+    `rampe` : teintes séquentielles du mode de lecture (« --carte-logement-3, #d07f55 »), Atlas par défaut."""
     nums = [v for v, e in lignes.values() if v is not None and e in ("valeur", "zero")]
     signe = divergente
+    positifs = [v for v in nums if v > 0]
+    # Beaucoup de zéros (friches, écoles, logements commencés) : les zéros forment leur classe, les autres valeurs se
+    # partagent les quatre suivantes. Sinon, les seuils à effectifs voisins tombent tous sur zéro.
+    zeros_a_part = (seuils is None and mode == "aplats" and not divergente and positifs and min(nums) == 0
+                    and len(nums) - len(positifs) >= len(nums) / 5)
+    if zeros_a_part:
+        seuils = [round(min(positifs), decimales) or 10 ** -decimales,
+                  *[s for s in seuils_quantiles(positifs, decimales, 4) if s > round(min(positifs), decimales)]]
     seuils = seuils if seuils is not None else seuils_quantiles(nums, decimales) if mode == "aplats" else []
     # Des seuils entiers se lisent sans décimale, quelle que soit la précision de l'indicateur.
     noms = libelles_classes(seuils, 0 if all(float(x).is_integer() for x in seuils) else decimales, signe)
-    teintes = (DIVERGENTE if divergente else SEQUENTIELLE)
-    teintes = teintes if len(noms) == len(teintes) else [teintes[round(i * (len(teintes) - 1) / max(len(noms) - 1, 1))]
-                                                         for i in range(len(noms))]
+    if zeros_a_part:
+        noms[0] = "0"
+    teintes = etaler(DIVERGENTE if divergente else rampe or SEQUENTIELLE, len(noms))
     valeurs, comptes, etats = {}, [0] * len(noms), {}
     for code, (v, e) in lignes.items():
         if v is not None and e in ("valeur", "zero"):
@@ -265,26 +281,30 @@ def couche(ident: str, titre: str, theme: str | None, unite: str, source: str, p
 
 
 def couche_categories(ident: str, titre: str, theme: str | None, source: str, periode: str | None,
-                      lignes: dict[str, tuple[str, str] | None], familles: dict, ordre: list[str]) -> dict:
-    """Couche de catégories (nuance du conseil municipal) : même forme qu'une couche d'aplats, une classe par famille.
+                      lignes: dict[str, tuple[str, str] | str | None], familles: dict, ordre: list[str],
+                      prefixe: str = "--nuance-") -> dict:
+    """Couche de catégories (nuance du conseil, occupation du sol…) : même forme qu'une couche d'aplats, une classe
+    par famille.
 
-    `lignes` : {code: (famille, texte)} ou None quand la donnée manque. La teinte porte sa couleur de secours
-    (« --nuance-gauche, #d6604d ») : la couche se lit sur toute page, même sans variable CSS déclarée."""
-    presentes = [f for f in ordre if any(x and x[0] == f for x in lignes.values())]
+    `lignes` : {code: (famille, texte)}, ou le mot d'un état (« Sans exploitation »), ou None quand la donnée manque.
+    La teinte porte sa couleur de secours (« --nuance-gauche, #d6604d ») : la couche se lit sur toute page, même sans
+    variable CSS déclarée."""
+    presentes = [f for f in ordre if any(isinstance(x, tuple) and x[0] == f for x in lignes.values())]
     rang = {f: k for k, f in enumerate(presentes)}
-    valeurs, comptes, manquantes = {}, [0] * len(presentes), 0
+    valeurs, comptes, etats = {}, [0] * len(presentes), {}
     for code, x in lignes.items():
-        if x and x[0] in rang:
+        if isinstance(x, tuple) and x[0] in rang:
             valeurs[code] = {"k": rang[x[0]], "t": x[1]}
             comptes[rang[x[0]]] += 1
         else:
-            manquantes += 1
-            valeurs[code] = {"m": MOTS_ETAT["pas_encore_disponible"]}
+            mot = x if isinstance(x, str) else MOTS_ETAT["pas_encore_disponible"]
+            etats[mot] = etats.get(mot, 0) + 1
+            valeurs[code] = {"m": mot}
     return {"id": ident, "slug": slug(ident), "titre": titre, "theme": theme, "unite": "", "source": source,
             "periode": periode, "mode": "aplats", "categories": True, "fiche": None, "maximum": 0,
-            "classes": [{"libelle": familles[f]["libelle"], "teinte": f"--nuance-{f.replace('_', '-')}, "
+            "classes": [{"libelle": familles[f]["libelle"], "teinte": f"{prefixe}{f.replace('_', '-')}, "
                          f"{familles[f]['couleur']}", "n": n} for f, n in zip(presentes, comptes, strict=True)],
-            "etats": [{"mot": MOTS_ETAT["pas_encore_disponible"], "n": manquantes}] if manquantes else [],
+            "etats": [{"mot": m, "n": n} for m, n in sorted(etats.items(), key=lambda x: -x[1])],
             "valeurs": valeurs}
 
 

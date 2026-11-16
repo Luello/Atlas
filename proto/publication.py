@@ -9,6 +9,7 @@ nouveau, lue dans le verrou des sources.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -507,7 +508,8 @@ def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources:
 
     def decrire(slugs: list[str]) -> list[dict]:
         return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche")}
-                | ({"categories": True} if couches[s].get("categories") else {}) for s in slugs if s in couches]
+                | ({"categories": True} if couches[s].get("categories") else {})
+                | ({"rapport": True} if couches[s].get("rapport") else {}) for s in slugs if s in couches]
 
     ecrire(sortie / "analyse.json", {
         "axes": modele["axes"],
@@ -543,6 +545,186 @@ def couche_nuances(con, communes: list[dict], sources: dict) -> dict:
     return cou
 
 
+def couches_du_territoire(con, noms: dict, epci_de: dict, sources: dict, reglage: dict,
+                          rampe_du_theme: dict) -> list[dict]:
+    """Ce qui domine dans chaque commune : occupation du sol, orientation agricole, premier secteur employeur
+    (demande de T du 16 novembre). Catégories de `contenus/cartes.yaml`, parts de surface en aplats."""
+    from .vues.base import _a_colonnes, _millesime_url, _par_commune, _vers_communes, derniere_periode, libelles_metadonnees
+    from .vues.economie import SANS_EXPLOITATION, _une_valeur
+
+    cats = reglage.get("categories") or {}
+    sortie = []
+    millesime = lambda sid: (re.findall(r"(?:19|20)\d\d", sources[sid]["nom"]) or [None])[-1]  # noqa: E731
+    # Occupation du sol (S340) : parts des postes de Corine Land Cover, lues en surfaces pour réunir les communes
+    # fusionnées depuis 2018.
+    if _a_colonnes(con, "brut_S340", "insee_com", "st_area") and cats.get("occupation_sol"):
+        postes = {"artificialise": "s1", "agricole": "s2", "foret": "s3", "humide": "s4", "eau": "s5"}
+        surfaces = _vers_communes(con, _par_commune(con, "SELECT insee_com, TRY_CAST(st_area AS DOUBLE), " + ", ".join(
+            f"coalesce(TRY_CAST({c} AS DOUBLE), 0)" for c in postes.values()) + " FROM brut_S340"))
+        parts: dict[str, dict[str, float]] = {}
+        par_epci: dict[str, list[float]] = {}
+        for c, ls in surfaces.items():
+            if c not in noms:
+                continue
+            tot = [sum(x[i] or 0 for x in ls) for i in range(len(postes) + 1)]
+            if tot[0]:
+                parts[c] = {p: 100 * v / tot[0] for p, v in zip(postes, tot[1:], strict=True)}
+                if epci_de.get(c):
+                    cumul = par_epci.setdefault(epci_de[c], [0.0] * (len(postes) + 1))
+                    par_epci[epci_de[c]] = [a + b for a, b in zip(cumul, tot, strict=True)]
+        source, periode = sources["S340"]["producteur"], millesime("S340")
+        familles = cats["occupation_sol"]
+        lignes = {}
+        for c in noms:
+            if c not in parts:
+                lignes[c] = None
+                continue
+            p = parts[c]
+            dominant = max(familles, key=lambda f: p.get(f, 0))
+            detail = ", ".join(f"{familles[f]['libelle'].lower()} {formater(p[f])} %" for f in familles if f != dominant)
+            lignes[c] = (dominant, f"{familles[dominant]['libelle']} : {formater(p[dominant])} % de la surface ({detail})")
+        cou = cartographie.couche_categories("occupation-du-sol-dominante", "Occupation du sol dominante", "Foncier",
+                                             source, periode, lignes, familles, list(familles), "--sol-")
+        cou["methode"] = ["Poste de Corine Land Cover (niveau 1) qui couvre la plus grande part de la commune, d'après "
+                          "les surfaces calculées par l'OFB. Corine Land Cover ne cartographie pas les surfaces de "
+                          "moins de 25 hectares : un bourg peut se fondre dans les terres qui l'entourent."]
+        sortie.append(cou)
+        for poste, titre, theme in (("agricole", "Part des terres agricoles", "Emploi et économie"),
+                                    ("foret", "Part des forêts et milieux semi-naturels", "Foncier"),
+                                    ("artificialise", "Part des territoires artificialisés", "Foncier")):
+            valeurs = {c: (p[poste], "zero" if p[poste] == 0 else "valeur") for c, p in parts.items()}
+            cou = cartographie.couche(slug(titre), titre, theme, "% de la surface", source, periode, 0, valeurs,
+                                      rampe=rampe_du_theme.get(theme))
+            sous = cartographie.couche(slug(titre), titre, theme, "% de la surface", "", None, 0, {
+                e: (100 * t[list(postes).index(poste) + 1] / t[0], "valeur") for e, t in par_epci.items() if t[0]},
+                rampe=rampe_du_theme.get(theme))
+            cou["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
+            cou["methode"] = ["Surface du poste de Corine Land Cover (niveau 1) rapportée à celle de la commune.",
+                              "Cinq classes à effectifs voisins, établies sur les communes du département."]
+            sortie.append(cou)
+    # Orientation agricole (S317) : trois familles ; sans exploitation, non classée ou fusion : un état.
+    if _a_colonnes(con, "brut_S317", "code_geographique", "otex_12_postes") and cats.get("orientation_agricole"):
+        familles = cats["orientation_agricole"]
+        famille_de = {o: f for f, x in familles.items() for o in x["otex"]}
+        otex = _vers_communes(con, _par_commune(con, "SELECT code_geographique, otex_12_postes FROM brut_S317"))
+        lignes = {}
+        for c in noms:
+            etat, lib = _une_valeur(otex.get(c, []))
+            if etat == "valeur" and lib in famille_de:
+                lignes[c] = (famille_de[lib], lib)
+            elif etat == "valeur":
+                lignes[c] = "Aucune exploitation" if lib == SANS_EXPLOITATION else "Exploitations non classées"
+            elif etat == "plusieurs":
+                lignes[c] = "Non calculable (communes fusionnées)"
+            else:
+                lignes[c] = MOTS_ETAT_SECRET if etat == "secret" else None
+        cou = cartographie.couche_categories("orientation-agricole-dominante", "Orientation agricole dominante",
+                                             "Emploi et économie", sources["S317"]["producteur"], _millesime_url("S317"),
+                                             lignes, familles, list(familles), "--otex-")
+        cou["methode"] = ["Orientation technico-économique de la commune au recensement agricole : la production qui fait "
+                          "au moins les deux tiers de celle des exploitations ayant leur siège dans la commune, "
+                          "regroupée en trois familles ; le libellé détaillé est donné au survol."]
+        sortie.append(cou)
+    # Premier grand secteur employeur (S042, Flores) : salariés au 31 décembre, trois grands secteurs.
+    if _a_colonnes(con, "brut_S042", "ACTIVITY", "FLORES_MEASURE") and cats.get("secteur"):
+        familles = cats["secteur"]
+        famille_de = {a: f for f, x in familles.items() for a in x["activites"]}
+        annee = derniere_periode(con, "brut_S042")
+        noms_a17 = libelles_metadonnees("S042", "ACTIVITY")
+        statut = "OBS_STATUS" if "OBS_STATUS" in colonnes(con, "brut_S042") else "NULL"
+        brut: dict[str, dict[str, float | None]] = {}
+        statuts: dict[str, set[str]] = {}
+        for g, a, v, st in con.execute(
+                f"SELECT GEO, ACTIVITY, TRY_CAST(OBS_VALUE AS DOUBLE), {statut} FROM brut_S042 WHERE GEO_OBJECT = 'COM' "
+                "AND FLORES_MEASURE = 'EMPL3112' AND NUMBER_EMPL = '_T' AND LEGAL_FORM_WITH_PUBLIC = '1T9X7' "
+                "AND TIME_PERIOD = ?", [annee]).fetchall():
+            code, st = str(g).zfill(5), str(st or "A").upper()
+            brut.setdefault(code, {})[a] = v if st == "A" else None
+            statuts.setdefault(code, set()).add(st)
+        seuil = CONFIG.denominateur_non_diffusion
+        lignes = {}
+        for c in noms:
+            b = brut.get(c)
+            calculable, etat = etat_secteur(b, statuts.get(c, set()), famille_de, seuil)
+            if not calculable:
+                lignes[c] = etat
+                continue
+            total = b["_T"]
+            somme = {f: sum(b.get(a) or 0 for a in famille_de if famille_de[a] == f) for f in familles}
+            f = max(familles, key=lambda x: somme[x])
+            detail = max((a for a in famille_de if famille_de[a] == f), key=lambda a: b.get(a) or 0)
+            lignes[c] = (f, f"{familles[f]['libelle']} : {formater(100 * somme[f] / total)} % des "
+                            f"{formater(total)} salariés (premier secteur détaillé : "
+                            f"{noms_a17.get(detail, detail).lower()})")
+        cou = cartographie.couche_categories("premier-grand-secteur-employeur", "Premier grand secteur employeur",
+                                             "Emploi et économie", sources["S042"]["producteur"], annee, lignes,
+                                             familles, list(familles), "--secteur-")
+        cou["methode"] = [
+            "Grand secteur qui emploie le plus de salariés au 31 décembre dans les établissements de la commune "
+            "(Flores, 17 secteurs regroupés en trois). Les non-salariés, dont la plupart des exploitants agricoles, ne "
+            "sont pas comptés : l'occupation du sol et l'orientation agricole complètent la lecture.",
+            f"Moins de {seuil} salariés : pas de premier secteur, comme pour les indicateurs."]
+        sortie.append(cou)
+    return sortie
+
+
+MOTS_ETAT_SECRET = cartographie.MOTS_ETAT["secret"]
+# Statuts d'une observation de Flores (métadonnées Melodi) : K « données incluses dans une autre catégorie », W « inclut
+# les données d'une autre catégorie ». Ce ne sont pas des secrets : les secteurs sont regroupés par le producteur.
+STATUTS_REGROUPES = {"K", "W"}
+STATUTS_SECRET = {"C", "D", "N", "Q", "S"}  # mêmes codes que pour les indicateurs (proto/indicateurs.py)
+SECTEURS_REGROUPES = "Non calculable (secteurs regroupés par l'INSEE)"
+
+
+def etat_secteur(b: dict | None, statuts: set[str], famille_de: dict, seuil: int) -> tuple[bool, str | None]:
+    """(calculable, état en clair) du premier secteur d'une commune. Secret seulement quand le producteur le déclare ;
+    une valeur absente sans statut reste sans donnée, jamais un secret ni un zéro."""
+    if statuts & STATUTS_REGROUPES:
+        return False, SECTEURS_REGROUPES
+    if statuts & STATUTS_SECRET:
+        return False, MOTS_ETAT_SECRET
+    if not b or b.get("_T") is None or any(b.get(a, 0) is None for a in famille_de):
+        return False, None
+    if b["_T"] < seuil:
+        return False, f"Moins de {seuil} salariés"
+    return True, None
+
+
+def cartes_reglage(cfg=CONFIG) -> dict:
+    """Rampes de couleur par mode de lecture, variables signées et effectifs rapportés (`contenus/cartes.yaml`)."""
+    chemin = cfg.racine / "contenus" / "cartes.yaml"
+    r = yaml.safe_load(lire_texte(chemin)) if chemin.exists() else {}
+    return {"palettes": r.get("palettes") or {}, "divergentes": set(r.get("divergentes") or []),
+            "rapports": r.get("rapports") or {}, "categories": r.get("categories") or {}}
+
+
+def rampes_par_theme(reglage: dict, cfg=CONFIG) -> dict[str, list[str]]:
+    """{thème d'indicateur: teintes « --carte-<mode>-<k>, #hex »} : le mode de lecture est celui qui liste le thème."""
+    modele = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "dimensions.yaml"))
+    rampes = {}
+    for dim in modele["dimensions"]:
+        hexas = reglage["palettes"].get(dim["id"])
+        if hexas:
+            for theme in dim.get("themes", []):
+                rampes[theme] = [f"--carte-{dim['id']}-{k + 1}, {h}" for k, h in enumerate(hexas)]
+    return rampes
+
+
+def rapporter(lignes: dict[str, tuple[float | None, str]], denominateur: dict[str, float],
+              pour: float) -> dict[str, tuple[float | None, str]]:
+    """Effectif × `pour` ÷ dénominateur. Un état (secret, non diffusé…) passe tel quel ; un zéro reste un zéro ; sans
+    dénominateur, la valeur n'est pas encore disponible : aucun taux deviné."""
+    sortie = {}
+    for c, (v, e) in lignes.items():
+        if v is None or e not in ("valeur", "zero"):
+            sortie[c] = (None, e)
+        elif not denominateur.get(c):
+            sortie[c] = (None, "pas_encore_disponible")
+        else:
+            sortie[c] = (v * pour / denominateur[c], e)
+    return sortie
+
+
 def grille_ordre(nu) -> list[str]:
     return nuances.grille().get("ordre", list(nu.familles))
 
@@ -557,6 +739,25 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
     petit = cartographie.construire_fond(contours, epci_de, cartographie.LARGEUR_APERCU)
     noms = {c["code"]: c for c in communes}
     fiches = {e["id"]: e["slug"] for e in catalogue}
+    reglage = cartes_reglage()
+    rampe_du_theme = rampes_par_theme(reglage)
+    surfaces = {}
+    if existe(con, "brut_S077") and "surfcom2025" in colonnes(con, "brut_S077"):
+        surfaces = {str(c).zfill(5): s for c, s in con.execute(
+            "SELECT idcom, TRY_CAST(surfcom2025 AS DOUBLE) FROM brut_S077").fetchall()}
+    periode_population = con.execute(
+        "SELECT max(periode) FROM valeurs WHERE type = 'commune' AND indicateur = 'D01' "
+        "AND etat IN ('valeur', 'zero')").fetchone()[0]
+    # Dénominateurs des taux : population municipale publiée et surface en hectares, par commune et par
+    # intercommunalité (somme de ses communes, RG10).
+    denominateurs = {"habitants": {c: n["population"] for c, n in noms.items() if n.get("population")},
+                     "surface": {c: s / 1e4 for c, s in surfaces.items() if c in noms and s}}
+    for k in list(denominateurs):
+        par_epci: dict[str, float] = {}
+        for c, x in denominateurs[k].items():
+            if epci_de.get(c):
+                par_epci[epci_de[c]] = par_epci.get(epci_de[c], 0) + x
+        denominateurs[k] = (denominateurs[k], par_epci)
     couches = []
     for ind, d in defs.items():
         if d["agregation"] == "categorie":
@@ -567,52 +768,66 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
         periodes = [r[0] for r in con.execute(
             "SELECT DISTINCT periode FROM valeurs WHERE type = 'commune' AND indicateur = ? "
             "AND periode IS NOT NULL AND etat IN ('valeur', 'zero')", [ind]).fetchall()]
-        mode = "symboles" if d["agregation"] == "somme" else "aplats"
-        divergente = d["agregation"] == "evolution"
-        couches.append(cartographie.couche(
-            slug(d["libelle"]), d["libelle"], d["theme"], d["unite"], sources[d["source"]]["producteur"],
-            periodes[0] if len(periodes) == 1 else None, d["decimales"], lignes, mode,
-            [-1, -0.25, 0.25, 1] if divergente else None, divergente, fiches.get(ind)))
-        # Échelle intercommunale (espace « Analyser ») : valeurs d'EPCI recalculées depuis les numérateurs et
-        # dénominateurs (RG10), classées entre elles ; un indicateur non additionnable n'en a pas.
+        divergente = d["agregation"] == "evolution" or ind in reglage["divergentes"]
+        r = reglage["rapports"].get(ind)
+        titre, unite, decimales = (r["titre"], r["unite"], r["decimales"]) if r else (
+            d["libelle"], d["unite"], d["decimales"])
         lignes_epci = {c: (v, e) for c, v, e in con.execute(
             "SELECT code, valeur, etat FROM valeurs WHERE type = 'epci' AND indicateur = ?", [ind]).fetchall()
             if c in set(epci_de.values())}
+        origines = {}
+        if r:
+            communes_den, epci_den = denominateurs[r["par"]]
+            origines = {c: v for c, (v, e) in lignes.items() if v is not None and e in ("valeur", "zero")}
+            lignes = rapporter(lignes, communes_den, r["pour"])
+            lignes_epci = rapporter(lignes_epci, epci_den, r["pour"])
+        rampe = rampe_du_theme.get(d["theme"])
+        couches.append(cartographie.couche(
+            slug(titre), titre, d["theme"], unite, sources[d["source"]]["producteur"],
+            periodes[0] if len(periodes) == 1 else None, decimales, lignes, "aplats",
+            [-1, -0.25, 0.25, 1] if divergente else None, divergente, fiches.get(ind), rampe))
+        for c, v in origines.items():  # l'effectif d'origine accompagne le taux au survol
+            if "t" in couches[-1]["valeurs"].get(c, {}):
+                unite = d["unite"] if v >= 2 else re.sub(r"^(\w+)s\b", r"\1", d["unite"])  # « 1 élève », « 0 friche »
+                couches[-1]["valeurs"][c]["o"] = f"{formater(v, d['decimales'])} {unite}"
+        # Échelle intercommunale (espace « Analyser ») : valeurs d'EPCI recalculées depuis les numérateurs et
+        # dénominateurs (RG10), classées entre elles ; un indicateur non additionnable n'en a pas.
         if any(e in ("valeur", "zero") for _, e in lignes_epci.values()):
-            sous = cartographie.couche(slug(d["libelle"]), d["libelle"], d["theme"], d["unite"], "", None,
-                                       d["decimales"], lignes_epci, mode,
-                                       [-1, -0.25, 0.25, 1] if divergente else None, divergente)
+            sous = cartographie.couche(slug(titre), titre, d["theme"], unite, "", None, decimales, lignes_epci,
+                                       "aplats", [-1, -0.25, 0.25, 1] if divergente else None, divergente,
+                                       rampe=rampe)
             couches[-1]["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
-        if mode == "symboles":
-            classes = "Surface du cercle proportionnelle à la valeur, placé au centre de la commune."
-        elif divergente:
+        if divergente:
             classes = "Seuils fixes, symétriques autour de zéro : une baisse et une hausse se lisent de la même façon."
         else:
             classes = ("Cinq classes à effectifs voisins, établies sur les communes du département : chaque teinte "
                        "regroupe à peu près autant de communes.")
         couches[-1]["methode"] = [classes, "Secret ou valeur non diffusée : hachures, jamais la couleur d'une valeur."]
-    if existe(con, "brut_S077"):
-        surfaces = {}
-        if "surfcom2025" in colonnes(con, "brut_S077"):
-            surfaces = {str(c).zfill(5): s for c, s in con.execute(
-                "SELECT idcom, TRY_CAST(surfcom2025 AS DOUBLE) FROM brut_S077").fetchall()}
-        if surfaces:
-            densite = {c: ((n["population"] or 0) / (surfaces[c] / 1e6), "valeur")
-                       for c, n in noms.items() if surfaces.get(c)}
-            # Période : celle de la population municipale publiée (mêmes valeurs que le référentiel, contrôle H3).
-            periode_population = con.execute(
-                "SELECT max(periode) FROM valeurs WHERE type = 'commune' AND indicateur = 'D01' "
-                "AND etat IN ('valeur', 'zero')").fetchone()[0]
-            couches.insert(0, cartographie.couche(
-                "densite-de-population", "Densité de population", "Démographie", "habitants par km²",
-                f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", periode_population, 1, densite,
-                seuils=cartographie.SEUILS_DENSITE))
-            couches[0]["methode"] = ["Population municipale ÷ surface de la commune (fichier du Cerema), en "
-                                     "habitants par km².",
-                                     "Seuils fixes, repris des maquettes de la conception. Couche hors du registre des "
-                                     "indicateurs : à valider."]
+        if r:
+            couches[-1]["rapport"] = True
+            den = (f"population municipale{f' de {periode_population}' if periode_population else ''}"
+                   if r["par"] == "habitants" else "surface de la commune en hectares (fichier du Cerema)")
+            fois = f" × {formater(r['pour'], 0)}" if r["pour"] != 1 else ""
+            couches[-1]["methode"][:0] = [
+                f"Taux calculé pour cette carte : {d['libelle']} ({d['unite']}){fois} ÷ {den}. Deux communes de "
+                "tailles différentes se comparent ainsi ; l'effectif d'origine est donné au survol.",
+                "Dans une très petite commune, une unité de plus ou de moins déplace fortement le taux. Couche hors "
+                "du registre des indicateurs : à valider."]
+    if surfaces:
+        densite = {c: ((n["population"] or 0) / (surfaces[c] / 1e6), "valeur")
+                   for c, n in noms.items() if surfaces.get(c)}
+        # Période : celle de la population municipale publiée (mêmes valeurs que le référentiel, contrôle H3).
+        couches.insert(0, cartographie.couche(
+            "densite-de-population", "Densité de population", "Démographie", "habitants par km²",
+            f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", periode_population, 1, densite,
+            seuils=cartographie.SEUILS_DENSITE, rampe=rampe_du_theme.get("Démographie")))
+        couches[0]["methode"] = ["Population municipale ÷ surface de la commune (fichier du Cerema), en "
+                                 "habitants par km².",
+                                 "Seuils fixes, repris des maquettes de la conception. Couche hors du registre des "
+                                 "indicateurs : à valider."]
     if existe(con, "brut_S333") or existe(con, "brut_S334"):
         couches.append(couche_nuances(con, communes, sources))
+    couches += couches_du_territoire(con, noms, epci_de, sources, reglage, rampe_du_theme)
     jetons = cartographie.jetons_atlas()
     communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "e": noms[c]["epci"], "d": g["d"], "x": g["x"],
                       "y": g["y"]} for c, g in fond["communes"].items() if c in noms]

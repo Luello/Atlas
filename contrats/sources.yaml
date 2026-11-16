@@ -1442,3 +1442,30 @@ sources:
     colonnes:
       code: {nom: Code nuance}
       libelle: {nom: Nuance du candidat}
+
+  # Usage du sol (demande de T du 16 novembre) : voir d'un coup d'œil qu'une commune est agricole, forestière ou
+  # urbaine. L'emploi par secteur du recensement n'est pas repris : l'INSEE ne le publie pas sous 2 000 habitants
+  # (exploitation complémentaire) ; les salariés par secteur de Flores (S042) couvrent toutes les communes.
+  - id: S340
+    nom: Occupation du sol des communes (Corine Land Cover 2018, niveau 1)
+    producteur: OFB, d'après Corine Land Cover 2018 (Agence européenne pour l'environnement, SDES)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # Service WFS de l'OFB, réduit aux surfaces par poste et aux communes de la Côte-d'Or, sans géométrie.
+      url: "https://wxs.ofb.fr/geoserver/referentiel/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=referentiel:ref_omon_ocs_niv1_com_2018_aee_pol_3857&outputFormat=csv&propertyName=insee_com,insee_dep,st_area,s1,s2,s3,s4,s5&CQL_FILTER=insee_dep%3D%2721%27"
+      fichier: occupation_sol_communes_21.csv
+      # L'identifiant d'objet (FID) est tiré à chaque demande : il est retiré pour que l'empreinte reste stable.
+      retirer_colonnes: [FID]
+    # Surfaces en m² calculées par l'OFB en projection Web Mercator : seules leurs proportions sont lues. Poste
+    # vide : aucune surface de ce poste dans la commune (les cinq postes couvrent toute la commune).
+    geographie: communes de 2018, rattachées au COG 2026 par la table de passage (698 communes sur 698)
+    verifie_le: 2026-11-16
+    colonnes:
+      code_commune: {nom: insee_com}
+      surface: {nom: st_area}
+      artificialise: {nom: s1}
+      agricole: {nom: s2}
+      foret: {nom: s3}
+      humide: {nom: s4}
+      eau: {nom: s5}

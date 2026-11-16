@@ -361,6 +361,9 @@ def resoudre_colonnes(cols: list[str], regle: dict) -> list[str]:
 
 
 def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> list[dict]:
+    """Vérifie les colonnes des sources chargées. Sans contrats : toutes les sources, table et fichier refaits. Avec
+    quelques contrats (source ajoutée en cours de route) : seules leurs lignes sont remplacées, les autres restent."""
+    partiel = contrats is not None
     contrats = contrats or charger_contrats()
     resultats = []
     for c in contrats["sources"]:
@@ -420,12 +423,23 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
                 else:
                     statut, detail = "ok", f"présent, {codes} communes"
                 resultats.append({"source": sid, "cle": cle, "statut": statut, "resolu": champs, "detail": detail})
-    con.execute("DROP TABLE IF EXISTS verif")
-    con.execute("CREATE TABLE verif (source VARCHAR, cle VARCHAR, statut VARCHAR, resolu VARCHAR, detail VARCHAR)")
-    con.executemany("INSERT INTO verif VALUES (?,?,?,?,?)",
-                    [(r["source"], r["cle"], r["statut"], json.dumps(r.get("resolu"), ensure_ascii=False),
-                      r["detail"]) for r in resultats])
+    ids = [c["id"] for c in contrats["sources"]]
+    if not partiel:
+        con.execute("DROP TABLE IF EXISTS verif")
+    con.execute("CREATE TABLE IF NOT EXISTS verif (source VARCHAR, cle VARCHAR, statut VARCHAR, resolu VARCHAR, "
+                "detail VARCHAR)")
+    if ids:
+        con.execute(f"DELETE FROM verif WHERE source IN ({', '.join('?' * len(ids))})", ids)
+    if resultats:
+        con.executemany("INSERT INTO verif VALUES (?,?,?,?,?)",
+                        [(r["source"], r["cle"], r["statut"], json.dumps(r.get("resolu"), ensure_ascii=False),
+                          r["detail"]) for r in resultats])
+    fichier = CONFIG.donnees / "verification.yaml"
+    a_ecrire = resultats
+    if partiel and fichier.exists():  # les autres sources gardent leur vérification, dans l'ordre des contrats
+        ordre = {c["id"]: i for i, c in enumerate(charger_contrats()["sources"])}
+        anciens = [r for r in yaml.safe_load(lire_texte(fichier)) or [] if r["source"] not in ids]
+        a_ecrire = sorted(anciens + resultats, key=lambda r: (ordre.get(r["source"], len(ordre)), r["source"]))
     CONFIG.donnees.mkdir(parents=True, exist_ok=True)
-    ecrire_texte(CONFIG.donnees / "verification.yaml",
-                 yaml.safe_dump(resultats, allow_unicode=True, sort_keys=False, width=140))
+    ecrire_texte(fichier, yaml.safe_dump(a_ecrire, allow_unicode=True, sort_keys=False, width=140))
     return resultats

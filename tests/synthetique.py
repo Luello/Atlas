@@ -863,6 +863,16 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             ["M9003", "musée de l'Yonne", "", "89000", "Auxerre", "Yonne", "47.79, 3.57", "Beaux-arts", "2026-02-01"],
         ])
 
+    # S340 occupation du sol (OFB, Corine Land Cover niveau 1) : surfaces en m² par poste, poste vide quand la commune
+    # n'en a pas. Dijon surtout artificialisée, Montbard surtout forestière, les autres surtout agricoles.
+    (brutes / "S340").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S340" / "occupation_sol_communes_21.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["insee_com", "insee_dep", "st_area", "s1", "s2", "s3", "s4", "s5"])
+        for code in pilote:
+            parts = {"21231": (0.7, 0.2, 0.1), "21425": (0.07, 0.18, 0.75)}.get(code, (0.05, 0.75, 0.2))
+            w.writerow([code, "21", 1e7, *(p * 1e7 for p in parts), "", ""])
+
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)
     wb = Workbook()

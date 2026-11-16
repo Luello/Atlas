@@ -39,7 +39,9 @@ dimensions:
       - indice-de-vieillissement
       - part-des-menages-d-une-personne
       - part-des-familles-monoparentales
-    symboles: [population-municipale, naissances-domiciliees-moyenne-sur-3-ans]
+      - population-municipale
+      - naissances-pour-1-000-habitants
+    symboles: []
     series:
       - {id: population, theme: demographie, vue: population, carte: true}
       - {id: naissances, theme: demographie, vue: naissances}
@@ -57,7 +59,8 @@ dimensions:
       - revenu-fiscal-de-reference-moyen-par-foyer
       - part-des-foyers-fiscaux-imposes
       - part-des-personnes-sans-diplome
-    symboles: [eleves-des-ecoles-publiques-et-privees-sous-contrat]
+      - eleves-des-ecoles-pour-1-000-habitants
+    symboles: []
 
   - id: economie
     themes: [Emploi et économie]
@@ -66,9 +69,14 @@ dimensions:
     metiers: [Développement économique, Commerce et revitalisation, Élus, Mobilité]
     usages: [Stratégie économique, Petites villes de demain, Action cœur de ville]
     aplats:
+      - premier-grand-secteur-employeur
+      - part-des-terres-agricoles
+      - orientation-agricole-dominante
       - indicateur-de-concentration-d-emploi
       - part-des-actifs-travaillant-hors-de-leur-commune-de-residence
-    symboles: [etablissements-employeurs, creations-d-entreprises]
+      - etablissements-employeurs-pour-1-000-habitants
+      - creations-d-entreprises-pour-1-000-habitants
+    symboles: []
     series:
       - {id: emplois, theme: emploi-et-economie, vue: emplois, serie: Emplois sur place, carte: true}
       - {id: actifs, theme: emploi-et-economie, vue: emplois, serie: Actifs occupés résidents, carte: true}
@@ -87,7 +95,8 @@ dimensions:
       - taux-de-logements-sociaux-au-sens-de-la-loi-sru
       - part-des-etiquettes-f-et-g-parmi-les-dpe-de-logements
       - prix-median-au-m2-des-maisons
-    symboles: [logements-commences-moyenne-sur-3-ans]
+      - logements-commences-pour-1-000-habitants
+    symboles: []
     series:
       - {id: logements, theme: logement, vue: parc, somme: true, carte: true}
       - {id: vacants-prives, theme: logement, vue: vacance}
@@ -115,13 +124,16 @@ dimensions:
     question: Quelles pressions sur l'espace et les ressources, à quels risques le territoire est-il exposé, et où en est sa transition énergétique ?
     metiers: [Transition écologique, Urbanisme, Risques et sécurité civile, Agriculture]
     usages: [Plan climat, Rapport triennal d'artificialisation, Plan communal de sauvegarde]
-    aplats: []
-    symboles:
-      - espaces-naturels-agricoles-et-forestiers-consommes
+    aplats:
+      - occupation-du-sol-dominante
+      - part-des-territoires-artificialises
+      - part-des-forets-et-milieux-semi-naturels
+      - espaces-naturels-agricoles-et-forestiers-consommes-en-part-de-la-surface
       - friches-recensees
       - arretes-de-catastrophe-naturelle
-      - consommation-residentielle-d-electricite-et-de-gaz
-      - puissance-d-electricite-renouvelable-installee
+      - consommation-residentielle-d-electricite-et-de-gaz-par-habitant
+      - puissance-d-electricite-renouvelable-installee-par-habitant
+    symboles: []
     series:
       - {id: consommation-logements, theme: energie, vue: residentiel, carte: true}
       - {id: espaces-consommes, theme: foncier, vue: flux, somme: true}
@@ -138,7 +150,8 @@ dimensions:
       - capacite-de-desendettement
       - participation-au-premier-tour-des-elections-municipales
       - nuance-du-conseil-municipal
-    symboles: [subventions-d-investissement-de-l-etat-recues-detr-dsil-dpv-dsid]
+      - subventions-d-investissement-de-l-etat-recues-par-habitant
+    symboles: []
     series:
       - {id: depenses-fonctionnement, theme: finances-locales, vue: fonctionnement, serie: Dépenses de fonctionnement}
       - {id: epargne-brute, theme: finances-locales, vue: fonctionnement, serie: Épargne brute}

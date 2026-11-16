@@ -293,8 +293,9 @@ elements:
   domaine: Cartographier
   fonction: Carte d'un indicateur
   resultat: Voir la répartition d'un indicateur entre communes ou entre IRIS
-  comment: Aplats de couleur pour les taux, symboles proportionnels pour les effectifs ; mêmes classes pour comparer deux
-    cartes ; hachures pour le secret ; tableau équivalent
+  comment: Aplats de couleur pour toutes les variables, jamais de cercles (décision de T) ; un effectif est rapporté à
+    la population ou à la surface ; une rampe de couleur par mode de lecture ; mêmes classes pour comparer deux cartes ;
+    hachures pour le secret ; tableau équivalent
   version: V1
   module: MOD03
   parcours: P1 P6

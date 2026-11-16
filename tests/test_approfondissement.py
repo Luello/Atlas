@@ -174,6 +174,65 @@ def test_classes_sans_seuil_en_double_et_seuils_imposes():
     assert c["valeurs"]["a"]["k"] == 0 and c["valeurs"]["b"]["k"] == 4 and len(c["classes"]) == 5
 
 
+def test_premier_secteur_secret_seulement_quand_le_producteur_le_dit():
+    """Flores : K et W disent que des secteurs sont regroupés, ce n'est pas un secret ; une valeur absente sans statut
+    reste sans donnée ; un zéro est un effectif, sous le seuil de non-diffusion comme les autres."""
+    from proto.publication import MOTS_ETAT_SECRET, SECTEURS_REGROUPES, etat_secteur
+
+    fam = {"AZ": "productif", "GZ": "marchand", "OQ": "public"}
+    b = {"_T": 40, "AZ": 10, "GZ": 20, "OQ": 10}
+    assert etat_secteur(b, {"A"}, fam, 20) == (True, None)
+    assert etat_secteur({**b, "GZ": None}, {"A", "K"}, fam, 20) == (False, SECTEURS_REGROUPES)
+    assert etat_secteur({**b, "GZ": None}, {"A", "S"}, fam, 20) == (False, MOTS_ETAT_SECRET)
+    assert etat_secteur({**b, "GZ": None}, {"A"}, fam, 20) == (False, None)
+    assert etat_secteur({"_T": 0, "AZ": 0}, {"A"}, fam, 20) == (False, "Moins de 20 salariés")
+    assert etat_secteur(None, set(), fam, 20) == (False, None)
+
+
+def test_un_effectif_rapporte_garde_ses_etats_et_ne_devine_aucun_taux():
+    from proto.publication import rapporter
+
+    r = rapporter({"a": (12.0, "valeur"), "b": (0.0, "zero"), "c": (None, "secret"), "d": (3.0, "valeur")},
+                  {"a": 4000, "b": 150, "c": 900}, 1000)
+    assert r["a"] == (3.0, "valeur") and r["b"] == (0.0, "zero") and r["c"] == (None, "secret")
+    assert r["d"] == (None, "pas_encore_disponible")  # sans population connue : pas de taux
+    assert k.etaler(["1", "2", "3", "4", "5"], 2) == ["1", "5"] and k.etaler(["1", "2", "3", "4", "5"], 3) == ["1", "3", "5"]
+    # Beaucoup de zéros : ils forment leur classe, les autres valeurs se partagent les suivantes.
+    lignes = {str(i): (0.0, "zero") for i in range(60)} | {f"p{i}": (float(i + 1), "valeur") for i in range(40)}
+    c = k.couche("x", "X", "T", "sites", "S", None, 0, lignes)
+    assert c["classes"][0]["libelle"] == "0" and c["classes"][0]["n"] == 60 and len(c["classes"]) == 5
+    assert c["valeurs"]["p0"]["k"] == 1 and c["valeurs"]["p39"]["k"] == 4
+
+
+def test_cartes_toujours_en_aplats_avec_une_rampe_par_mode(chaine):
+    """Demandes de T du 16 novembre : jamais de cercles, un effectif rapporté, une palette par mode de lecture."""
+    import yaml
+
+    from proto.fichiers import lire_texte
+
+    couches = {c["slug"]: c for c in lire("cartes/couches.json")}
+    assert all(c["mode"] == "aplats" for c in couches.values())
+    assert all(not d["symboles"] for d in lire("analyse.json")["dimensions"])
+    # Créations d'entreprises pour 1 000 habitants : effectif × 1 000 ÷ population municipale, l'effectif au survol.
+    cre = lire("cartes/couches/creations-d-entreprises-pour-1-000-habitants.json")
+    assert cre["rapport"] and cre["unite"] == "créations pour 1 000 habitants" and "Taux calculé" in cre["methode"][0]
+    montbard = lire("communes/21425-montbard.json")
+    e05 = next(b for b in montbard["indicateurs"] if b["id"] == "E05")
+    v = cre["valeurs"]["21425"]
+    assert v["o"].endswith("créations") and abs(v["v"] - e05["valeur"] * 1000 / montbard["cartouche"]["population"]) < 0.01
+    # Chaque mode a sa rampe, avec sa couleur de secours ; les variables signées restent divergentes.
+    palettes = yaml.safe_load(lire_texte(CONFIG.racine / "contenus" / "cartes.yaml"))["palettes"]
+    assert couches["creations-d-entreprises-pour-1-000-habitants"]["classes"][-1]["teinte"] == (
+        f"--carte-economie-5, {palettes['economie'][-1]}")
+    assert couches["taux-de-pauvrete"]["classes"][0]["teinte"].startswith("--carte-cohesion-1, #")
+    # Une rampe par mode : sept familles de teintes, quel que soit le nombre de classes d'une couche.
+    modes = {re.match(r"--carte-([a-z]+)-\d", c["classes"][-1]["teinte"]).group(1) for c in couches.values()
+             if not c.get("categories") and c["classes"][-1]["teinte"].startswith("--carte-")}
+    assert modes == set(palettes)
+    for s in ("evolution-annuelle-moyenne-de-la-population", "variation-annuelle-de-la-population-due-au-solde-naturel"):
+        assert couches[s]["classes"][0]["teinte"] == "--donnees-div-moins-2"
+
+
 def test_cartes_publiees(chaine):
     assert len(lire("cartes/fond.json")["communes"]) == 698
     couches = lire("cartes/couches.json")

@@ -1,0 +1,65 @@
+# Couleurs et taux des cartes (demandes de T du 16 novembre).
+#
+# Toutes les variables se lisent en aplats de couleur, jamais en cercles : un effectif (créations, naissances,
+# élèves…) est rapporté à la population ou à la surface pour que deux communes de tailles différentes se comparent.
+# Ces taux sont calculés à la publication des cartes, depuis les valeurs publiées : ils restent hors du registre des
+# indicateurs, et la fiche de l'indicateur garde l'effectif.
+
+# Une rampe séquentielle par mode de lecture de la carte (dimensions.yaml) : une seule teinte, du clair au foncé, en
+# cinq pas. La classe la plus claire se fond presque dans le fond de carte : elle dit « peu ». Chaque rampe a été
+# vérifiée : luminance croissante, écart d'au moins 0,06 entre deux pas voisins, teinte unique (écart de teinte de
+# 6 à 17°). Le mode est retrouvé par le thème de l'indicateur.
+palettes:
+  population: ["#e3ebf4", "#afc4de", "#7096c2", "#3b6399", "#1b335e"]     # bleu ardoise, celui d'Atlas
+  cohesion: ["#f3e7ef", "#ddb9d0", "#b880a6", "#844b78", "#4b2446"]       # prune
+  economie: ["#e2efea", "#a8d2c4", "#5fa593", "#2d7363", "#12443a"]       # vert d'eau profond
+  logement: ["#f7e6da", "#ebb898", "#d07f55", "#a04c2b", "#5c2915"]       # terre cuite
+  services: ["#f5ebd2", "#e5c983", "#c4963a", "#8b611d", "#4f3711"]       # ocre
+  environnement: ["#e8efdc", "#c0d5a0", "#87aa5f", "#507636", "#28431a"]  # vert mousse
+  institutions: ["#e9e7f2", "#c2bdda", "#8d86b9", "#5c5389", "#2f2a53"]   # indigo gris
+
+# Variables signées (une baisse, une hausse) : rampe divergente d'Atlas, brun et bleu de part et d'autre d'un gris
+# neutre. Les composantes de l'évolution de la population prennent les mêmes seuils fixes que l'évolution elle-même
+# (−1 ; −0,25 ; +0,25 ; +1 % par an) : à valider par T.
+divergentes: [D03N, D03M]
+
+# Effectifs rapportés. `par` : habitants (population municipale publiée) ou surface (hectares, fichier du Cerema).
+# Valeur affichée = effectif × `pour` ÷ dénominateur. Les effectifs sans dénominateur pertinent (population, friches,
+# arrêtés de catastrophe naturelle) sont classés tels quels.
+rapports:
+  D06: {par: habitants, pour: 1000, titre: Naissances pour 1 000 habitants, unite: naissances par an pour 1 000 habitants, decimales: 1}
+  E04: {par: habitants, pour: 1000, titre: Établissements employeurs pour 1 000 habitants, unite: établissements pour 1 000 habitants, decimales: 1}
+  E05: {par: habitants, pour: 1000, titre: Créations d'entreprises pour 1 000 habitants, unite: créations pour 1 000 habitants, decimales: 1}
+  L03: {par: habitants, pour: 1000, titre: Logements commencés pour 1 000 habitants, unite: logements par an pour 1 000 habitants, decimales: 1}
+  ED1: {par: habitants, pour: 1000, titre: Élèves des écoles pour 1 000 habitants, unite: élèves pour 1 000 habitants, decimales: 0}
+  F01: {par: surface, pour: 100, titre: "Espaces naturels, agricoles et forestiers consommés, en part de la surface", unite: "% de la surface de la commune", decimales: 2}
+  NR1: {par: habitants, pour: 1, titre: Consommation résidentielle d'électricité et de gaz par habitant, unite: MWh par habitant, decimales: 1}
+  NR2: {par: habitants, pour: 1000, titre: Puissance d'électricité renouvelable installée par habitant, unite: kW par habitant, decimales: 2}
+  FI5: {par: habitants, pour: 1, titre: Subventions d'investissement de l'État reçues par habitant, unite: € par habitant, decimales: 0}
+
+# Couches de catégories : ce qui domine dans une commune, lisible d'un coup d'œil (demande de T du 16 novembre).
+# Trois catégories au plus par carte : au-delà, deux couleurs voisines se confondent pour un lecteur daltonien quand
+# toutes les communes se touchent. Trios vérifiés deux à deux (validateur de palettes, toutes paires) ; le survol, la
+# légende et la liste donnent le libellé exact.
+categories:
+  # Corine Land Cover 2018, niveau 1 (S340) : le poste qui couvre la plus grande part de la commune. Couleurs
+  # d'usage des cartes d'occupation du sol : brique pour l'artificialisé, ocre pour l'agricole, vert pour la forêt.
+  occupation_sol:
+    artificialise: {libelle: Territoires artificialisés, couleur: "#b8473a"}
+    agricole: {libelle: Terres agricoles, couleur: "#d49a12"}
+    foret: {libelle: Forêts et milieux semi-naturels, couleur: "#1f7a4d"}
+  # Orientation technico-économique de la commune (OTEX, recensement agricole, S317), regroupée en trois familles.
+  # Le libellé détaillé reste au survol. « Sans exploitation » et « Exploitations non classées » sont des états.
+  orientation_agricole:
+    grandes_cultures: {libelle: Grandes cultures, couleur: "#d39b17", otex: [Grandes cultures]}
+    elevage:
+      libelle: Élevage et polyculture-élevage
+      couleur: "#4f8f3a"
+      otex: ["Polyculture, polyélevage", Bovin viande, Bovin mixte, Bovin lait, "Ovins, caprins et autres herbivores", "Porcins, volailles"]
+    specialisees: {libelle: Viticulture et cultures spécialisées, couleur: "#8a3a64", otex: [Viticulture, "Maraîchage, horticulture", Fruits]}
+  # Salariés au 31 décembre par secteur (Flores, 17 secteurs, S042), regroupés en trois grands secteurs. Moins de 20
+  # salariés dans la commune : pas de premier secteur (même seuil de non-diffusion que les indicateurs).
+  secteur:
+    productif: {libelle: "Agriculture, industrie, construction", couleur: "#2c6db0", activites: [AZ, C1, C2, C3, C4, C5, DE, FZ]}
+    marchand: {libelle: "Commerce, transports, services marchands", couleur: "#c0612b", activites: [GZ, HZ, IZ, JZ, KZ, LZ, MN, RU]}
+    public: {libelle: "Administration, enseignement, santé, action sociale", couleur: "#3f8f5a", activites: [OQ]}

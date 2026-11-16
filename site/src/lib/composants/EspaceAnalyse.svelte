@@ -404,13 +404,15 @@
 			{/if}
 		</select>
 	</label>
-	<label class="filtre">
-		<span>Cercles</span>
-		<select bind:value={symbole} onchange={ecrireAdresse}>
-			<option value="">Aucun</option>
-			{#each dim.symboles as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
-		</select>
-	</label>
+	{#if dim.symboles.length}
+		<label class="filtre">
+			<span>Cercles</span>
+			<select bind:value={symbole} onchange={ecrireAdresse}>
+				<option value="">Aucun</option>
+				{#each dim.symboles as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
+			</select>
+		</label>
+	{/if}
 	<label class="case"><input type="checkbox" bind:checked={limites} /> Limites des intercommunalités</label>
 </div>
 
