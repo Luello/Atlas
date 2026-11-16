@@ -30,6 +30,9 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
   - des repères faciles à saisir ;
   - des illustrations adaptées à ce qui est étudié : élus, monuments, lieux historiques (15 nov).
 - **Tout questionner, ne rien laisser au détail** : chaque élément est tactique (15 nov).
+- **Des éléments reliés, pas une simple centralisation multicouche** : chaque décision d'interface sert une
+  organisation d'ensemble. La carte multi-échelle sert d'interface et renvoie vers des questions, des analyses et des
+  capacités stratégiques (16 nov).
 - **Une direction artistique cohérente, sans mélange de couleurs**, avec une palette réfléchie par thème. On repère
   d'un coup d'œil si une donnée est une statistique officielle ou non (16 nov).
 - **La transparence des calculs** : les choix et le détail des calculs sont expliqués discrètement dans
@@ -51,6 +54,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 14 nov | Les fiches en quatre espaces : Portrait, Thèmes, Comparer, Produire | fait | `9a2c9ba` |
 | 14 nov | L'espace « Produire » | fait : note avant une réunion, dossier de subvention, kits ABS et ROB | `db94b31`, `5c0550d`, `a817e2c` |
 | 15 nov | Un signe visuel de hausse ou de baisse d'une année à l'autre (par exemple, les faits de délinquance) | fait : flèches neutres, écart en nombre | `0487b76` |
+| 16 nov | Une navigation innovante et ambitieuse, sur une base cartographique, au croisement de toutes les attentes, avec des idées et des questions | proposé : une salle unique (lieu, question, temps, dossier), sept questions pour T | `propositions/navigation-salle.md` |
 
 ### Carte tactique
 
@@ -126,7 +130,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 6 nov | Mesurer l'INP | fait : tâche `python taches.py inp` | `6e1b3c8` |
 | 13 nov | Prévoir en détail l'organisation de la suite | fait | `propositions/suite-et-anticipation.md` |
 | 14 nov | Approfondir les besoins des agents, selon la diversité des postes et des missions | fait : la fiche « rendez-vous » devient une note avant une réunion | bilan, 14 nov |
-| 16 nov | Dix postes des collectivités, cinq besoins clés, dix pratiques du quotidien, et dix fonctions clés à en tirer | analyse faite en séance, à valider par T ; non versée dans `propositions/`. Deux manques en ressortent : l'export sourcé et la veille (section 5, points 4 à 6) | séance du 16 nov |
+| 16 nov | Dix postes des collectivités, cinq besoins clés, dix pratiques du quotidien, et dix fonctions clés à en tirer | analyse faite, à valider par T. Deux manques en ressortent : l'export sourcé et la veille (section 5, points 4 à 6) | `propositions/postes-besoins-fonctions.md` |
 | 14 nov | Mener les lots suivants en parallèle | fait : lots 15, 16 et 17 | `5a92f99`, `e08358e` |
 
 ## 3. Règles posées par T en séance
@@ -215,6 +219,12 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 25. L'avis de l'expert de la Côte-d'Or sur 20 communes (H4). Le classeur `donnees/sorties/relecture-experte-H4.xlsx`
     est prêt.
 
+### Navigation
+
+26. La salle unique et ses sept questions : fusion des trois cartes et de « Comparer », portes d'entrée, missions,
+    dossier, « À regarder », graphe d'acteurs, maquette avant construction (`propositions/navigation-salle.md`,
+    section 18).
+
 ## 5. Ce qui reste à construire
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
@@ -235,5 +245,8 @@ Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 don
 9. **Visages et comptes officiels** des parlementaires (décision 13).
 10. **Bâtiments de l'IGN en volume** sur la carte.
 11. **Pièces locales** versées pour un premier territoire : arrêtés de délégation, organigramme, budget.
+12. **La salle unique**, en neuf étapes utilisables une à une (`propositions/navigation-salle.md`, section 17 ;
+    décision 26). Plusieurs points ci-dessus y trouvent leur place : tableau de bord (3), « depuis le… » (4),
+    missions et kits (7).
 
 Hors périmètre pour l'instant, par décision de T : la prédiction du climat (projections DRIAS).
