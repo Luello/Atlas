@@ -1,6 +1,6 @@
 // Ce que chaque page d'un territoire reçoit : seulement ses données, pour garder des pages légères (H2).
 import { boite, unir } from '../geometrie.js';
-import { lireAnalyse, lireCatalogue, lireCouches, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
+import { lireAnalyse, lireCatalogue, lireCouches, lireCoucheUneFois, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
 
 const themesDisponibles = () => lireMeta().themes.filter((t) => t.disponible);
 
@@ -63,6 +63,84 @@ export function portrait(dossier, slug) {
 	};
 }
 
+// ---------------------------------------------------------------- profil : ce qui distingue le territoire
+// Couches de la carte qui disent d'un coup d'œil de quoi vit un territoire et à quoi il ressemble.
+const IDENTITE = [
+	{ slug: 'occupation-du-sol-dominante', libelle: 'Sol' },
+	{ slug: 'premier-grand-secteur-employeur', libelle: 'Emploi salarié' },
+	{ slug: 'orientation-agricole-dominante', libelle: 'Agriculture' },
+	{ slug: 'densite-de-population', libelle: 'Densité' }
+];
+const IDENTITE_EPCI = [
+	{ slug: 'part-des-terres-agricoles', libelle: 'Terres agricoles' },
+	{ slug: 'part-des-forets-et-milieux-semi-naturels', libelle: 'Forêts et milieux semi-naturels' },
+	{ slug: 'part-des-territoires-artificialises', libelle: 'Territoires artificialisés' }
+];
+const hexa = (teinte) => teinte?.split(',')[1]?.trim() ?? null;
+
+function identite(f, presentes) {
+	// Département : combien de ses communes relèvent de chaque catégorie.
+	if (f.type === 'departement')
+		return IDENTITE.filter((x) => presentes.has(x.slug))
+			.map((x) => {
+				const c = lireCoucheUneFois(x.slug);
+				if (!c.categories) return null;
+				const texte = c.classes.map((k) => `${k.libelle.toLowerCase()} : ${k.n} commune${k.n > 1 ? 's' : ''}`).join(' ; ');
+				return { slug: x.slug, libelle: x.libelle, texte, couleur: null, categorie: true, source: c.source, periode: c.periode };
+			})
+			.filter(Boolean);
+	const liste = f.type === 'commune' ? IDENTITE : f.type === 'epci' ? IDENTITE_EPCI : [];
+	return liste
+		.filter((x) => presentes.has(x.slug))
+		.map((x) => {
+			const c = lireCoucheUneFois(x.slug);
+			const p = f.type === 'epci' ? c.epci : c;
+			const v = p?.valeurs?.[f.code];
+			if (!v) return null;
+			const classe = 'k' in v ? p.classes[v.k] : null;
+			const texte = 'k' in v ? (c.categories ? v.t : `${v.t} ${c.unite}`) : v.m;
+			return { slug: x.slug, libelle: x.libelle, texte, couleur: classe ? (hexa(classe.teinte) ?? null) : null, categorie: Boolean(c.categories), source: c.source, periode: c.periode };
+		})
+		.filter(Boolean);
+}
+
+/** Écarts au groupe de comparaison (territoires de même échelle), du plus marqué au moins marqué : c'est l'ordre des
+ * repères d'une même fiche, jamais un classement de territoires. La barre situe la valeur dans la moitié centrale du
+ * groupe ; une couche de la carte, quand elle existe, montre le même indicateur. */
+function ecarts(f, coucheDe) {
+	const lignes = [];
+	let norme = 0;
+	for (const b of f.indicateurs) {
+		const k = b.comparaison;
+		if (!k || typeof b.valeur !== 'number' || typeof k.q1 !== 'number' || typeof k.q3 !== 'number') continue;
+		const dehors = b.valeur < k.q1 || b.valeur > k.q3;
+		if (!dehors) {
+			norme += 1;
+			continue;
+		}
+		const ecart = k.q3 > k.q1 ? Math.abs(b.valeur - k.mediane) / (k.q3 - k.q1) : 0;
+		const lo = Math.min(b.valeur, k.q1);
+		const hi = Math.max(b.valeur, k.q3);
+		const marge = (hi - lo) * 0.12 || 1;
+		const x = (n) => Math.round(((n - lo + marge) / (hi - lo + 2 * marge)) * 1000) / 10;
+		lignes.push({
+			id: b.id,
+			libelle: b.libelle,
+			theme: b.theme,
+			valeur: b.valeur_texte,
+			unite: b.unite,
+			haut: b.valeur > k.q3,
+			texte: k.texte_equivalent,
+			barre: { v: x(b.valeur), q1: x(k.q1), q3: x(k.q3), med: x(k.mediane) },
+			couche: coucheDe.get(b.id) ?? null,
+			ecart
+		});
+	}
+	lignes.sort((a, b) => b.ecart - a.ecart || a.libelle.localeCompare(b.libelle, 'fr'));
+	const groupe = f.indicateurs.find((b) => b.comparaison?.groupe)?.comparaison;
+	return { lignes: lignes.map(({ ecart, ...l }) => l), norme, groupe: groupe ? { nom: groupe.groupe, taille: groupe.taille } : null };
+}
+
 const LIEUX_PRERENDUS = 12; // la liste complète des lieux arrive avec la carte : la page reste légère (H2)
 
 /** Accueil d'un territoire : sa carte, avec le panneau (portrait, lecture, qui décide, semblables, lieux), puis la
@@ -95,8 +173,9 @@ export function accueil(dossier, slug) {
 		id: d.id,
 		nom: d.nom,
 		question: d.question,
-		couches: [...d.aplats, ...d.symboles].map(({ slug: s, titre, unite, periode, fiche, mode }) => {
-			const b = blocs[parFiche[fiche]];
+		couches: [...d.aplats, ...d.symboles].map(({ slug: s, titre, unite, periode, fiche, mode, rapport }) => {
+			// Un taux calculé pour la carte n'est pas la valeur de la fiche (un effectif) : la lecture prend celle de la couche.
+			const b = rapport ? null : blocs[parFiche[fiche]];
 			return {
 				slug: s,
 				titre,
@@ -113,6 +192,10 @@ export function accueil(dossier, slug) {
 		.map(({ id, titre, lignes, lecture, source, notes, majorite }) => ({ id, titre, lignes: lignes ?? [], lecture, notes: notes ?? [], majorite: majorite ?? null, source: meta.sources[source]?.producteur ?? null }));
 	const quartiers = (vues.demographie ?? []).some((v) => v.id === 'carte_quartiers' && v.transformation);
 	const p = f.patrimoine ?? null;
+	// Indicateur → couche de la carte (la première qui le montre) : « voir sur la carte » depuis le profil et les enjeux.
+	const coucheDe = new Map();
+	for (const m of dimensions) for (const c of m.couches) if (c.fiche && parFiche[c.fiche] && !coucheDe.has(parFiche[c.fiche])) coucheDe.set(parFiche[c.fiche], c.slug);
+	const presentes = new Set(dimensions.flatMap((m) => m.couches.map((c) => c.slug)));
 	return {
 		...portrait(dossier, slug),
 		carte: {
@@ -125,6 +208,8 @@ export function accueil(dossier, slug) {
 			dimensions
 		},
 		acteurs,
+		profil: { identite: identite(f, presentes), ...ecarts(f, coucheDe) },
+		enjeuxCarte: (f.enjeux ?? []).map((e) => ({ ...e, lignes: e.lignes.map((l) => ({ ...l, couche: coucheDe.get(l.id) ?? null })) })),
 		semblables: f.semblables ? { ...f.semblables, projets_source_nom: meta.sources[f.semblables.projets_source]?.producteur ?? null } : null,
 		patrimoine: p ? { synthese: p.synthese, sources: p.sources, lieux: (p.lieux ?? []).slice(0, LIEUX_PRERENDUS), total: p.lieux?.length ?? null } : null,
 		departement: meta.departement

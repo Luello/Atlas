@@ -196,9 +196,14 @@ donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non vers
   en gardant le mode et la couche ; la caméra glisse d'une échelle à l'autre. Le panneau donne le portrait, la lecture de chaque
   couche (valeur, repère du département, position dans la distribution, définition), « Qui décide » (noms et
   fonctions, initiales au lieu de photos, nuance attribuée par le ministère de l'Intérieur avec son libellé et la couleur
-  de sa famille, `proto/nuances.py` et `contrats/nuances.yaml`), les communes semblables et leurs projets financés,
-  les lieux. Suivent les points signalés, les thèmes à approfondir et ce que la fiche ne dit pas, puis une page par
-  thème, la comparaison, et les sources avec le texte pour un dossier et l'export.
+  de sa famille, `proto/nuances.py` et `contrats/nuances.yaml`) et les lieux. Le **profil** situe le territoire parmi
+  ceux de son échelle : son identité en quatre traits (sol dominant, premier secteur employeur, orientation agricole,
+  densité), puis ce qui le distingue de son groupe de comparaison (valeurs hors de l'intervalle interquartile, chacune
+  ouvre sa couche sur la carte) et les communes semblables du département, que la carte peut cerner. Les **enjeux**
+  croisent les indicateurs par question (lignes qui s'écartent, puis les autres) et montrent ce que des communes
+  semblables ont financé. La molette zoome dans la carte ; le bouton des lieux ou la touche L les cache. Suivent les
+  points signalés, les thèmes à approfondir et ce que la fiche ne dit pas, puis une page par thème, la comparaison, et
+  les sources avec le texte pour un dossier et l'export.
 - **Lieux clés** (`proto/patrimoine.py`) : monuments historiques et musées de France placés à leurs coordonnées,
   contrôlées contre la commune déclarée (code officiel ou nom, tolérance de 300 m) ; un lieu non placé reste compté,
   sans position. Pictogramme en volume selon le type d'édifice nommé par la notice, jamais une représentation de

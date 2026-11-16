@@ -1,5 +1,5 @@
 <script>
-	// Suite du portrait, sous la carte d'accueil : le résumé, « Qui vit ici » et l'essentiel sont dans son panneau.
+	// Suite du portrait, sous la carte d'accueil : le profil et les enjeux sont dans le panneau de la carte.
 	import { lienComparaison, lienCentreTheme, lienFiche, lienSources, lienTerritoire, lienTheme } from '../liens.js';
 	import PointsSignales from './PointsSignales.svelte';
 
@@ -28,30 +28,6 @@
 	const f = (n) => (n > 1 ? `${n} points forts` : '1 point fort');
 	const vides = $derived(d.non_dit.filter((n) => n.etat !== 'Pas encore disponible'));
 </script>
-
-{#if d.enjeux.length}
-	<section class="bloc" aria-labelledby="titre-enjeux">
-		<h2 id="titre-enjeux">Enjeux croisés</h2>
-		<div class="enjeux">
-			{#each d.enjeux as e (e.id)}
-				<article class="enjeu">
-					<h3>{e.titre}</h3>
-					<p class="legende">{e.question}</p>
-					<ul>
-						{#each e.lignes as l (l.id)}
-							<li><a href={lienInd(l.id)}>{l.texte}</a></li>
-						{/each}
-					</ul>
-					<p class="enjeu__bilan">{e.bilan}</p>
-				</article>
-			{/each}
-		</div>
-		<p class="legende">
-			Chaque enjeu lit ensemble des indicateurs de thèmes différents, situés parmi les communes semblables ; aucune note
-			ni classement. Choix des indicateurs et modèles de phrases provisoires, à valider.
-		</p>
-	</section>
-{/if}
 
 {#if d.points}
 	<section class="bloc" aria-labelledby="titre-points">

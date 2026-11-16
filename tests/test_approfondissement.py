@@ -648,6 +648,12 @@ def test_carte_d_accueil_garde_ses_gestes_rapides():
     assert script.count("await apresImage()") == 1 and script.count("apresImage().then(") == 2
     # Carte et légende suivent la couche dessinée, pas la couche choisie : un seul recoloriage par geste.
     assert "vueCouche.mode === 'symboles'" in script and "couche.mode" not in script.replace("vueCouche.mode", "")
+    # Demande de T : la molette zoome dans la carte sans touche Ctrl ; les lieux se cachent d'un bouton ou de la touche L.
+    molette = script[script.index("function molette("):]
+    molette = molette[: molette.index("\n\t}\n")]
+    assert "ctrlKey" not in molette and "preventDefault()" in molette
+    assert 'class="salle__bouton-lieux"' in code and "aria-pressed={voirLieux}" in code
+    assert "ev.key === 'l'" in script and "basculerLieux()" in script
 
 
 def test_questions_des_themes_sans_prediction_du_climat():
