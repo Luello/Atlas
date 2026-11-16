@@ -296,7 +296,7 @@
 		if (!g || g.bouge) return;
 		const x = identifier(g.cible);
 		if (x?.type === 'lieu') choisirLieu(x.lieu, false);
-		else if (x?.href) goto(x.href + adresse(), { noScroll: true, keepFocus: true });
+		else if (x?.href) goto(x.href + adresse(), { reset: false });
 	}
 	// La molette zoome vers le pointeur, sans touche à tenir. Les crans rapprochés partent du cadre déjà visé, pas de
 	// l'image en cours : la carte suit la main sans à-coups. Lignes (Firefox) et pages sont ramenées en pixels.
@@ -420,7 +420,7 @@
 			ouverte = null;
 		}
 		if (ev.key === 'l' || ev.key === 'L') basculerLieux();
-		if (el === svg || conteneur?.contains(el)) {
+		if (el === svg || (el instanceof Node && conteneur?.contains(el))) {
 			const pas = vue.l * 0.12;
 			const deplacer = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[ev.key];
 			if (deplacer) {

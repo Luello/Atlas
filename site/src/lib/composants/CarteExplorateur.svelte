@@ -122,7 +122,7 @@
 	}
 	function changer(ev) {
 		const suite = choisie ? `?commune=${choisie.c}` : '';
-		goto(lienCarte(ev.currentTarget.value) + suite, { noScroll: true, keepFocus: true });
+		goto(lienCarte(ev.currentTarget.value) + suite, { reset: false });
 	}
 </script>
 
