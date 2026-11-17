@@ -42,6 +42,11 @@ export const lireCoucheUneFois = (slug) => lireUneFois(`cartes/couches/${slug}.j
 export const lireLieux = () => (existsSync(resolve(DOSSIER, 'cartes/lieux.json')) ? lire('cartes/lieux.json') : null);
 export const lirePhotosLieux = () =>
 	existsSync(resolve(DOSSIER, 'cartes/photos-lieux.json')) ? lire('cartes/photos-lieux.json') : null;
+// Calques géographiques de la carte (relief, occupation du sol, habitants au carreau) : absents sans leurs sources.
+export const lireCalques = () => (existsSync(resolve(DOSSIER, 'cartes/calques.json')) ? lire('cartes/calques.json') : []);
+export const lireFichierCalque = (nom) => readFileSync(resolve(DOSSIER, `cartes/calques/${nom}`));
+export const listerFichiersCalques = () =>
+	existsSync(resolve(DOSSIER, 'cartes/calques')) ? readdirSync(resolve(DOSSIER, 'cartes/calques')).sort() : [];
 export const lirePhoto = (ref) => readFileSync(resolve(DOSSIER, `photos/${ref}.jpg`));
 export const listerPhotos = () =>
 	existsSync(resolve(DOSSIER, 'photos')) ? readdirSync(resolve(DOSSIER, 'photos')).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];

@@ -1630,3 +1630,50 @@ sources:
       identifiant: {nom: identifiant}
       code_commune: {nom: code_commune}
       position: {nom: position}
+
+  # Calques géographiques de la carte (demande de T du 17 novembre) : relief, occupation du sol, habitants au carreau.
+  # Images demandées au service d'images de la Géoplateforme sur l'emprise de la carte du département, arrondie au
+  # kilomètre en Lambert-93 (EPSG:2154) : l'emprise de l'adresse pose l'image sur le fond (proto/calques.py).
+  - id: S349
+    nom: Estompage du relief (BD ALTI, pas de 25 m), image de la Côte-d'Or
+    producteur: IGN (Géoplateforme)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # 40 m par pixel ; l'ombre est portée par la transparence d'une image noire (4 bandes : PNG seulement).
+      url: https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW&STYLES=&CRS=EPSG:2154&BBOX=780000,6645000,891000,6772000&WIDTH=2775&HEIGHT=3175&FORMAT=image/png
+      fichier: estompage.png
+    geographie: emprise de la carte du département (Lambert-93, au kilomètre)
+    donnees_personnelles: aucune
+    verifie_le: 2026-11-17
+
+  - id: S350
+    nom: Occupation du sol CORINE Land Cover, image de la Côte-d'Or
+    producteur: Union européenne, programme Copernicus ; diffusion en France par le ministère de la Transition écologique
+    licence: "Copernicus : accès libre et gratuit, avec mention de la source"
+    acquisition:
+      mode: url
+      # 50 m par pixel : l'inventaire décrit des zones d'au moins 25 hectares.
+      url: https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=LANDCOVER.CLC18_FR&STYLES=&CRS=EPSG:2154&BBOX=780000,6645000,891000,6772000&WIDTH=2220&HEIGHT=2540&FORMAT=image/png
+      fichier: occupation_du_sol.png
+    geographie: emprise de la carte du département (Lambert-93, au kilomètre)
+    donnees_personnelles: aucune
+    verifie_le: 2026-11-17
+
+  # Fichier officiel de l'INSEE, pas le service WFS de la Géoplateforme, dont le millésime n'est pas documenté (un même
+  # carreau y compte 1 habitant contre 3 dans le fichier Filosofi 2019, constaté le 17 novembre).
+  - id: S351
+    nom: Revenus, pauvreté et niveau de vie, données carroyées à 200 m (Filosofi), carreaux du département
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: carreaux
+      url: https://www.insee.fr/fr/statistiques/fichier/7655475/Filosofi2019_carreaux_200m_csv.zip
+      departement: "21"
+    geographie: carreaux de 200 m de la grille européenne (EPSG:3035) qui touchent une commune du département
+    donnees_personnelles: aucune (agrégats ; valeurs approchées par l'INSEE sous 11 ménages)
+    verifie_le: 2026-11-17
+    colonnes:
+      idcar_200m: {nom: idcar_200m}
+      ind: {nom: ind}
+      i_est_200: {nom: i_est_200}

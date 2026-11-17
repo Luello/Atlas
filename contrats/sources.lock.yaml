@@ -880,3 +880,31 @@ S348:
     titre: 'rna_waldec_20261001_dpt_21.csv : 18465 associations'
     url: https://media.interieur.gouv.fr/rna/rna_waldec_20261001.zip
   nom: Répertoire national des associations (Waldec), associations du département
+S349:
+  acquis_le: '2026-11-17T18:26:42Z'
+  fichiers:
+  - fichier: S349/estompage.png
+    sha256: 56be70dc4adae1185a8b0e87e1f5a0ebf7c93a5a2b979dfbf1112db80987d351
+    taille: 4115745
+    titre: ''
+    url: https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW&STYLES=&CRS=EPSG:2154&BBOX=780000,6645000,891000,6772000&WIDTH=2775&HEIGHT=3175&FORMAT=image/png
+  nom: Estompage du relief (BD ALTI, pas de 25 m), image de la Côte-d'Or
+S350:
+  acquis_le: '2026-11-17T18:26:48Z'
+  fichiers:
+  - fichier: S350/occupation_du_sol.png
+    sha256: 139236b9d040b0cac3d1bc7fd2df644cf3a051919c169962a1cebb29d365cadc
+    taille: 5051419
+    titre: ''
+    url: https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=LANDCOVER.CLC18_FR&STYLES=&CRS=EPSG:2154&BBOX=780000,6645000,891000,6772000&WIDTH=2220&HEIGHT=2540&FORMAT=image/png
+  nom: Occupation du sol CORINE Land Cover, image de la Côte-d'Or
+S351:
+  acquis_le: '2026-11-17T18:28:35Z'
+  fichiers:
+  - fichier: S351/carreaux_200m_21.csv
+    sha256: a0079489ad9b0914e545b32874eea36e23639d7a1336d7444ce7c7b04766c5b0
+    taille: 747079
+    titre: 'Carreaux de 200 m du département : 16304 lignes'
+    url: https://www.insee.fr/fr/statistiques/fichier/7655475/Filosofi2019_carreaux_200m_csv.zip
+  nom: Revenus, pauvreté et niveau de vie, données carroyées à 200 m (Filosofi), carreaux
+    du département

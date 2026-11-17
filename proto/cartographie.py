@@ -47,6 +47,50 @@ def lambert93(lon: float, lat: float) -> tuple[float, float]:
     return 700000 + r * math.sin(gamma), 12655612.0499 - r * math.cos(gamma)
 
 
+# Projection azimutale équivalente de Lambert (EPSG:3035, grille européenne des carreaux de l'INSEE) sur l'ellipsoïde
+# GRS80 : formules de la note d'orientation 7-2 de l'EPSG (méthode 9820), centre 52° N, 10° E.
+_E2 = 0.00669438002290
+_E = math.sqrt(_E2)
+_A = 6378137.0
+
+
+def _q(phi: float) -> float:
+    s = math.sin(phi)
+    return (1 - _E2) * (s / (1 - _E2 * s * s) - math.log((1 - _E * s) / (1 + _E * s)) / (2 * _E))
+
+
+_QP = _q(math.pi / 2)
+_PHI0, _LAMBDA0 = math.radians(52.0), math.radians(10.0)
+_BETA0 = math.asin(_q(_PHI0) / _QP)
+_RQ = _A * math.sqrt(_QP / 2)
+_D = _A * (math.cos(_PHI0) / math.sqrt(1 - _E2 * math.sin(_PHI0) ** 2)) / (_RQ * math.cos(_BETA0))
+
+
+def laea(lon: float, lat: float) -> tuple[float, float]:
+    """Coordonnées ETRS89-LAEA (EPSG:3035) d'un point en degrés."""
+    beta = math.asin(_q(math.radians(lat)) / _QP)
+    dl = math.radians(lon) - _LAMBDA0
+    b = _RQ * math.sqrt(2 / (1 + math.sin(_BETA0) * math.sin(beta) + math.cos(_BETA0) * math.cos(beta) * math.cos(dl)))
+    return (4321000 + b * _D * math.cos(beta) * math.sin(dl),
+            3210000 + (b / _D) * (math.cos(_BETA0) * math.sin(beta) - math.sin(_BETA0) * math.cos(beta) * math.cos(dl)))
+
+
+def laea_inverse(x: float, y: float) -> tuple[float, float]:
+    """(longitude, latitude) en degrés d'un point ETRS89-LAEA (EPSG:3035)."""
+    dx, dy = x - 4321000, y - 3210000
+    rho = math.hypot(dx / _D, _D * dy)
+    if rho == 0:
+        return 10.0, 52.0
+    c = 2 * math.asin(rho / (2 * _RQ))
+    beta = math.asin(math.cos(c) * math.sin(_BETA0) + _D * dy * math.sin(c) * math.cos(_BETA0) / rho)
+    lam = _LAMBDA0 + math.atan2(dx * math.sin(c), _D * rho * math.cos(_BETA0) * math.cos(c)
+                                - _D * _D * dy * math.sin(_BETA0) * math.sin(c))
+    e4, e6 = _E2 * _E2, _E2 ** 3
+    phi = (beta + (_E2 / 3 + 31 * e4 / 180 + 517 * e6 / 5040) * math.sin(2 * beta)
+           + (23 * e4 / 360 + 251 * e6 / 3780) * math.sin(4 * beta) + (761 * e6 / 45360) * math.sin(6 * beta))
+    return math.degrees(lam), math.degrees(phi)
+
+
 def lire_geojson(chemin: Path) -> dict:
     with open(chemin, "rb") as f:
         compresse = f.read(2) == b"\x1f\x8b"

@@ -381,6 +381,12 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
             resultats.append({"source": sid, "cle": "contours", "statut": "ok" if trouvees == attendues else "absent",
                               "detail": f"{trouvees} contours pour {attendues} communes"})
             continue
+        if str((c.get("acquisition") or {}).get("fichier", "")).endswith(".png"):  # image d'un calque, sans table
+            from .calques import verifier_image  # import tardif : le module des calques lit l'entrepôt par celui-ci
+
+            statut, detail = verifier_image(sid, CONFIG.brutes / sid / c["acquisition"]["fichier"])
+            resultats.append({"source": sid, "cle": "image", "statut": statut, "detail": detail})
+            continue
         if not existe(con, table):
             resultats.append({"source": sid, "cle": "*", "statut": "absent",
                               "detail": "fichier non acquis ou non chargé"})

@@ -21,6 +21,7 @@ from . import anomalies as detecteurs
 from . import (
     anticiper,
     approfondissement,
+    calques,
     cartographie,
     enjeux,
     etat_des_lieux,
@@ -880,6 +881,8 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
                      cartographie.apercu(petit, c, jetons, c["titre"]))
     ecrire_texte(sortie / "cartes" / "apercus" / "situation.svg",
                  cartographie.apercu(petit, None, jetons, "Le département et ses intercommunalités"))
+    # Calques géographiques (relief, occupation du sol, habitants au carreau), posés par leur emprise en Lambert-93.
+    calques.publier_calques(con, sortie, cartographie.cadre(contours), charger_contrats(), sources, ecrire)
     return {c["c"]: {"x": round(c["x"] / fond["largeur"] * 100, 1), "y": round(c["y"] / fond["hauteur"] * 100, 1)}
             for c in communes_fond}
 

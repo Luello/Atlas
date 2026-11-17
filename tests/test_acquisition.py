@@ -134,7 +134,7 @@ def test_contrats_lisibles_et_complets():
     for s in contrats["sources"]:
         assert {"nom", "producteur", "licence", "acquisition"} <= set(s)
         assert s["acquisition"]["mode"] in {"npm", "url", "melodi", "datagouv", "ods", "datafair", "commons", "banatic",
-                                            "hatvp", "sirene", "rna"}
+                                            "hatvp", "sirene", "rna", "carreaux"}
 
 
 def test_choix_de_ressource_unique_ou_erreur_explicite():

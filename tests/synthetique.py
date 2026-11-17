@@ -1078,6 +1078,25 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
              "006000", "", "21231", "D"],
         ])
 
+    # S349, S350 calques de la carte : images du service (estompage noir, ombre dans la transparence ; occupation du sol
+    # aux couleurs de CORINE Land Cover, dont un pixel lissé et un pixel hors couverture). S351 carreaux de 200 m :
+    # deux carreaux voisins à Dijon (l'un approché par l'INSEE), un dense, un carreau hors du département non gardé.
+    from proto.raster import ecrire_png
+
+    ecrire_png(brutes / "S349" / "estompage.png", 3, 2, 4, [bytes([0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 85]),
+                                                         bytes([0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 20])])
+    ecrire_png(brutes / "S350" / "occupation_du_sol.png", 3, 2, 4, [
+        bytes([255, 0, 0, 255, 255, 255, 168, 255, 128, 255, 0, 255]),
+        bytes([0, 204, 242, 255, 254, 255, 170, 255, 0, 0, 0, 0])])
+    (brutes / "S351").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S351" / "carreaux_200m_21.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            ["idcar_200m", "i_est_200", "lcog_geo", "ind", "men"],
+            ["CRS3035RES200mN2685000E3901400", "1", "21231", "3", "1.4"],
+            ["CRS3035RES200mN2685000E3901600", "0", "21231", "180", "90"],
+            ["CRS3035RES200mN2685200E3901400", "0", "2123121054", "450", "230"],
+        ])
+
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)
     wb = Workbook()

@@ -2,7 +2,7 @@
 	// Ce qui survit d'une page de territoire à l'autre : fond, couches, lieux déjà chargés, et le dernier cadre de la
 	// caméra, pour glisser d'une commune à son intercommunalité au lieu de recharger une carte. Rien n'est écrit chez le
 	// visiteur (RG31) : cette mémoire disparaît avec l'onglet.
-	const memoire = { fond: null, couches: {}, lieux: null, photos: null, definitions: null, quartiers: {}, cadre: null, acteurs: {}, communActeurs: null };
+	const memoire = { fond: null, couches: {}, lieux: null, photos: null, definitions: null, quartiers: {}, cadre: null, acteurs: {}, communActeurs: null, calques: null, carreaux: null };
 	const demandes = new Map();
 	function demander(cle, url) {
 		if (!demandes.has(cle)) {
@@ -57,6 +57,20 @@
 	let lieuxCarte = $state(true); // lieux dessinés : suivent la case après l'image qui suit le geste (H2)
 	let voirLimites = $state(true);
 	let voirQuartiers = $state(false);
+	// Calques géographiques : relief, occupation du sol, habitants au carreau de 200 m ; aucun n'est montré d'office.
+	let calques = $state(memoire.calques);
+	let carreaux = $state(memoire.carreaux);
+	let actifs = $state({});
+	const ORDRE_CALQUES = ['occupation', 'carreaux', 'relief']; // le relief par-dessus : ses ombres assombrissent le reste
+	const calquesVus = $derived(
+		(calques ?? []).filter((k) => actifs[k.id]).sort((a, b) => ORDRE_CALQUES.indexOf(a.id) - ORDRE_CALQUES.indexOf(b.id))
+	);
+	const lienCalque = (href) => resolve('/cartes/calques/[nom]', { nom: href.split('/').pop() });
+	function basculerCalque(k, oui) {
+		actifs[k.id] = oui;
+		if (oui && k.type === 'chemins' && !carreaux)
+			demander('carreaux', lienCalque(k.href)).then((x) => (carreaux = memoire.carreaux = x));
+	}
 	let onglet = $state('situation');
 	let volet = $state('situation'); // contenu montré : suit l'onglet après l'image qui suit le geste (H2)
 	// Onglet « Acteurs » : par politique publique (qui est compétent, décide, met en œuvre, finance, contrôle) ou par
@@ -390,6 +404,7 @@
 		svg.addEventListener('wheel', molette, { passive: false });
 		if (!fond) demander('fond', resolve('/cartes/fond.json')).then((f) => (fond = memoire.fond = f));
 		if (!lieux) demander('lieux', resolve('/cartes/lieux.json')).then((x) => (lieux = memoire.lieux = x));
+		if (!calques) demander('calques', resolve('/cartes/calques.json')).then((x) => (calques = memoire.calques = x ?? []));
 		return () => {
 			cancelAnimationFrame(anime);
 			svg?.removeEventListener('wheel', molette);
@@ -716,6 +731,7 @@
 			<label><input type="checkbox" bind:checked={voirLimites} /> Limites des intercommunalités</label>
 			<label><input type="checkbox" checked={voirLieux} onchange={(ev) => basculerLieux(ev.currentTarget.checked)} /> Lieux clés du patrimoine</label>
 			{#if C.quartiers}<label><input type="checkbox" checked={voirQuartiers} onchange={(ev) => basculerQuartiers(ev.currentTarget.checked)} /> Quartiers (IRIS)</label>{/if}
+			{#each calques ?? [] as k (k.id)}<label><input type="checkbox" checked={!!actifs[k.id]} onchange={(ev) => basculerCalque(k, ev.currentTarget.checked)} /> {k.titre}</label>{/each}
 		</fieldset>
 	</nav>
 
@@ -761,6 +777,19 @@
 				</g>
 			{:else}
 				<image href={lienApercu('situation')} x="0" y="0" width={C.largeur} height={C.hauteur} />
+			{/if}
+			{#if fond && calquesVus.length}
+				<!-- Un voile sous l'occupation du sol et les carreaux : l'aplat des communes ne s'y mêle pas. -->
+				{#if calquesVus.some((k) => k.id !== 'relief')}<rect class="salle__voile" x="0" y="0" width={C.largeur} height={C.hauteur} />{/if}
+				{#each calquesVus as k (k.id)}
+					{#if k.type === 'image'}
+						<image class="salle__calque salle__calque--{k.id}" href={lienCalque(k.href)} x={k.x} y={k.y} width={k.largeur} height={k.hauteur} preserveAspectRatio="none" />
+					{:else if k.type === 'chemins' && carreaux}
+						<g class="salle__calque salle__calque--{k.id}" transform="scale({carreaux.echelle})">
+							{#each carreaux.classes as c, i (i)}<path d={c.d} fill="var({c.teinte})" />{/each}
+						</g>
+					{/if}
+				{/each}
 			{/if}
 			{#if voirQuartiers && quartiers && qc}
 				<g class="salle__quartiers" transform="matrix({quartiers.transformation[0]} 0 0 {quartiers.transformation[0]} {quartiers.transformation[1]} {quartiers.transformation[2]})">
@@ -880,6 +909,18 @@
 				</div>
 				<p class="salle__source">Quartiers : {quartiers.source}{quartiers.periode ? ` · ${quartiers.periode}` : ''} ; classes établies entre les quartiers de la commune.</p>
 			{/if}
+			{#each calquesVus as k (k.id)}
+				<div class="salle__legende-calque" hidden={!legendeOuverte}>
+					<p><b>{k.titre}</b>{#if k.unite} <small>({k.unite})</small>{/if}</p>
+					{#if k.classes?.length}
+						<ul>
+							{#each k.classes as c (c.libelle)}<li><i style:background="var({c.teinte ?? c.jeton})"></i><span class="num">{c.libelle}</span>{#if c.part != null}<small>{c.part.toLocaleString('fr-FR')} %</small>{/if}</li>{/each}
+						</ul>
+					{/if}
+					<p class="legende">{k.legende}</p>
+				</div>
+				<p class="salle__source"><Provenance famille={fam(k.producteur)} familles={d.provenances?.familles} /> {k.producteur}{k.periode ? ` · ${k.periode}` : ''}</p>
+			{/each}
 			{#if lieuxCarte && tousLieux.length && legendeOuverte}
 				<p class="salle__legende-lieux">
 					<span><i class="toit-classe"></i>classé</span><span><i class="toit-inscrit"></i>inscrit</span><span><i class="toit-musee"></i>musée de France</span>
@@ -1263,6 +1304,45 @@
 }
 .salle__choix-mobile {
 	display: none;
+}
+.salle__voile {
+	fill: var(--surface);
+	opacity: 0.8;
+	pointer-events: none;
+}
+.salle__calque {
+	pointer-events: none;
+}
+.salle__calque--occupation {
+	opacity: 0.75;
+}
+/* L'estompage est une image grise, blanche hors des ombres : en multiplication, il creuse les versants sans masquer
+   les couleurs dessous. */
+.salle__calque--relief {
+	mix-blend-mode: multiply;
+}
+.salle__legende-calque p {
+	margin: 6px 0 4px;
+}
+.salle__legende-calque ul {
+	margin: 0 0 4px;
+	padding: 0;
+	list-style: none;
+}
+.salle__legende-calque li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12.5px;
+}
+.salle__legende-calque li i {
+	width: 12px;
+	height: 12px;
+	border-radius: 2px;
+}
+.salle__legende-calque li small {
+	margin-left: auto;
+	color: var(--encre-3);
 }
 .salle__calques {
 	margin: auto 0 0;

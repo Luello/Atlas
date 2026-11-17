@@ -62,7 +62,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 14 nov | L'espace « Produire » | fait : note avant une réunion, dossier de subvention, kits ABS et ROB | `db94b31`, `5c0550d`, `a817e2c` |
 | 15 nov | Un signe visuel de hausse ou de baisse d'une année à l'autre (par exemple, les faits de délinquance) | fait : flèches neutres, écart en nombre | `0487b76` |
 | 16 nov | Une navigation innovante et ambitieuse, sur une base cartographique, au croisement de toutes les attentes, avec des idées et des questions | proposé : une salle unique (lieu, question, temps, dossier), sept questions pour T | `propositions/navigation-salle.md` |
-| 17 nov | Le profil des collectivités, les enjeux et la lecture sont mal amenés, mal interfacés, peu exploitables, et comparent des territoires peu comparables | fait : onglet « Situation », faits du territoire seul en huit sections sourcées, plus aucun écart aux « semblables » ni barre de position ; « Comparer » reste un espace à part (décision 27) | lot Situation et acteurs |
+| 17 nov | Le profil des collectivités, les enjeux et la lecture sont mal amenés, mal interfacés, peu exploitables, et comparent des territoires peu comparables | fait : onglet « Situation », faits du territoire seul en huit sections sourcées, plus aucun écart aux « semblables » ni barre de position ; « Comparer » reste un espace à part (décision 27) | `200d18b` |
 
 ### Carte tactique
 
@@ -85,7 +85,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Des lieux faciles à masquer | fait : bouton et touche L | `56f27f7` |
 | 16 nov | Toutes les variables en aplats, plus de ronds | fait | `ed2f75d` |
 | 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
-| 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | en cours | carte |
+| 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | fait : calques relief (IGN), occupation du sol (CORINE Land Cover) et habitants au carreau de 200 m (INSEE) ; seuils des carreaux à valider (décision 32) | lot calques |
 | 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
 
 ### Tableau de bord et atouts décisifs
@@ -112,8 +112,8 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, `b971c1b` |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
-| 17 nov | Cohérence d'échelle : sur une commune, ne pas montrer les élus de la métropole, mais schématiser les liens, dépendances et gouvernances | fait : délégués de la commune au conseil communautaire (ou ses sièges et la règle de droit quand le répertoire ne les nomme pas), sénateurs sur la page du département seulement ; schéma « Liens et gouvernance » en tête de l'onglet Acteurs | lot Situation et acteurs |
-| 17 nov | Abandonner la typologie « compétent, décide, met en œuvre, finance, contrôle, cherche à peser », trop faible : s'en tenir à ce qui est vrai et le schématiser | fait : rubriques factuelles (qui exerce la compétence, assemblée qui délibère, présents sur le territoire, financement) ; contrôle dans le schéma ; représentants d'intérêts sur la page du département | lot Situation et acteurs |
+| 17 nov | Cohérence d'échelle : sur une commune, ne pas montrer les élus de la métropole, mais schématiser les liens, dépendances et gouvernances | fait : délégués de la commune au conseil communautaire (ou ses sièges et la règle de droit quand le répertoire ne les nomme pas), sénateurs sur la page du département seulement ; schéma « Liens et gouvernance » en tête de l'onglet Acteurs | `200d18b` |
+| 17 nov | Abandonner la typologie « compétent, décide, met en œuvre, finance, contrôle, cherche à peser », trop faible : s'en tenir à ce qui est vrai et le schématiser | fait : rubriques factuelles (qui exerce la compétence, assemblée qui délibère, présents sur le territoire, financement) ; contrôle dans le schéma ; représentants d'intérêts sur la page du département | `200d18b` |
 | 17 nov | Intégrer les données sur les maires de mon-maire.fr | non repris : le site interdit toute reproduction sans accord écrit ; son contenu utile vient des sources ouvertes (mairie, adresse, téléphone et horaires de l'annuaire de l'administration ; maire du répertoire des élus) | décision 28 |
 
 ### Données et thèmes
@@ -133,7 +133,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : seules les aides DETR et DSIL sont chargées. Les marchés publics sont prévus (lot 11) | idem |
 | 15 nov | La vie économique des entreprises : créations, pertes, types de marché | prévu (lot 12) | idem |
 | 16 nov | Ne pas oublier les acteurs, les politiques, les médias et les enjeux économiques | acteurs et politiques faits ; médias et enjeux économiques = lots 10 à 12 | section 5 |
-| 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | fait : employeurs nommés, associations, mairie et horaires, équipements présents et absents, comptes et projets aidés, rattachements ; liens aux autres niveaux dans le schéma | lot Situation et acteurs |
+| 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | fait : employeurs nommés, associations, mairie et horaires, équipements présents et absents, comptes et projets aidés, rattachements ; liens aux autres niveaux dans le schéma | `200d18b` |
 
 ### Méthode
 
@@ -241,7 +241,7 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
     dossier, « À regarder », graphe d'acteurs, maquette avant construction (`propositions/navigation-salle.md`,
     section 18).
 
-### Situation et acteurs (17 nov)
+### Situation, acteurs et calques (17 nov)
 
 27. L'espace « Comparer » reste en place, à part du panneau de la carte : le garder, le réduire aux comparaisons
     choisies par l'agent, ou le retirer ?
@@ -254,6 +254,8 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 31. Le répertoire national des élus ne nomme pas les conseillers communautaires de nombreuses communes (21 lignes
     pour la CC des Terres d'Auxois) : la fiche donne alors les sièges du registre des groupements et la règle de
     droit, sans nommer personne.
+32. Seuils des habitants au carreau de 200 m (1, 10, 50, 150 et 400 habitants pour 4 ha) et regroupement de CORINE
+    Land Cover en quatre familles : à valider.
 
 ## 5. Ce qui reste à construire
 
