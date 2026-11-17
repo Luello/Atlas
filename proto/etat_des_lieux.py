@@ -4,13 +4,15 @@ Le panneau de la carte ne situe plus un territoire parmi des territoires peu com
 spécificités. L'état des lieux rassemble, section par section, des faits du territoire lui-même : ses habitants et leur
 évolution, ses activités et ses employeurs (répertoire SIRENE), ses services et sa mairie (base permanente des
 équipements, annuaire de l'administration), ses associations (répertoire national des associations), son logement, son
-sol et ses risques, ses comptes et les projets que l'État a aidés, puis ce à quoi il appartient. Les phrases viennent
-des vues des thèmes, déjà composées par modèles (RG30), ou des modèles écrits ici ; chaque ligne porte sa source et sa
-période (RG37). Une vue absente ou vide ne donne pas de ligne : rien n'est complété par supposition.
+sol et ses risques, ses comptes, les projets que l'État a aidés et ses marchés publics (données essentielles de la
+commande publique), puis ce à quoi il appartient. Les phrases viennent des vues des thèmes, déjà composées par modèles
+(RG30), ou des modèles écrits ici ; chaque ligne porte sa source et sa période (RG37). Une vue absente ou vide ne donne
+pas de ligne : rien n'est complété par supposition.
 
 Rien de personnel (RG31) : un entrepreneur individuel n'est jamais nommé (sa dénomination est vide dès l'acquisition),
-une association l'est par son titre déclaré, une mairie par les coordonnées de l'institution. Aucun classement de
-territoires (RG20) : les employeurs d'un territoire sont rangés par tranche d'effectif déclarée, puis par nom.
+qu'il soit employeur ou titulaire d'un marché ; une association l'est par son titre déclaré, une mairie par les
+coordonnées de l'institution. Aucun classement de territoires (RG20) : les employeurs d'un territoire sont rangés par
+tranche d'effectif déclarée, puis par nom ; les marchés par date de notification.
 """
 
 from __future__ import annotations
@@ -25,6 +27,11 @@ from .politiques import _adresse_annuaire, _liste, _montant, _pluriel, _premier
 LISTE_EMPLOYEURS = 10  # employeurs nommés, les autres comptés
 LISTE_ASSOCIATIONS = 8  # associations nommées (les dernières créées), les autres comptées
 LISTE_PROJETS = 3  # projets aidés nommés (les plus récents), les autres comptés
+LISTE_MARCHES = 5  # marchés publics décrits (les derniers notifiés), les autres comptés
+OBJET_MARCHE = 160  # caractères de l'objet d'un marché montrés, le reste coupé
+# Les données essentielles naissent du décret du 25 mars 2016 : une date de notification antérieure est une erreur de
+# saisie (« 0203-10-18 », constaté le 17 novembre) et n'est ni montrée ni comptée dans la période.
+PREMIERE_ANNEE_DECP = "2016"
 ANNUAIRE_ENTREPRISES = "https://annuaire-entreprises.data.gouv.fr/entreprise"
 # Tranches d'effectif salarié du répertoire SIRENE (nomenclature de l'INSEE, variable « trancheEffectifs »). « NN » :
 # unité non employeuse ou effectif inconnu, ou déclaration de plus de trois ans : la tranche n'est alors pas dite.
@@ -92,11 +99,14 @@ class TissuLocal:
         self.projets: dict[str, list[dict]] = defaultdict(list)
         self.siren_commune: dict[str, str] = {}
         self.periode_projets: str | None = None
+        self.marches: dict[str, list[dict]] = defaultdict(list)
         self.sirene, self.rna = existe(con, "brut_S347"), existe(con, "brut_S348")
+        self.decp = existe(con, "brut_S352")
         self._sirene(con)
         self._associations(con)
         self._mairies(con)
         self._projets(con)
+        self._marches(con)
 
     def _sirene(self, con) -> None:
         if not self.sirene:
@@ -186,6 +196,55 @@ class TissuLocal:
         if annees:
             a = sorted(annees)
             self.periode_projets = a[0] if len(a) == 1 else f"{a[0]}-{a[-1]}"
+
+    def _marches(self, con) -> None:
+        """Marchés publics par SIREN de l'acheteur ; chaque titulaire nommé s'il est une personne morale diffusible
+        (dénomination vide sinon, dès l'acquisition), situé dans le département si le répertoire SIRENE y connaît son
+        établissement."""
+        if not self.decp:
+            return
+        noms = {s: ((d or "").strip() + (f" ({g.strip()})" if (d or "").strip() and (g or "").strip() else ""), cj)
+                for s, d, g, cj in con.execute("SELECT siren, denomination, sigle, categorie_juridique FROM brut_S352 "
+                                               "WHERE fichier LIKE '%titulaires.csv'").fetchall()}
+        ici = {r[0] for r in con.execute("SELECT siret FROM brut_S347 WHERE fichier LIKE '%etablissements.csv'")
+               .fetchall()} if self.sirene else set()
+        for r in con.execute(
+                "SELECT acheteur_siret, id, nature, technique, objet, cpv, montant, date_notification, titulaires, "
+                "titulaire_1, type_titulaire_1, titulaire_2, type_titulaire_2, titulaire_3, type_titulaire_3 "
+                "FROM brut_S352 WHERE fichier LIKE '%marches.csv' "
+                "ORDER BY date_notification DESC, id").fetchall():
+            acheteur, ident, nature, technique, objet, cpv, montant, date, nombre = r[:9]
+            titulaires = []
+            for t, typ in zip(r[9::2], r[10::2], strict=True):
+                if not t:
+                    continue
+                if typ != "SIRET":
+                    statut, nom = "hors_sirene", ""
+                elif t[:9] not in noms:
+                    statut, nom = "inconnu", ""
+                else:
+                    nom, cj = noms[t[:9]]
+                    statut = "nomme" if nom else "individuel" if cj == "1000" else "restreint"
+                titulaires.append({"nom": nom, "statut": statut, "siren": t[:9] if typ == "SIRET" else None,
+                                   "ici": typ == "SIRET" and t in ici})
+            self.marches[(acheteur or "")[:9]].append({
+                "id": ident, "objet": " ".join((objet or "").split()), "categorie": categorie_cpv(cpv),
+                "accord_cadre": "accord" in f"{nature} {technique}".lower(),
+                # Un montant nul signale un accord-cadre sans maximum ou un montant non déclaré : il n'est pas montré.
+                "montant": _montant(montant) or None,
+                "date": date if (date or "")[:4] >= PREMIERE_ANNEE_DECP else "", "titulaires": titulaires,
+                # Tous les titulaires sont comptés, les trois premiers seulement décrits.
+                "nombre_titulaires": max(len(titulaires), int(nombre) if str(nombre or "").isdigit() else 0)})
+
+
+def categorie_cpv(cpv: str | None) -> str | None:
+    """Travaux, fournitures ou services d'après la division du code CPV (vocabulaire commun des marchés publics) :
+    45 travaux ; 03 à 44 et 48 fournitures ; 50 à 98 services."""
+    division = (cpv or "")[:2]
+    if not division.isdigit():
+        return None
+    d = int(division)
+    return "travaux" if d == 45 else "fournitures" if 3 <= d <= 44 or d == 48 else "services" if 50 <= d <= 98 else None
 
 
 # --------------------------------------------------------------------------- composition
@@ -406,7 +465,7 @@ def sol_et_risques(vues: dict) -> list[dict]:
     return sortie
 
 
-def finances(vues: dict, siren: str | None, tissu: TissuLocal) -> list[dict]:
+def finances(vues: dict, siren: str | None, tissu: TissuLocal, qui: str) -> list[dict]:
     sortie = []
     v = _vue(vues, "finances-locales", "fonctionnement")
     if v and v.get("series"):
@@ -436,7 +495,74 @@ def finances(vues: dict, siren: str | None, tissu: TissuLocal) -> list[dict]:
         elif siren:
             sortie.append(_ligne("Aucun projet aidé par l'État (dotations de soutien à l'investissement) dans les "
                                  "listes publiées.", source="S209", periode=tissu.periode_projets))
+    sortie.extend(marches_publics(siren, tissu, qui))
     return sortie
+
+
+# Désignation d'un titulaire qui n'est pas nommé (RG31 : un entrepreneur individuel ne l'est jamais).
+TITULAIRES_NON_NOMMES = {
+    "individuel": "un entrepreneur individuel",
+    "restreint": "une entreprise à diffusion restreinte",
+    "hors_sirene": "une entreprise sans numéro SIRET",
+    "inconnu": "un titulaire absent du répertoire SIRENE",
+}
+NOTE_MARCHES = ("Montant déclaré par l'acheteur à la notification, sans les modifications ultérieures ; celui d'un "
+                "accord-cadre est un maximum, pas une dépense. Seuls les marchés publiés au format réglementaire "
+                "figurent dans ces données ; un marché publié par deux plateformes n'est compté qu'une fois. Un montant "
+                "nul n'est pas montré. Entrepreneurs individuels jamais nommés.")
+
+
+def _date(iso: str) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}" if len(iso) >= 10 else iso
+
+
+def _marche(m: dict) -> dict:
+    """Un marché publié : son objet, puis la date, le titulaire et le montant déclaré."""
+    objet = m["objet"] if len(m["objet"]) <= OBJET_MARCHE else m["objet"][:OBJET_MARCHE].rsplit(" ", 1)[0] + " …"
+    t, n = m["titulaires"], m.get("nombre_titulaires") or len(m["titulaires"])
+    titulaire = None
+    if t:
+        titulaire = "titulaire : " + (t[0]["nom"] or TITULAIRES_NON_NOMMES[t[0]["statut"]]) + (
+            f" et {_pluriel(n - 1, 'cotitulaire')}" if n > 1 else "")
+    montant = None
+    if m["montant"] is not None:
+        montant = f"{formater(round(m['montant']))} €" + (" au plus (accord-cadre)" if m["accord_cadre"] else "")
+    nomme = next((x for x in t if x["nom"]), None)
+    return {"nom": objet or "Objet non publié", "detail": " · ".join(x for x in (
+        f"notifié le {_date(m['date'])}" if m["date"] else None, titulaire, montant) if x),
+        "lien": f"{ANNUAIRE_ENTREPRISES}/{nomme['siren']}" if nomme else None}
+
+
+def marches_publics(siren: str | None, tissu: TissuLocal, qui: str) -> list[dict]:
+    """Marchés publics dont le territoire est l'acheteur : combien, de quelle nature, avec des titulaires d'ici ou
+    d'ailleurs, et les derniers notifiés. Aucun montant n'est additionné (un accord-cadre déclare un maximum)."""
+    if not tissu.decp or not siren:
+        return []
+    liste = tissu.marches.get(siren, [])
+    if not liste:
+        return [_ligne(f"Aucun marché de {qui} dans les données essentielles de la commande publique.",
+                       source="S352", note=NOTE_MARCHES)]
+    annees = sorted({m["date"][:4] for m in liste if m["date"][:4].isdigit()})
+    periode = (annees[0] if len(annees) == 1 else f"{annees[0]}-{annees[-1]}") if annees else None
+    texte = f"{_pluriel(len(liste), 'marché public notifié', 'marchés publics notifiés')} par {qui}"
+    if periode:
+        texte += f", {_periode_en_mots(periode)[0].lower()}{_periode_en_mots(periode)[1:]}"
+    categories = [(c, sum(1 for m in liste if m["categorie"] == c)) for c in ("travaux", "services", "fournitures")]
+    morceaux = [f"{formater(n)} de {c}" for c, n in categories if n]
+    if morceaux:
+        texte += " : " + ", ".join(morceaux) + " (d'après le code CPV)"
+    texte += "."
+    ici = sum(1 for m in liste if any(t["ici"] for t in m["titulaires"]))
+    if tissu.sirene and any(m["titulaires"] for m in liste):
+        texte += (f" Pour {formater(ici)} d'entre eux, un titulaire au moins a son établissement dans le "
+                  "département." if len(liste) > 1 else
+                  "" if not ici else " Son titulaire a son établissement dans le département."
+                  if liste[0]["nombre_titulaires"] == 1 else
+                  " Un de ses titulaires au moins a son établissement dans le département.")
+    reste = len(liste) - LISTE_MARCHES
+    return [_ligne(texte + (" Les derniers notifiés :" if len(liste) > 1 else ""), source="S352", periode=periode,
+                   liste=[_marche(m) for m in liste[:LISTE_MARCHES]],
+                   reste=f"Et {_pluriel(reste, 'autre')}." if reste > 0 else None, note=NOTE_MARCHES)]
 
 
 def rattachements(type_: str, vues: dict, fil: list[dict], cartouche: dict) -> list[dict]:
@@ -487,7 +613,7 @@ SECTIONS = [
     ("associations", "Associations"),
     ("logement", "Logement"),
     ("sol", "Sol, eau et risques"),
-    ("finances", "Comptes et projets aidés"),
+    ("finances", "Comptes, projets aidés et marchés"),
     ("rattachements", "Rattachements"),
 ]
 
@@ -506,7 +632,7 @@ def etat_des_lieux(type_: str, code: str, codes: list[str], noms: dict[str, str]
         "associations": associations(codes, tissu, plusieurs, noms),
         "logement": logement(vues),
         "sol": sol_et_risques(vues),
-        "finances": finances(vues, siren, tissu),
+        "finances": finances(vues, siren, tissu, "la commune" if type_ == "commune" else "l'intercommunalité"),
         "rattachements": rattachements(type_, vues, fil, cartouche),
     }
     return [{"id": ident, "titre": titre, "lignes": [x for x in contenu[ident] if x]}

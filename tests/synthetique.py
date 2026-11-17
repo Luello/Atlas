@@ -891,7 +891,7 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     # (la région l'exerce) ; un syndicat des eaux réunit trois communes du Montbardois, dont Montbard ; un syndicat de
     # rivière a les deux intercommunalités pour membres (ses communes par elles).
     metropole, montbardois = "242100410", "242101491"
-    siren = {c: f"2121{c[2:]}0" for c in pilote}
+    siren = {c: f"2121{c[2:].zfill(4)}0" for c in pilote}  # neuf chiffres, comme 212102310 pour Dijon
     dijonnaises = [c for c in pilote if epci.get(c) == metropole]
     montbardoises = [c for c in pilote if epci.get(c) == montbardois]
     eaux = (["21425"] + [c for c in montbardoises if c != "21425"])[:3]
@@ -1076,6 +1076,44 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
              "005000", "", "21231", "A"],
             ["W211000005", "", "", "1990-01-01", "2019-01-01", "2019-06-01", "D", "S", "ANCIENNE AMICALE DE DIJON",
              "006000", "", "21231", "D"],
+        ])
+
+    # S352 marchés publics (tables telles que `proto/marches.py` les écrit). Dijon : un accord-cadre de services à
+    # l'exploitant de transport établi à Dijon (nommé), des travaux à un entrepreneur individuel (jamais nommé), des
+    # fournitures à une entreprise étrangère (numéro de TVA). La métropole : des travaux à une société établie hors du
+    # département et deux cotitulaires étrangers, sur quatre (trois titulaires décrits au plus). Montbard : aucun marché.
+    from proto.marches import COLONNES, TITULAIRE
+
+    def marche(acheteur, ident, date, cpv, objet, montant, titulaire, typ, nature="Marché", technique="", autres=(),
+               nombre="1"):
+        x = dict.fromkeys(COLONNES, "") | {
+            "uid": acheteur + "00011" + ident + cpv[:8], "id": ident, "acheteur_siret": acheteur + "00011",
+            "nature": nature, "titulaires": nombre,
+            "technique": technique, "objet": objet, "cpv": cpv, "montant": montant, "date_notification": date,
+            "titulaire_1": titulaire, "type_titulaire_1": typ}
+        for i, (autre, type_autre) in enumerate(autres, start=2):
+            x[f"titulaire_{i}"], x[f"type_titulaire_{i}"] = autre, type_autre
+        return [x[c] for c in COLONNES]
+
+    (brutes / "S352").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S352" / "marches.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            COLONNES,
+            marche(siren["21231"], "2024M001", "2024-12-24", "60112000-6", "Exploitation du réseau de bus", "1500000",
+                   "30000000100011", "SIRET", technique="Accord-cadre"),
+            marche(siren["21231"], "2025T002", "2025-03-01", "45233140-2", "Réfection de la voirie rue Exemple",
+                   "85000", "30000000200012", "SIRET"),
+            marche(siren["21231"], "2023F003", "2023-05-10", "30213100-6", "Ordinateurs portables", "42000.5",
+                   "BE0123456789", "TVA"),
+            marche(metropole, "2024M010", "2024-06-15", "45000000-7", "Construction d'un dépôt de bus", "3200000",
+                   "40000000100019", "SIRET", autres=[("BE0123456789", "TVA"), ("FR40123456789", "TVA")], nombre="4"),
+        ])
+    with open(brutes / "S352" / "titulaires.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            list(TITULAIRE.values()),
+            ["300000001", "O", "A", "5710", "TRANSPORTS URBAINS EXEMPLE", "", "ETI"],
+            ["300000002", "O", "A", "1000", "", "", "PME"],
+            ["400000001", "O", "A", "5710", "BTP NATIONAL EXEMPLE", "BNE", "GE"],
         ])
 
     # S349, S350 calques de la carte : images du service (estompage noir, ombre dans la transparence ; occupation du sol

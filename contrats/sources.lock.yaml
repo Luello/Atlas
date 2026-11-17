@@ -908,3 +908,19 @@ S351:
     url: https://www.insee.fr/fr/statistiques/fichier/7655475/Filosofi2019_carreaux_200m_csv.zip
   nom: Revenus, pauvreté et niveau de vie, données carroyées à 200 m (Filosofi), carreaux
     du département
+S352:
+  acquis_le: '2026-11-17T22:51:50Z'
+  fichiers:
+  - fichier: S352/marches.csv
+    sha256: 4aa4ca434943ebae1f2c2607e1a714297837db6f9fadd8a51cee8f52e19c583a
+    taille: 3884770
+    titre: 'Marchés de 3043 acheteurs publics du département : 11641 lignes'
+    url: https://static.data.gouv.fr/resources/donnees-essentielles-de-la-commande-publique-consolidees-format-tabulaire/20261117-051110/decp.parquet
+  - fichier: S352/titulaires.csv
+    sha256: 7e94924eb50a560fbf1c6292ca405f2fafb976362eb22ab9d009f2cd628be2f8
+    taille: 132836
+    titre: 'Sirene : Fichier StockUniteLegale - 01 novembre 2026 (format parquet)
+      : 3155 titulaires'
+    url: https://static.data.gouv.fr/resources/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/20261103-095402/stock-stockunitelegale-parquet.parquet
+  nom: Données essentielles de la commande publique consolidées, marchés des acheteurs
+    publics du département

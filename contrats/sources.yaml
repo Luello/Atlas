@@ -1677,3 +1677,29 @@ sources:
       idcar_200m: {nom: idcar_200m}
       ind: {nom: ind}
       i_est_200: {nom: i_est_200}
+
+  # Ce qui finance : marchés publics notifiés par les acheteurs publics du département (lot « Ce qui finance »).
+  # Fichier consolidé de Colmo (decp.info) sur data.gouv.fr, lu à distance : plus complet que les jeux du ministère
+  # (data.economie.gouv.fr), qui ne comptaient le 17 novembre aucun marché de Dijon notifié depuis 2025, contre 126 ici.
+  - id: S352
+    nom: Données essentielles de la commande publique consolidées, marchés des acheteurs publics du département
+    producteur: Acheteurs publics (données essentielles), consolidées par Colmo (decp.info)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: decp
+      jeu: 608c055b35eb4e6ee20eb325
+      ressource: decp.parquet
+      # Acheteurs : personnes morales de droit public (catégories 4 et 7) dont le siège est dans le département,
+      # d'après le répertoire SIRENE réduit au département ; pas les organismes nationaux qui n'y ont qu'un établissement.
+      acheteurs: S347
+    geographie: marchés dont l'acheteur est une personne morale de droit public dont le siège est dans le département
+    donnees_personnelles: aucune (titulaires nommés s'ils sont des personnes morales diffusibles ; entrepreneurs individuels jamais nommés)
+    verifie_le: 2026-11-17
+    colonnes:
+      id: {nom: id}
+      acheteur_siret: {nom: acheteur_siret}
+      montant: {nom: montant}
+      date_notification: {nom: date_notification}
+      cpv: {nom: cpv}
+      titulaire_1: {nom: titulaire_1}
+      denomination: {nom: denomination}

@@ -85,8 +85,10 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Des lieux faciles à masquer | fait : bouton et touche L | `56f27f7` |
 | 16 nov | Toutes les variables en aplats, plus de ronds | fait | `ed2f75d` |
 | 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
-| 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | fait : calques relief (IGN), occupation du sol (CORINE Land Cover) et habitants au carreau de 200 m (INSEE) ; seuils des carreaux à valider (décision 32) | lot calques |
+| 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | fait : calques relief (IGN), occupation du sol (CORINE Land Cover) et habitants au carreau de 200 m (INSEE) ; seuils des carreaux à valider (décision 32) | `776fec4` |
 | 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
+| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en cours | lot « Lire le territoire » |
+| 17 nov | L'onglet principal (Territoire) : une base cartographique tactique, orientée vers un avantage décisif dans l'appréhension du territoire au-delà des données, au croisement des besoins des acteurs de terrain des collectivités | attend T : à discuter (décision 36) | `propositions/carte-tactique.md` |
 
 ### Tableau de bord et atouts décisifs
 
@@ -130,7 +132,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Un plan de kits de documents réglementaires | fait : huit kits planifiés, deux construits (ABS, ROB) | `propositions/kits-documents.md` |
 | 15 nov | Des familles de thèmes et des questions tirées des besoins des collectivités | fait | `7a932b0` |
 | 15 nov | La presse locale : ce qui se dit, par thème, dans toute l'application | prévu (lot 10) | `propositions/suite-et-anticipation.md` |
-| 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : seules les aides DETR et DSIL sont chargées. Les marchés publics sont prévus (lot 11) | idem |
+| 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : aides DETR et DSIL ; marchés publics notifiés par les acheteurs publics du département (données essentielles de la commande publique), avec leurs titulaires, dans l'onglet « Situation » (décisions 22, 33, 34 et 35) ; avis de marché à venir (BOAMP) non chargés | lot marchés publics |
 | 15 nov | La vie économique des entreprises : créations, pertes, types de marché | prévu (lot 12) | idem |
 | 16 nov | Ne pas oublier les acteurs, les politiques, les médias et les enjeux économiques | acteurs et politiques faits ; médias et enjeux économiques = lots 10 à 12 | section 5 |
 | 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | fait : employeurs nommés, associations, mairie et horaires, équipements présents et absents, comptes et projets aidés, rattachements ; liens aux autres niveaux dans le schéma | `200d18b` |
@@ -226,7 +228,9 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 ### Plan de charge
 
 21. Presse locale : médias retenus, rubriques exclues, durée de conservation.
-22. Marchés publics : nommer les entreprises titulaires, et à partir de quel montant.
+22. Marchés publics : nommer les entreprises titulaires, et à partir de quel montant. Appliqué à titre provisoire :
+    une personne morale diffusible est nommée quel que soit le montant ; un entrepreneur individuel, une unité à
+    diffusion restreinte ou un titulaire sans SIRET ne le sont jamais.
 23. Vie des entreprises : procédures collectives en nombres seulement, ou nominatives.
 24. Ordre de développement des atouts (`propositions/atouts-tactiques.md`, « Ordre proposé »).
 
@@ -239,7 +243,8 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 
 26. La salle unique et ses sept questions : fusion des trois cartes et de « Comparer », portes d'entrée, missions,
     dossier, « À regarder », graphe d'acteurs, maquette avant construction (`propositions/navigation-salle.md`,
-    section 18).
+    section 18). En partie tranchée le 17 novembre : pas de salle unique, mais deux espaces aux rôles distincts,
+    « Lire le territoire » et « Territoire » (décision 36). Les autres questions restent ouvertes.
 
 ### Situation, acteurs et calques (17 nov)
 
@@ -257,13 +262,35 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 32. Seuils des habitants au carreau de 200 m (1, 10, 50, 150 et 400 habitants pour 4 ha) et regroupement de CORINE
     Land Cover en quatre familles : à valider.
 
+### Marchés publics (17 nov)
+
+33. Source des marchés : le prototype lit le fichier consolidé publié sur data.gouv.fr par un projet tiers (Colmo,
+    decp.info, code ouvert, Licence Ouverte 2.0), parce que les jeux du ministère de l'Économie ne comptaient aucun
+    marché de la commune de Dijon notifié depuis 2025, contre 126 dans le fichier consolidé. Garder cette source,
+    revenir aux jeux du ministère, ou demander au ministère d'où vient l'écart ?
+34. Acheteurs retenus : les personnes morales de droit public dont le siège est dans le département. Les organismes
+    nationaux qui n'y ont qu'un établissement (ONF, CNRS…) sont écartés : leurs marchés faisaient les quatre
+    cinquièmes du total. La couverture reste inégale selon les années et les plateformes de publication ; les montants
+    sont ceux déclarés à la notification, jamais additionnés.
+35. Lecture du fichier consolidé, appliquée à titre provisoire : un marché est identifié par son acheteur, son objet,
+    sa date de notification et son montant. Le fichier publie en effet des marchés deux fois, par deux plateformes
+    (1 256 cas dans le département, 277 lignes de Dijon pour 2024 ramenées à 157), et des accords-cadres à plusieurs
+    attributaires en une ligne par titulaire. Une date de notification antérieure à 2016 (décret créant les données
+    essentielles) est tenue pour une erreur de saisie et n'est pas montrée ; un montant nul n'est pas montré.
+
+### Les deux cartes (17 nov)
+
+36. L'onglet « Territoire » comme base cartographique tactique, au-delà des données : partage des rôles avec « Lire
+    le territoire », premier usage à servir, mémoire de terrain partagée, « où agir » sans classer, sources à charger,
+    entretiens avec des agents (`propositions/carte-tactique.md`, section 6).
+
 ## 5. Ce qui reste à construire
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
 
 1. ~~**SIRENE et RNA**~~ : chargés le 17 novembre (établissements, employeurs, associations).
 2. **Ce qui finance** :
-   - les marchés publics (DECP), avec leurs entreprises titulaires (22) ;
+   - ~~les marchés publics (DECP), avec leurs entreprises titulaires (22, 33 à 35)~~ : chargés le 17 novembre ;
    - les balances comptables de la DGFiP ;
    - les taux du versement mobilité (URSSAF) ;
    - les opérateurs de transport (transport.data.gouv.fr).

@@ -22,7 +22,7 @@ from pathlib import Path
 import requests
 import yaml
 
-from . import calques, entreprises, gouvernance, photos
+from . import calques, entreprises, gouvernance, marches, photos
 from .config import CONFIG
 from .fichiers import ecrire_texte
 
@@ -376,6 +376,7 @@ MODES = {
     "sirene": entreprises.acquerir_sirene,
     "rna": entreprises.acquerir_rna,
     "carreaux": calques.acquerir_carreaux,
+    "decp": marches.acquerir_decp,
 }
 
 
