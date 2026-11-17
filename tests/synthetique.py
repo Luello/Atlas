@@ -1006,6 +1006,72 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         w.writerow(["Mme", "Élue", "REG0", "x", "region", "Présidente du conseil régional de Bourgogne-Franche-Comté",
                     "di", "", "", "2026-06-01", "", "/pages_nominatives/reg0-elue", "", "", "", ""])
 
+    # S347 SIRENE (tables réduites, telles que `proto/entreprises.py` les écrit). À Dijon : un exploitant de transport
+    # urbain (société), un entrepreneur individuel du même secteur (compté, jamais nommé), un centre communal d'action
+    # sociale, un office public de l'habitat (catégorie 4140, location de logements) ; à Montbard, une crèche associative
+    # et un établissement de transport fermé (jamais compté).
+    (brutes / "S347").mkdir(parents=True, exist_ok=True)
+
+    def ecrire_s347(nom: str, lignes) -> None:
+        with open(brutes / "S347" / nom, "w", newline="", encoding="utf-8") as f:
+            csv.writer(f, lineterminator="\n").writerows(lignes)
+
+    ecrire_s347("etablissements.csv", [
+        ["siret", "siren", "code_commune", "diffusion", "etat", "date_creation", "date_debut", "siege", "activite",
+         "nomenclature", "employeur", "tranche_effectifs", "annee_effectifs", "enseigne", "denomination_usuelle"],
+        ["30000000100011", "300000001", "21231", "O", "A", "2010-01-01", "2010-01-01", "O", "49.31Z", "NAFRev2", "O",
+         "41", "2024", "", ""],
+        ["30000000100029", "300000001", "21425", "O", "F", "2010-01-01", "2020-01-01", "N", "49.31Z", "NAFRev2", "N",
+         "NN", "", "", ""],
+        ["30000000200012", "300000002", "21231", "O", "A", "2015-01-01", "2015-01-01", "O", "49.31Z", "NAFRev2", "O",
+         "01", "2024", "", ""],
+        ["30000000300013", "300000003", "21231", "O", "A", "1990-01-01", "1990-01-01", "O", "88.99B", "NAFRev2", "O",
+         "21", "2024", "", ""],
+        ["30000000400014", "300000004", "21231", "O", "A", "1950-01-01", "1950-01-01", "O", "68.20A", "NAFRev2", "O",
+         "42", "2024", "", ""],
+        ["30000000500015", "300000005", "21425", "O", "A", "2000-01-01", "2000-01-01", "O", "88.91A", "NAFRev2", "O",
+         "11", "2024", "", ""],
+    ])
+    ecrire_s347("unites_legales.csv", [
+        ["siren", "diffusion_ul", "etat_ul", "categorie_juridique", "denomination", "sigle", "ess",
+         "identifiant_association", "categorie_entreprise", "employeur_ul", "activite_ul"],
+        ["300000001", "O", "A", "5710", "TRANSPORTS URBAINS EXEMPLE", "", "N", "", "ETI", "O", "49.31Z"],
+        ["300000002", "O", "A", "1000", "", "", "", "", "PME", "O", "49.31Z"],
+        ["300000003", "O", "A", "7361", "CENTRE COMMUNAL D'ACTION SOCIALE DE DIJON", "CCAS", "", "", "", "O", "88.99B"],
+        ["300000004", "O", "A", "4140", "OFFICE PUBLIC DE L'HABITAT EXEMPLE", "", "", "", "", "O", "68.20A"],
+        ["300000005", "O", "A", "9220", "CRECHE PARENTALE EXEMPLE", "", "O", "W211000001", "PME", "O", "88.91A"],
+    ])
+    ecrire_s347("categories_juridiques.csv", [
+        ["code_categorie", "libelle_categorie"], ["1000", "Entrepreneur individuel"],
+        ["4140", "Établissement public local à caractère industriel ou commercial"],
+        ["5710", "SAS, société par actions simplifiée"], ["7361", "Centre communal d'action sociale"],
+        ["9220", "Association déclarée"]])
+    ecrire_s347("activites.csv", [
+        ["code_activite", "libelle_activite", "niveau_activite"],
+        ["49.31Z", "Transports urbains et suburbains de voyageurs", "sous-classe"],
+        ["68.20A", "Location de logements", "sous-classe"], ["87", "Hébergement médico-social et social", "division"],
+        ["88", "Action sociale sans hébergement", "division"],
+        ["88.91A", "Accueil de jeunes enfants", "sous-classe"],
+        ["88.99B", "Action sociale sans hébergement n.c.a.", "sous-classe"]])
+
+    # S348 RNA (table réduite) : trois associations actives à Dijon, une dissoute ; une active à Montbard.
+    (brutes / "S348").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S348" / "associations.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            ["identifiant", "siret", "utilite_publique", "date_creation", "date_declaration", "date_dissolution",
+             "nature", "groupement", "titre", "objet_social1", "objet_social2", "code_commune", "position"],
+            ["W211000001", "", "", "2000-01-01", "2024-01-01", "", "D", "S", "CRECHE PARENTALE EXEMPLE", "007000", "",
+             "21425", "A"],
+            ["W211000002", "", "", "2001-01-01", "2023-01-01", "", "D", "S", "COMITE DES FETES DE DIJON", "006000", "",
+             "21231", "A"],
+            ["W211000003", "", "", "2002-01-01", "2022-01-01", "", "D", "S", "CLUB DE FOOTBALL DE DIJON", "011000", "",
+             "21231", "A"],
+            ["W211000004", "", "", "2003-01-01", "2021-01-01", "", "D", "S", "AMIS DE LA BIBLIOTHEQUE DE DIJON",
+             "005000", "", "21231", "A"],
+            ["W211000005", "", "", "1990-01-01", "2019-01-01", "2019-06-01", "D", "S", "ANCIENNE AMICALE DE DIJON",
+             "006000", "", "21231", "D"],
+        ])
+
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)
     wb = Workbook()

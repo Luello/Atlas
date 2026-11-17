@@ -1585,3 +1585,42 @@ sources:
       nom: {nom: nom}
       qualite: {nom: qualite}
       lien: {nom: url_dossier}
+
+  # Répertoire SIRENE : établissements du département (actifs ou fermés) et leurs unités légales, lus à distance dans
+  # les stocks mensuels et réduits à l'acquisition (proto/entreprises.py) ; nomenclatures de l'INSEE. Ni nom, ni
+  # prénoms, ni sexe, ni pseudonyme d'une personne physique, ni coordonnées ; enseigne et dénomination vides pour un
+  # entrepreneur individuel ou une unité à diffusion restreinte.
+  - id: S347
+    nom: Répertoire SIRENE des entreprises et de leurs établissements, établissements du département
+    producteur: INSEE (répertoire SIRENE)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: sirene
+      departement: "21"
+    geographie: établissements dont la commune est dans le département ; unités légales de ces établissements
+    donnees_personnelles: aucune (personnes morales nommées seulement, entrepreneurs individuels jamais nommés)
+    verifie_le: 2026-11-16
+    colonnes:
+      siret: {nom: siret}
+      code_commune: {nom: code_commune}
+      activite: {nom: activite}
+      employeur: {nom: employeur}
+      categorie_juridique: {nom: categorie_juridique}
+
+  # Répertoire national des associations, extraction Waldec : associations dont le siège est dans le département,
+  # tirées de l'archive nationale lue à distance. Ni objet rédigé, ni adresse de gestion, ni déclarant, ni civilité du
+  # dirigeant. L'extraction « import » (associations sans déclaration depuis 2009) n'a pas de code commune : non lue.
+  - id: S348
+    nom: Répertoire national des associations (Waldec), associations du département
+    producteur: Ministère de l'Intérieur
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: rna
+      departement: "21"
+    geographie: associations dont le siège (code commune) est dans le département
+    donnees_personnelles: aucune (titre et codes de l'association seulement)
+    verifie_le: 2026-11-16
+    colonnes:
+      identifiant: {nom: identifiant}
+      code_commune: {nom: code_commune}
+      position: {nom: position}

@@ -14,6 +14,13 @@
 #   son intitulé. Une aide à la lecture, pas un classement officiel : un projet peut relever de la politique sans
 #   employer ces mots. À valider par T.
 # - domaines_hatvp : domaines d'intervention du répertoire des représentants d'intérêts (S345), libellés exacts.
+# - activites : activités principales (NAF rév. 2 : sous-classe, ou début de code pour une division entière) des
+#   établissements du répertoire SIRENE (S347) qui mettent en œuvre la politique. Le répertoire dit l'activité
+#   déclarée, pas pour qui l'établissement travaille. Brouillon du prototype, à valider par T.
+# - categories : catégories juridiques de l'INSEE (niveau III) des organismes publics ou parapublics propres à la
+#   politique (centre communal d'action sociale, office public de l'habitat…). « 4140/68 » : catégorie 4140 et
+#   activité commençant par 68 (les offices publics de l'habitat sont inscrits en 4140, établissement public
+#   local à caractère industriel ou commercial, pas en 7371). Brouillon, à valider par T.
 
 roles:
   competent: {titre: Compétent, question: "Qui porte la compétence ?"}
@@ -90,6 +97,8 @@ politiques:
         fondement: articles L. 2333-64 et suivants du code général des collectivités territoriales
     mots_projets: ["bus", "autobus", "tram", "tramway", "velo", "cyclable", "cyclables", "mobilite", "mobilites", "transport", "transports", "gare", "covoiturage", "stationnement", "voirie", "pietonne", "pietonnier", "recharge", "arret", "arrets"]
     domaines_hatvp: ["Transports, logistique", "Transport de voyageurs", "Transports alternatifs", "Impact des transports individuels", "Impact des transports marchands et collectifs", "Sécurité routière"]
+    activites: ["49.31Z", "49.39A", "49.10Z", "52.21Z"]
+    categories: []
 
   eau:
     titre: Eau et assainissement
@@ -110,6 +119,8 @@ politiques:
         fondement: article L. 213-9-2 du code de l'environnement
     mots_projets: ["eau potable", "assainissement", "epuration", "captage", "eaux pluviales", "forage", "reservoir", "reseau d'eau", "reseaux d'eau", "adduction"]
     domaines_hatvp: ["Eaux", "Qualité de l'eau"]
+    activites: ["36.00Z", "37.00Z"]
+    categories: []
 
   dechets:
     titre: Déchets ménagers
@@ -122,6 +133,8 @@ politiques:
         fondement: article 1520 du code général des impôts ; article L. 2333-76 du code général des collectivités territoriales
     mots_projets: ["dechet", "dechets", "dechetterie", "decheterie", "ordures", "recyclerie", "ressourcerie", "biodechets", "compostage"]
     domaines_hatvp: ["Déchets", "Dépollution"]
+    activites: ["38.11Z", "38.12Z", "38.21Z", "38.22Z", "38.32Z", "39.00Z"]
+    categories: []
 
   rivieres:
     titre: Rivières et inondations (GEMAPI)
@@ -138,6 +151,8 @@ politiques:
         fondement: article 1530 bis du code général des impôts
     mots_projets: ["inondation", "inondations", "riviere", "cours d'eau", "berges", "digue", "zone humide", "zones humides", "gemapi", "ruissellement", "continuite ecologique"]
     domaines_hatvp: ["Eaux", "Accidents et catastrophes naturelles", "Ressources naturelles"]
+    activites: []
+    categories: []
 
   urbanisme:
     titre: Urbanisme et foncier
@@ -160,6 +175,8 @@ politiques:
     services: ["caue"]
     mots_projets: ["plu", "plui", "plan local d'urbanisme", "urbanisme", "friche", "friches", "lotissement", "zac", "revitalisation", "centre-bourg", "coeur de ville"]
     domaines_hatvp: ["Construction, logement, aménagement du territoire", "Occupation des sols", "Développement des territoires"]
+    activites: []
+    categories: []
 
   habitat:
     titre: Habitat et logement
@@ -179,6 +196,8 @@ politiques:
     services: ["anah", "fr_renov"]
     mots_projets: ["logement", "logements", "habitat", "opah", "gens du voyage", "aire d'accueil", "insalubre"]
     domaines_hatvp: ["Construction, logement, aménagement du territoire", "Logement", "Construction"]
+    activites: []
+    categories: ["7371", "5546", "5646", "5547", "5647", "4140/68"]
 
   economie:
     titre: Économie et tourisme
@@ -199,6 +218,8 @@ politiques:
     services: ["cci", "chambre_agriculture", "france_travail"]
     mots_projets: ["zone d'activite", "zone d'activites", "commerce", "commerces", "commercial", "tourisme", "touristique", "office de tourisme", "artisanal", "halle", "halles", "pepiniere"]
     domaines_hatvp: ["Economie", "Aides aux entreprises", "PME/TPE", "Entreprises et professions libérales", "Tourisme/hôtellerie", "Sports, loisirs, tourisme", "Agriculture, agroalimentaire"]
+    activites: ["94.11Z", "84.13Z"]
+    categories: ["7381", "4140/79.90Z"]
 
   social:
     titre: Petite enfance, social et santé
@@ -222,6 +243,8 @@ politiques:
     services: ["ccas", "mds", "france_services", "mission_locale", "pmi", "cpam", "msa"]
     mots_projets: ["creche", "micro-creche", "petite enfance", "maison de sante", "pole de sante", "france services", "centre social", "ehpad", "residence autonomie", "relais petite enfance"]
     domaines_hatvp: ["Emploi, solidarité", "Famille", "Handicap", "Système de santé et médico-social"]
+    activites: ["87", "88", "86.10Z"]
+    categories: ["7361", "7367", "7366", "7364"]
 
   energie:
     titre: Énergie et climat
@@ -238,6 +261,8 @@ politiques:
     services: ["fr_renov"]
     mots_projets: ["eclairage public", "led", "photovoltaique", "photovoltaiques", "chaufferie", "reseau de chaleur", "renovation energetique", "isolation", "energetique", "solaire", "geothermie", "chaudiere"]
     domaines_hatvp: ["Energie", "Energies renouvelables", "Energies fossiles", "Environnement"]
+    activites: ["35.11Z", "35.13Z", "35.22Z", "35.30Z"]
+    categories: []
 
   education:
     titre: Écoles, culture et sport
@@ -264,6 +289,8 @@ politiques:
     services: ["cio"]
     mots_projets: ["ecole", "ecoles", "groupe scolaire", "periscolaire", "cantine", "restauration scolaire", "gymnase", "complexe sportif", "stade", "mediatheque", "bibliotheque", "salle de sport", "piscine"]
     domaines_hatvp: ["Education", "Education, enseignement, formation", "Arts, culture", "Accès à la culture", "Sports"]
+    activites: ["85.10Z", "85.20Z", "90.04Z", "91.01Z", "91.02Z", "93.11Z"]
+    categories: ["7331", "7362", "7373"]
 
   numerique:
     titre: Numérique
@@ -273,3 +300,5 @@ politiques:
     pivot_court: réseau d'initiative publique
     mots_projets: ["numerique", "fibre", "wifi", "informatique", "tres haut debit"]
     domaines_hatvp: ["Numérique", "Accès à l’Internet", "Infrastructures de télécommunications", "Accès aux moyens de télécommunications"]
+    activites: ["61.10Z", "61.20Z", "61.90Z"]
+    categories: []

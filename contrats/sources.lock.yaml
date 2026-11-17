@@ -844,3 +844,39 @@ S346:
     titre: ''
     url: https://www.hatvp.fr/livraison/opendata/liste.csv
   nom: Liste des déclarations publiées par la HATVP
+S347:
+  acquis_le: '2026-11-16T21:33:00Z'
+  fichiers:
+  - fichier: S347/etablissements.csv
+    sha256: fb227bbd856957912d4e0336266342f5d3ff4ceae993d925a9394d912bed4b01
+    taille: 26948755
+    titre: 'Sirene : Fichier StockEtablissement - 01 novembre 2026 (format parquet)
+      : 326116 lignes'
+    url: https://static.data.gouv.fr/resources/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/20261103-101714/stock-stocketablissement-parquet.parquet
+  - fichier: S347/unites_legales.csv
+    sha256: e2fc46d2a4cbb7de09dd6024a2cb64c24fc4e8c56d2ddd5f850acdb2607a4b1b
+    taille: 10048270
+    titre: 'Sirene : Fichier StockUniteLegale - 01 novembre 2026 (format parquet)
+      : 241592 lignes'
+    url: https://static.data.gouv.fr/resources/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/20261103-095402/stock-stockunitelegale-parquet.parquet
+  - fichier: S347/categories_juridiques.csv
+    sha256: dfefd463c33a58303f333e105b18ea4ea6e168334045eb5e2307781eb283e6b6
+    taille: 12765
+    titre: 'categories_juridiques : 260 lignes'
+    url: https://www.insee.fr/fr/statistiques/fichier/2028129/cj_septembre_2022.xls
+  - fichier: S347/activites.csv
+    sha256: e3de964829cc501da1b10a7145d7370cbe2966fbb56b5687ff5a96089dde23ce
+    taille: 108280
+    titre: 'activites : 1728 lignes'
+    url: https://www.insee.fr/fr/statistiques/fichier/2120875/int_courts_naf_rev_2.xls
+  nom: Répertoire SIRENE des entreprises et de leurs établissements, établissements
+    du département
+S348:
+  acquis_le: '2026-11-16T21:34:30Z'
+  fichiers:
+  - fichier: S348/associations.csv
+    sha256: 1e1e14dc8c5d9c319a75f68f6f693284b09d9e147cbc463c0f9ab28523056498
+    taille: 1806032
+    titre: 'rna_waldec_20261001_dpt_21.csv : 18465 associations'
+    url: https://media.interieur.gouv.fr/rna/rna_waldec_20261001.zip
+  nom: Répertoire national des associations (Waldec), associations du département

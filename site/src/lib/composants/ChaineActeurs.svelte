@@ -97,6 +97,8 @@
 									<span>{s.nom}</span>
 									{#if s.contact?.telephone}<a href={telephone(s.contact.telephone)}>{s.contact.telephone}</a>{/if}
 									{#if s.contact?.fiche}<a href={s.contact.fiche} rel="external noopener">Fiche Service-public.fr</a>{/if}
+									{#if s.contact?.entreprise}<a href={s.contact.entreprise} rel="external noopener">Annuaire des entreprises</a>{/if}
+									{#if s.detail}<small class="acteur__detail">{s.nature} · {s.detail}</small>{/if}
 								</li>
 							{/each}
 						</ul>
@@ -386,6 +388,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 2px 10px;
+	}
+	.acteur__detail {
+		flex-basis: 100%;
+		color: var(--encre-3);
+		font-size: 12px;
 	}
 	.acteur__projets b {
 		display: inline-block;

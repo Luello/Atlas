@@ -22,7 +22,7 @@ from pathlib import Path
 import requests
 import yaml
 
-from . import gouvernance, photos
+from . import entreprises, gouvernance, photos
 from .config import CONFIG
 from .fichiers import ecrire_texte
 
@@ -373,6 +373,8 @@ MODES = {
     "commons": photos.acquerir_commons,
     "banatic": gouvernance.acquerir_banatic,
     "hatvp": gouvernance.acquerir_hatvp,
+    "sirene": entreprises.acquerir_sirene,
+    "rna": entreprises.acquerir_rna,
 }
 
 

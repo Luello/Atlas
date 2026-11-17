@@ -3,9 +3,10 @@
 Pour une commune, une intercommunalité ou le département, et pour chaque politique de `contenus/politiques.yaml` :
 qui est compétent, qui décide, qui met en œuvre, qui finance, qui contrôle, et qui déclare chercher à peser sur la
 décision. Chaque fait vient d'un registre national (BANATIC, répertoire national des élus, annuaire de
-l'administration, HATVP, subventions de l'État), d'une règle de droit écrite avec son fondement, ou d'une pièce locale
-versée à la main (`contenus/documents_locaux.yaml`). Rien n'est déduit au-delà : ce que les registres taisent
-(délégation d'un vice-président, opérateur d'un réseau, budget voté) est nommé comme pièce locale à verser.
+l'administration, HATVP, subventions de l'État, répertoire SIRENE, répertoire national des associations), d'une règle
+de droit écrite avec son fondement, ou d'une pièce locale versée à la main (`contenus/documents_locaux.yaml`). Rien
+n'est déduit au-delà : ce que les registres taisent (délégation d'un vice-président, contrat d'un opérateur, budget
+voté) est nommé comme pièce locale à verser.
 
 Contacts : ceux des institutions seulement, tels que l'annuaire de l'administration les publie (standard, adresse
 générique, site, fiche de Service-public.fr) ; jamais ceux d'une personne (RG31). Le siège d'un syndicat n'est donné
@@ -40,7 +41,9 @@ HATVP = "https://www.hatvp.fr"
 # Responsables publics visés par une action d'influence, quand ce sont des élus ou agents locaux.
 CIBLES_LOCALES = {"Élu ou membre de cabinet d'une collectivité territoriale", "Agent d’une collectivité territoriale"}
 LISTE_SERVICES = 8  # services d'un même type nommés, les autres comptés
+LISTE_ENTREPRISES = 8  # personnes morales d'une activité nommées (ordre alphabétique), les autres comptées
 LISTE_PROJETS = 8  # projets subventionnés nommés, les autres comptés
+ANNUAIRE_ENTREPRISES = "https://annuaire-entreprises.data.gouv.fr/entreprise"
 LISTE_ACTIVITES = 2  # dernières activités d'influence citées par organisation
 EXEMPLES = 3  # groupements nommés dans la phrase de synthèse
 # Acteurs identiques pour tous les territoires du département : publiés une fois, dans le fichier commun.
@@ -159,6 +162,36 @@ class Registres:
         self._declarations(con)
         self._influence(con)
         self._subventions(con)
+        self._associations(con)
+
+    # ---------------------------------------------------------------- RNA : associations actives par commune
+    def _associations(self, con) -> None:
+        self.associations: dict[str, int] = {}
+        if _a(con, "brut_S348"):
+            # « A » : active, d'après la description des données diffusées par le RNA (D : dissoute, S : supprimée).
+            self.associations = dict(con.execute("SELECT code_commune, count(*) FROM brut_S348 WHERE position = 'A' "
+                                                 "GROUP BY code_commune").fetchall())
+
+    def etablissements(self, con, activites: set[str], categories: set[str]) -> None:
+        """Établissements actifs du répertoire SIRENE dont l'activité (NAF rév. 2) commence par l'un des codes des
+        politiques, ou dont l'unité légale est d'une de leurs catégories juridiques ; nomenclatures de l'INSEE."""
+        self.sirene: list[dict] = []
+        self.libelle_categorie: dict[str, str] = {}
+        self.libelle_activite: dict[str, str] = {}
+        if not _a(con, "brut_S347") or not (activites or categories):
+            return
+        self.libelle_categorie = dict(con.execute("SELECT code_categorie, libelle_categorie FROM brut_S347 "
+                                                  "WHERE fichier LIKE '%categories_juridiques.csv'").fetchall())
+        self.libelle_activite = dict(con.execute("SELECT code_activite, libelle_activite FROM brut_S347 "
+                                                 "WHERE fichier LIKE '%activites.csv'").fetchall())
+        motif = "^(" + "|".join(re.escape(a) for a in sorted(activites)) + ")" if activites else "^$"
+        self.sirene = _dict(con, """
+            SELECT e.siret, e.siren, e.code_commune, e.activite, e.employeur, u.categorie_juridique,
+                   u.denomination, u.sigle
+            FROM brut_S347 e JOIN brut_S347 u ON u.siren = e.siren AND u.fichier LIKE '%unites_legales.csv'
+            WHERE e.fichier LIKE '%etablissements.csv' AND e.etat = 'A' AND e.nomenclature = 'NAFRev2'
+              AND e.code_commune LIKE ? AND (regexp_matches(e.activite, ?) OR list_contains(?, u.categorie_juridique))
+            ORDER BY e.siret""", [f"{self.dep}%", motif, sorted(categories)])
 
     # ---------------------------------------------------------------- périmètres
     @cache  # noqa: B019 — un objet par publication
@@ -341,6 +374,13 @@ class Chaines:
         nom_region = con.execute("SELECT nom FROM ref_regions WHERE code = ?", [region]).fetchone()
         self.nom_region = nom_region[0] if nom_region else None
         self.r = Registres(con, dep, region, self.nom_region)
+        politiques_ = self.reg["politiques"].values()
+        self.r.etablissements(con, {a for pol in politiques_ for a in pol.get("activites", [])},
+                              {c.split("/")[0] for pol in politiques_ for c in pol.get("categories", [])})
+        self.par_siren: dict[str, list[dict]] = defaultdict(list)
+        for e in self.r.sirene:
+            self.par_siren[e["siren"]].append(e)
+        self.operateurs = {k: self._indexer(pol) for k, pol in self.reg["politiques"].items()}
         self.slugs = {("commune", c): s for c, s in con.execute(
             "SELECT code, slug FROM ref_communes WHERE departement = ?", [dep]).fetchall()}
         self.slugs |= {("epci", c): s for c, s in con.execute("SELECT code, slug FROM ref_epci").fetchall()}
@@ -425,6 +465,107 @@ class Chaines:
                     "nature": "Comptable public (DGFiP)", "tout": True, "contact": s["contact"] if s else {},
                     "sources": ["S344"] if s else []}
         raise KeyError(cle)
+
+    # ---------------------------------------------------------------- établissements (SIRENE)
+    def _indexer(self, pol: dict) -> dict[str, dict[str, list[dict]]]:
+        """Établissements actifs d'une politique, par commune : organismes de ses catégories juridiques (« 4140/68 » :
+        catégorie et début d'activité), puis établissements de ses activités."""
+        regles = [(c.split("/")[0], c.split("/")[1] if "/" in c else "") for c in pol.get("categories", [])]
+        activites = tuple(pol.get("activites", []))
+        publics: dict[str, list[dict]] = defaultdict(list)
+        secteur: dict[str, list[dict]] = defaultdict(list)
+        for e in self.r.sirene:
+            cj, act = e["categorie_juridique"] or "", e["activite"] or ""
+            if any(cj == c and act.startswith(p) for c, p in regles):
+                publics[e["code_commune"]].append(e)
+            elif activites and act.startswith(activites):
+                secteur[e["code_commune"]].append(e)
+        return {"publics": publics, "secteur": secteur}
+
+    def _activite(self, code: str) -> str:
+        libelle = self.r.libelle_activite.get(code)
+        return f"{libelle[0].lower()}{libelle[1:]} ({code})" if libelle else code
+
+    def _unite(self, siren: str, ensemble_t: set[str], retenir) -> str:
+        """Acteur d'une unité légale du répertoire, d'après ses établissements actifs retenus sur le territoire ; un
+        groupement ou une commune garde sa propre fiche."""
+        r = self.r
+        if siren in r.groupes:
+            return retenir(self._acteur_groupement(siren))
+        if siren in r.commune_de:
+            return retenir(self._acteur_commune(r.commune_de[siren]))
+        liste = [x for x in self.par_siren[siren] if x["code_commune"] in ensemble_t]
+        e = liste[0]
+        communes = sorted({x["code_commune"] for x in liste if x["code_commune"] in self.noms_communes})
+        lieux = [self.noms_communes[c] for c in communes]
+        autres = _pluriel(len(lieux) - 2, "autre commune", "autres communes")
+        ou = _liste(lieux) if len(lieux) <= 3 else f"{', '.join(lieux[:2])} et {autres}"
+        detail = " ; ".join(self._activite(a) for a in sorted({x["activite"] for x in liste})) + (f" · {ou}" if ou else "")
+        return retenir({"id": f"u:{siren}", "nom": e["denomination"] + (f" ({e['sigle']})" if e.get("sigle") else ""),
+                        "nature": r.libelle_categorie.get(e["categorie_juridique"] or "", "Personne morale"),
+                        "communes": communes, "detail": detail,
+                        "contact": {"entreprise": f"{ANNUAIRE_ENTREPRISES}/{siren}"}, "sources": ["S347"]})
+
+    def _operateurs(self, ident: str, pol: dict, communes_t: list[str], retenir) -> list[dict]:
+        """« Met en œuvre » d'après le répertoire SIRENE : organismes publics ou parapublics propres à la politique, puis
+        établissements de ses activités. Personnes morales nommées par ordre alphabétique (RG20), jamais un
+        entrepreneur individuel (RG31) ; les autres établissements sont comptés."""
+        if not self.r.sirene and not self.r.libelle_activite:
+            return []
+        index = self.operateurs[ident]
+        ensemble_t = set(communes_t)
+        sortie = []
+        publics = [e for c in communes_t for e in index["publics"].get(c, [])]
+        if publics:
+            unites = sorted({e["siren"] for e in publics})
+            nommables = sorted({e["siren"] for e in publics if e["denomination"]},
+                               key=lambda s: (self.par_siren[s][0]["denomination"], s))
+            nommes = [self._unite(s, ensemble_t, retenir) for s in nommables[:LISTE_ENTREPRISES]]
+            reste = len(unites) - len(nommes)
+            categories = sorted({self.r.libelle_categorie.get(e["categorie_juridique"], e["categorie_juridique"])
+                                 for e in publics})
+            sortie.append({
+                "texte": "Organismes publics ou parapublics propres à cette politique : "
+                         f"{_pluriel(len(unites), 'organisme')} avec au moins un établissement actif sur ce territoire"
+                         + (f" ({formater(reste)} autres non nommés ici)." if reste else "."),
+                "acteurs": nommes, "liens": [f"Catégories juridiques : {'; '.join(categories)}."], "source": "S347"})
+        activites = pol.get("activites", [])
+        if activites:
+            etabs = [e for c in communes_t for e in index["secteur"].get(c, [])]
+            employeurs = [e for e in etabs if e["employeur"] == "O"]
+            nommables = sorted({e["siren"] for e in employeurs if e["denomination"]},
+                               key=lambda s: (self.par_siren[s][0]["denomination"], s))
+            nommes = [self._unite(s, ensemble_t, retenir) for s in nommables[:LISTE_ENTREPRISES]]
+            reste = len(nommables) - len(nommes)
+            libelles = "; ".join(self._activite(a) for a in activites)
+            if etabs:
+                texte = (f"Établissements actifs dont l'activité principale relève de cette politique : "
+                         f"{_pluriel(len(etabs), 'établissement')}, dont {_pluriel(len(employeurs), 'employeur')}.")
+            else:
+                texte = "Aucun établissement actif dans les activités de cette politique sur ce territoire."
+            liens = [f"Activités retenues : {libelles}."]
+            if etabs:
+                liens.append("Nommées : les personnes morales employeuses"
+                             + (f", dont {formater(reste)} non citées ici" if reste else "")
+                             + " ; les entrepreneurs individuels sont comptés, jamais nommés.")
+                liens.append("Le répertoire dit l'activité principale déclarée, pas pour qui l'établissement travaille : "
+                             "un opérateur de la collectivité (délégation de service public, marché) se confirme par le "
+                             "contrat (pièce locale).")
+            sortie.append({"texte": texte, "acteurs": nommes, "liens": liens, "source": "S347"})
+        return sortie
+
+    def _tissu_associatif(self, communes_t: list[str]) -> dict | None:
+        """Associations actives dont le siège est sur le territoire (répertoire national des associations)."""
+        if not self.r.associations:
+            return None
+        n = sum(self.r.associations.get(c, 0) for c in communes_t)
+        return {"texte": f"Associations : {_pluriel(n, 'association active', 'associations actives')} "
+                         f"{'ont' if n > 1 else 'a'} leur siège sur ce territoire.",
+                "liens": ["Le répertoire classe l'objet de chacune dans une nomenclature nationale dont les libellés ne "
+                          "sont pas encore chargés : elles ne sont pas réparties par politique.",
+                          "Les associations sans déclaration depuis 2009 n'y figurent pas avec leur commune : elles ne "
+                          "sont pas comptées."],
+                "source": "S348"}
 
     # ---------------------------------------------------------------- élus
     def _personne(self, e: dict | None, source: str) -> dict | None:
@@ -602,8 +743,13 @@ class Chaines:
                 "texte": f"{libelles.get(type_, type_)} : {_pluriel(len(ici), 'service')} au service de ce territoire"
                          + (f" ({formater(reste)} autres non nommés ici)." if reste else "."),
                 "acteurs": nommes, "source": "S344"})
-        chaine["met_en_oeuvre"].append({"texte": "Opérateurs et prestataires (délégations de service public, marchés, "
-                                                 "conventions) : pas encore chargés.", "etat": "pas_encore",
+        chaine["met_en_oeuvre"].extend(self._operateurs(ident, pol, communes_t, retenir))
+        tissu = self._tissu_associatif(communes_t)
+        if tissu:
+            chaine["met_en_oeuvre"].append(tissu)
+        chaine["met_en_oeuvre"].append({"texte": "Contrats qui lient la collectivité à ses opérateurs (délégations de "
+                                                 "service public, marchés, conventions) : données de la commande "
+                                                 "publique pas encore chargées.", "etat": "pas_encore",
                                         "source": None})
 
         # ------------------------------------------------ finance

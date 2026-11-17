@@ -1,7 +1,7 @@
 # Attentes de T pour l'application
 
 Ce document rassemble, en un seul endroit versionné, tout ce que T a demandé pour l'application au fil des séances
-(du 5 au 16 novembre 2026), l'état de chaque demande, les décisions qui attendent T et ce qui reste à construire.
+(du 5 au 17 novembre 2026), l'état de chaque demande, les décisions qui attendent T et ce qui reste à construire.
 
 Le détail de chaque lot reste dans le bilan (`donnees/sorties/bilan-premiere-execution.md`, non versionné) et dans les
 notes de `propositions/`. Ici, une ligne par attente, avec l'endroit où la retrouver.
@@ -24,6 +24,8 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
   - une carte hiérarchique, où chaque territoire est rattaché à un plus grand (14 et 15 nov).
 - **La centralisation et l'interconnexion des données**, pour comprendre les ressorts et les moyens d'une politique
   publique. On doit savoir qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle (16 nov).
+  Le 17 nov, T juge cette typologie en six rôles faible, loin du réel : s'en tenir à ce qui est vrai et le
+  schématiser.
 - **Le maximum d'informations neutres** pour se repérer sociologiquement, sur la composition des territoires comme sur
   les décideurs (11 nov).
 - **Des visuels qui portent une lecture ambitieuse** :
@@ -35,6 +37,11 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
   capacités stratégiques (16 nov).
 - **Une direction artistique cohérente, sans mélange de couleurs**, avec une palette réfléchie par thème. On repère
   d'un coup d'œil si une donnée est une statistique officielle ou non (16 nov).
+- **Chaque lieu a ses spécificités** : ne pas comparer des territoires peu comparables. Les situations
+  municipales sont largement étayées, articulées avec les autres niveaux quand c'est utile. On comprend tout de
+  suite le territoire, ses enjeux et ses acteurs, au-delà des chiffres de l'INSEE et de la liste des élus (17 nov).
+- **Des données cohérentes avec l'échelle affichée** : sur une commune, les élus de la commune, pas ceux de la
+  métropole ; les liens, dépendances et gouvernances avec les autres niveaux sont schématisés (17 nov).
 - **La transparence des calculs** : les choix et le détail des calculs sont expliqués discrètement dans
   l'application, derrière un « ? ». Des détecteurs d'anomalies apportent une explication (7 nov).
 
@@ -55,6 +62,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 14 nov | L'espace « Produire » | fait : note avant une réunion, dossier de subvention, kits ABS et ROB | `db94b31`, `5c0550d`, `a817e2c` |
 | 15 nov | Un signe visuel de hausse ou de baisse d'une année à l'autre (par exemple, les faits de délinquance) | fait : flèches neutres, écart en nombre | `0487b76` |
 | 16 nov | Une navigation innovante et ambitieuse, sur une base cartographique, au croisement de toutes les attentes, avec des idées et des questions | proposé : une salle unique (lieu, question, temps, dossier), sept questions pour T | `propositions/navigation-salle.md` |
+| 17 nov | Le profil des collectivités, les enjeux et la lecture sont mal amenés, mal interfacés, peu exploitables, et comparent des territoires peu comparables | en cours | panneau de la carte |
 
 ### Carte tactique
 
@@ -77,6 +85,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Des lieux faciles à masquer | fait : bouton et touche L | `56f27f7` |
 | 16 nov | Toutes les variables en aplats, plus de ronds | fait | `ed2f75d` |
 | 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
+| 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | en cours | carte |
 | 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
 
 ### Tableau de bord et atouts décisifs
@@ -100,9 +109,12 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
 | 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
 | 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Les rôles « met en œuvre » et « finance » restent incomplets (SIRENE, marchés, budgets) | onglet Acteurs (`9d73815`, `5e17ece`) |
-| 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | en partie : RNE, BANATIC et HATVP sont faits, SIRENE et RNA ne le sont pas | `d1b139e` |
+| 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, lot SIRENE et RNA |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
+| 17 nov | Cohérence d'échelle : sur une commune, ne pas montrer les élus de la métropole, mais schématiser les liens, dépendances et gouvernances | en cours | onglet Acteurs |
+| 17 nov | Abandonner la typologie « compétent, décide, met en œuvre, finance, contrôle, cherche à peser », trop faible : s'en tenir à ce qui est vrai et le schématiser | en cours | onglet Acteurs |
+| 17 nov | Intégrer les données sur les maires de mon-maire.fr | en cours : contenu et licence à vérifier | section 4 |
 
 ### Données et thèmes
 
@@ -121,6 +133,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : seules les aides DETR et DSIL sont chargées. Les marchés publics sont prévus (lot 11) | idem |
 | 15 nov | La vie économique des entreprises : créations, pertes, types de marché | prévu (lot 12) | idem |
 | 16 nov | Ne pas oublier les acteurs, les politiques, les médias et les enjeux économiques | acteurs et politiques faits ; médias et enjeux économiques = lots 10 à 12 | section 5 |
+| 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | en cours | panneau de la carte |
 
 ### Méthode
 
@@ -156,6 +169,9 @@ Elles complètent `CLAUDE.md`.
   (15 nov).
 - Couleurs : une palette par thème et une direction artistique sobre ; la provenance d'une donnée se lit d'un coup
   d'œil (16 nov).
+- Échelle : une page montre les données et les personnes de son propre niveau ; les autres niveaux apparaissent
+  par leurs liens avec lui, schématisés (17 nov).
+- Pas de comparaison entre territoires peu comparables : chaque lieu a ses spécificités (17 nov).
 
 ## 4. Décisions qui attendent T
 
@@ -229,7 +245,7 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
 
-1. **SIRENE et RNA** : opérateurs, associations et établissements qui mettent en œuvre une politique.
+1. ~~**SIRENE et RNA**~~ : chargés le 17 novembre (établissements, employeurs, associations).
 2. **Ce qui finance** :
    - les marchés publics (DECP), avec leurs entreprises titulaires (22) ;
    - les balances comptables de la DGFiP ;
