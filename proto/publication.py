@@ -534,8 +534,9 @@ def publier_series(sortie: Path, modele: dict, vues: dict, sources: dict) -> dic
 
 def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources: dict | None = None,
                     anticipation: dict | None = None) -> None:
-    """Espace « Analyser » : les dimensions de `contenus/dimensions.yaml`, avec le titre, l'unité et la période de
-    chaque couche publiée, et leurs séries. Une couche ou une série absente (source pas encore intégrée) est omise."""
+    """« Lire le territoire » : les dimensions de `contenus/dimensions.yaml`, avec le titre, l'unité, la période et
+    l'origine de chaque couche publiée, et leurs séries. Une couche ou une série absente (source pas encore intégrée)
+    est omise."""
     chemin = sortie / "cartes" / "couches.json"
     if not chemin.exists():
         return
@@ -544,7 +545,7 @@ def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources:
     series = publier_series(sortie, modele, vues or {}, sources or {})
 
     def decrire(slugs: list[str]) -> list[dict]:
-        return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche")}
+        return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche", "famille")}
                 | ({"categories": True} if couches[s].get("categories") else {})
                 | ({"rapport": True} if couches[s].get("rapport") else {}) for s in slugs if s in couches]
 
@@ -600,12 +601,14 @@ def couches_du_territoire(con, noms: dict, epci_de: dict, sources: dict, reglage
             f"coalesce(TRY_CAST({c} AS DOUBLE), 0)" for c in postes.values()) + " FROM brut_S340"))
         parts: dict[str, dict[str, float]] = {}
         par_epci: dict[str, list[float]] = {}
+        dep_tot = [0.0] * (len(postes) + 1)
         for c, ls in surfaces.items():
             if c not in noms:
                 continue
             tot = [sum(x[i] or 0 for x in ls) for i in range(len(postes) + 1)]
             if tot[0]:
                 parts[c] = {p: 100 * v / tot[0] for p, v in zip(postes, tot[1:], strict=True)}
+                dep_tot = [a + b for a, b in zip(dep_tot, tot, strict=True)]
                 if epci_de.get(c):
                     cumul = par_epci.setdefault(epci_de[c], [0.0] * (len(postes) + 1))
                     par_epci[epci_de[c]] = [a + b for a, b in zip(cumul, tot, strict=True)]
@@ -636,6 +639,9 @@ def couches_du_territoire(con, noms: dict, epci_de: dict, sources: dict, reglage
                 e: (100 * t[list(postes).index(poste) + 1] / t[0], "valeur") for e, t in par_epci.items() if t[0]},
                 rampe=rampe_du_theme.get(theme))
             cou["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
+            if dep_tot[0]:
+                part = 100 * dep_tot[list(postes).index(poste) + 1] / dep_tot[0]
+                cou["departement"] = {"t": formater(part), "v": round(part, 3)}
             cou["methode"] = ["Surface du poste de Corine Land Cover (niveau 1) rapportée à celle de la commune.",
                               "Cinq classes à effectifs voisins, établies sur les communes du département."]
             sortie.append(cou)
@@ -702,6 +708,126 @@ def couches_du_territoire(con, noms: dict, epci_de: dict, sources: dict, reglage
             "sont pas comptés : l'occupation du sol et l'orientation agricole complètent la lecture.",
             f"Moins de {seuil} salariés : pas de premier secteur, comme pour les indicateurs."]
         sortie.append(cou)
+    return sortie
+
+
+def famille_de_producteur(par_producteur: dict[str, str], producteur: str | None) -> str | None:
+    """Famille de provenance d'une couche d'après son producteur ; une couche calculée cite plusieurs producteurs à la
+    suite (« INSEE, DGCL ; … ; Cerema ») : le premier cité, celui de la mesure, compte (même règle que
+    `site/src/lib/provenance.js`)."""
+    if not producteur:
+        return None
+    if producteur in par_producteur:
+        return par_producteur[producteur]
+    debuts = [k for k in par_producteur if producteur.startswith((f"{k} ;", f"{k},"))]
+    return par_producteur[max(debuts, key=len)] if debuts else None
+
+
+def annee_du_fichier(sid: str, verrou: dict | None = None) -> str | None:
+    """Année du fichier acquis, lue au verrou dans son titre (« … - 01 novembre 2026 », « rna_waldec_20261001… ») :
+    l'année d'un répertoire tenu à jour en continu, jamais écrite en dur. Un titre sans année (la base Mérimée) :
+    l'année de l'acquisition, état du répertoire ce jour-là (RG37 : une date sur chaque valeur)."""
+    entree = (lire_verrou() if verrou is None else verrou).get(sid, {})
+    for f in entree.get("fichiers", []):
+        trouvees = re.findall(r"(?<!\d)((?:19|20)\d\d)", f.get("titre", ""))
+        if trouvees:
+            return trouvees[-1]
+    return str(entree.get("acquis_le") or "")[:4] or None
+
+
+def compter_par_territoire(comptes, noms: dict, epci_de: dict, passage: dict) -> tuple[dict, dict, float]:
+    """Effectifs d'un registre par commune, par intercommunalité et pour le département. Une entrée rattachée à
+    plusieurs communes (« 21231;21166 ») compte une fois dans chacune, mais une seule fois dans l'intercommunalité
+    qu'elles partagent et une seule fois pour le département : la somme des communes la compterait deux fois. Une
+    commune absente du registre compte zéro."""
+    effectifs = dict.fromkeys(noms, 0.0)
+    par_epci = dict.fromkeys(sorted({epci_de[c] for c in noms if epci_de.get(c)}), 0.0)
+    total = 0.0
+    for codes, n in comptes:
+        lus = (x.strip().zfill(5) for x in str(codes or "").split(";") if x.strip())
+        ici = {passage.get(c, c) for c in lus} & effectifs.keys()
+        for c in ici:
+            effectifs[c] += n or 0
+        for e in {epci_de[c] for c in ici if epci_de.get(c)}:
+            par_epci[e] += n or 0
+        total += (n or 0) if ici else 0
+    return effectifs, par_epci, total
+
+
+def couches_des_registres(con, noms: dict, epci_de: dict, sources: dict, rampe_du_theme: dict,
+                          habitants: tuple[dict, dict]) -> list[dict]:
+    """Couches tirées des registres administratifs, pour « Lire le territoire » (demande de T du 17 novembre :
+    rassembler le plus possible de données et d'indicateurs) : établissements inscrits au répertoire SIRENE,
+    associations du répertoire national (RNA), immeubles protégés au titre des monuments historiques (Mérimée). Les
+    employeurs (INSEE, Flores) et les subventions de l'État (DGCL) ont déjà leur couche : pas de doublon.
+
+    Un effectif est rapporté à la population municipale, ou laissé tel quel s'il ne dépend pas du nombre d'habitants ;
+    une intercommunalité reçoit les entrées de ses communes, rapportées à sa population (RG10), le département celles
+    de toutes ses communes (`compter_par_territoire`). Une commune absente du registre compte zéro : c'est ce que dit
+    le registre, pas une estimation."""
+    passage = dict(con.execute("SELECT ancien_code, code FROM ref_passage").fetchall()) if existe(con, "ref_passage") \
+        else {}
+    communes_hab, epci_hab = habitants
+    dep_hab = sum(communes_hab.values())
+    sortie = []
+
+    def ajouter(titre: str, theme: str, sid: str, comptes, pour: float | None, unite: str, decimales: int,
+                effectif: str, periode: str | None, methode: list[str]) -> None:
+        effectifs, par_epci, total = compter_par_territoire(comptes, noms, epci_de, passage)
+        etat = lambda v: (v, "zero" if v == 0 else "valeur")  # noqa: E731
+        lignes = {c: etat(v) for c, v in effectifs.items()}
+        lignes_epci = {e: etat(v) for e, v in par_epci.items()}
+        if pour:
+            lignes, lignes_epci = rapporter(lignes, communes_hab, pour), rapporter(lignes_epci, epci_hab, pour)
+            total = total * pour / dep_hab if dep_hab else None
+        rampe = rampe_du_theme.get(theme)
+        cou = cartographie.couche(slug(titre), titre, theme, unite, sources[sid]["producteur"], periode, decimales,
+                                  lignes, rampe=rampe)
+        sous = cartographie.couche(slug(titre), titre, theme, unite, "", None, decimales, lignes_epci, rampe=rampe)
+        cou["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
+        if total is not None:
+            cou["departement"] = {"t": formater(total, decimales), "v": round(total, 3)}
+        if pour:
+            for c, v in effectifs.items():  # l'effectif d'origine accompagne le taux au survol
+                if "t" in cou["valeurs"].get(c, {}):  # « 1 association active », « 3 associations actives »
+                    mots = effectif if v >= 2 else re.sub(r"(\w+)s\b", r"\1", effectif)
+                    cou["valeurs"][c]["o"] = f"{formater(v)} {mots}"
+            cou["rapport"] = True
+            fois = f" × {formater(pour)}" if pour != 1 else ""
+            calcul = (f"Rapporté à la population municipale publiée{fois} ; une intercommunalité additionne ses "
+                      "communes.")
+        else:
+            calcul = "Effectif de la commune ; une intercommunalité additionne ses communes."
+        cou["methode"] = [*methode, f"{calcul} Classes à effectifs voisins, établies sur les communes du département.",
+                          "Couche hors du registre des indicateurs : à valider."]
+        sortie.append(cou)
+
+    if existe(con, "brut_S347") and {"code_commune", "etat"} <= set(colonnes(con, "brut_S347")):
+        ajouter("Établissements inscrits au répertoire SIRENE pour 1 000 habitants", "Emploi et économie", "S347",
+                con.execute("SELECT CAST(code_commune AS VARCHAR), count(*) FROM brut_S347 "
+                            "WHERE fichier LIKE '%etablissements.csv' AND etat = 'A' GROUP BY 1").fetchall(),
+                1000, "pour 1 000 habitants", 1, "établissements actifs", annee_du_fichier("S347"),
+                ["Établissements actifs inscrits au répertoire SIRENE, quelle que soit leur activité : entreprises, "
+                 "associations, administrations, mais aussi sociétés civiles immobilières et entrepreneurs sans "
+                 "activité réelle. Le répertoire compte des inscriptions, pas une activité mesurée : les employeurs, "
+                 "d'après l'INSEE, ont leur propre couche."])
+    if existe(con, "brut_S348") and {"code_commune", "position"} <= set(colonnes(con, "brut_S348")):
+        ajouter("Associations actives pour 1 000 habitants", "Revenus et social", "S348", con.execute(
+            "SELECT CAST(code_commune AS VARCHAR), count(*) FROM brut_S348 WHERE position = 'A' GROUP BY 1").fetchall(),
+            1000, "pour 1 000 habitants", 1, "associations actives", annee_du_fichier("S348"),
+            ["Associations dont le siège est dans la commune et que le répertoire national des associations dit "
+             "actives. Une association qui a cessé toute activité sans se déclarer dissoute reste comptée : le "
+             "nombre dit l'inscription, pas la vitalité."])
+    if existe(con, "brut_S331") and "COG_Insee_lors_de_la_protection" in colonnes(con, "brut_S331"):
+        ajouter("Immeubles protégés au titre des monuments historiques", "Environnement et risques", "S331",
+                con.execute("SELECT CAST(\"COG_Insee_lors_de_la_protection\" AS VARCHAR), count(*) FROM brut_S331 "
+                            "GROUP BY 1").fetchall(),
+                None, "immeubles protégés", 0, "immeubles protégés", annee_du_fichier("S331"),
+                ["Immeubles classés ou inscrits au titre des monuments historiques (base Mérimée), rattachés à la "
+                 "commune où ils ont été protégés, puis à la commune d'aujourd'hui. Chacun crée en général un "
+                 "périmètre de protection de ses abords, où les travaux passent par l'architecte des bâtiments de "
+                 "France. Un immeuble protégé sur plusieurs communes compte dans chacune, mais une seule fois pour "
+                 "leur intercommunalité et pour le département."])
     return sortie
 
 
@@ -795,6 +921,7 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
             if epci_de.get(c):
                 par_epci[epci_de[c]] = par_epci.get(epci_de[c], 0) + x
         denominateurs[k] = (denominateurs[k], par_epci)
+    dep = communes[0]["departement"]
     couches = []
     for ind, d in defs.items():
         if d["agregation"] == "categorie":
@@ -827,13 +954,24 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
             if "t" in couches[-1]["valeurs"].get(c, {}):
                 unite = d["unite"] if v >= 2 else re.sub(r"^(\w+)s\b", r"\1", d["unite"])  # « 1 élève », « 0 friche »
                 couches[-1]["valeurs"][c]["o"] = f"{formater(v, d['decimales'])} {unite}"
-        # Échelle intercommunale (espace « Analyser ») : valeurs d'EPCI recalculées depuis les numérateurs et
+        # Échelle intercommunale (« Lire le territoire ») : valeurs d'EPCI recalculées depuis les numérateurs et
         # dénominateurs (RG10), classées entre elles ; un indicateur non additionnable n'en a pas.
         if any(e in ("valeur", "zero") for _, e in lignes_epci.values()):
             sous = cartographie.couche(slug(titre), titre, d["theme"], unite, "", None, decimales, lignes_epci,
                                        "aplats", [-1, -0.25, 0.25, 1] if divergente else None, divergente,
                                        rampe=rampe)
             couches[-1]["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
+        # Valeur du département, repère de lecture à toutes les échelles : celle du producteur, ou le taux recalculé
+        # sur l'ensemble des communes pour une couche rapportée à la population ou à la surface.
+        dv = con.execute("SELECT valeur, etat FROM valeurs WHERE type = 'departement' AND code = ? AND indicateur = ?",
+                         [dep, ind]).fetchall()
+        if len(dv) == 1 and dv[0][0] is not None and dv[0][1] in ("valeur", "zero"):
+            v = dv[0][0]
+            if r:
+                den = sum(denominateurs[r["par"]][0].values())
+                v = v * r["pour"] / den if den else None
+            if v is not None:
+                couches[-1]["departement"] = {"t": formater(v, decimales, divergente), "v": round(v, 3)}
         if divergente:
             classes = "Seuils fixes, symétriques autour de zéro : une baisse et une hausse se lisent de la même façon."
         else:
@@ -858,6 +996,10 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
             "densite-de-population", "Densité de population", "Démographie", "habitants par km²",
             f"{sources['S001']['producteur']} ; {sources['S077']['producteur']}", periode_population, 1, densite,
             seuils=cartographie.SEUILS_DENSITE, rampe=rampe_du_theme.get("Démographie")))
+        pop = sum((n["population"] or 0) for c, n in noms.items() if surfaces.get(c))
+        surf = sum(surfaces[c] for c in noms if surfaces.get(c)) / 1e6
+        if surf:
+            couches[0]["departement"] = {"t": formater(pop / surf, 1), "v": round(pop / surf, 3)}
         couches[0]["methode"] = ["Population municipale ÷ surface de la commune (fichier du Cerema), en "
                                  "habitants par km².",
                                  "Seuils fixes, repris des maquettes de la conception. Couche hors du registre des "
@@ -865,6 +1007,11 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
     if existe(con, "brut_S333") or existe(con, "brut_S334"):
         couches.append(couche_nuances(con, communes, sources))
     couches += couches_du_territoire(con, noms, epci_de, sources, reglage, rampe_du_theme)
+    couches += couches_des_registres(con, noms, epci_de, sources, rampe_du_theme, denominateurs["habitants"])
+    # Origine de chaque couche (statistique publique, registre…), d'après le producteur de sa mesure.
+    par_producteur = {s["producteur"]: s["famille"] for s in sources.values() if s.get("famille")}
+    for c in couches:
+        c["famille"] = famille_de_producteur(par_producteur, c.get("source"))
     jetons = cartographie.jetons_atlas()
     communes_fond = [{"c": c, "n": noms[c]["nom"], "s": noms[c]["slug"], "e": noms[c]["epci"], "d": g["d"], "x": g["x"],
                       "y": g["y"]} for c, g in fond["communes"].items() if c in noms]

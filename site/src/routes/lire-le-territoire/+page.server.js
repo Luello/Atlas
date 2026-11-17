@@ -12,6 +12,8 @@ export function load() {
 		definitions: Object.fromEntries(lireCatalogue().map((e) => [e.slug, e.definition])),
 		glossaire: lireGlossaire().map(({ terme, definition }) => ({ terme, definition })),
 		departement: meta.departement,
+		// Familles de provenance (statistique publique, registre…) : l'origine de chaque couche.
+		familles: meta.provenances ?? {},
 		miseAJour: meta.mise_a_jour,
 		dimensions: { largeur, hauteur }
 	};

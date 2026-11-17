@@ -1,5 +1,5 @@
 /* Styles propres à une seule page : hors de la feuille commune, que chaque page intègre ; elle reste ainsi sous le seuil d'intégration (H2). */
-/* Espace « Analyser » : carte de travail multicouche */
+/* « Lire le territoire » : carte de travail multicouche */
 .analyse-tete {
 	align-items: flex-end;
 }
@@ -97,7 +97,7 @@
 	stroke-width: 2;
 }
 
-/* Axe du temps de l'espace « Analyser » */
+/* Axe du temps de « Lire le territoire » */
 .frise {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -178,4 +178,49 @@
 	margin: 0 0 6px;
 	padding-left: 18px;
 	font-size: 13px;
+}
+
+/* Origine des couches : un filtre par famille de provenance */
+.origines {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	margin: 0 0 12px;
+}
+
+.origine {
+	min-height: 32px;
+	padding: 0 12px;
+	border: 1px solid var(--filet);
+	border-radius: var(--rayon-pilule);
+	background: var(--surface);
+	color: var(--encre);
+	font: 500 13px/1 var(--font-sans);
+	cursor: pointer;
+}
+
+.origine[aria-pressed='true'] {
+	border-color: var(--encre);
+	box-shadow: inset 0 0 0 1px var(--encre);
+}
+
+.origine .num {
+	color: var(--encre-3);
+}
+
+.panneau-origine {
+	grid-column: 1 / -1;
+}
+
+/* Repère du département sur la barre de position : un trait, distinct de la médiane des communes */
+.position .position__departement {
+	top: -3px;
+	width: 0;
+	height: 16px;
+	border-left: 2px dashed var(--encre);
+}
+
+.legende-departement {
+	margin: 2px 0 6px;
 }

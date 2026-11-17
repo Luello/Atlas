@@ -520,7 +520,8 @@ def _marche(m: dict) -> dict:
     """Un marché publié : son objet, puis la date, le titulaire et le montant déclaré."""
     objet = m["objet"] if len(m["objet"]) <= OBJET_MARCHE else m["objet"][:OBJET_MARCHE].rsplit(" ", 1)[0] + " …"
     t, n = m["titulaires"], m.get("nombre_titulaires") or len(m["titulaires"])
-    titulaire = None
+    # Un marché tout juste notifié n'a souvent pas encore de titulaire publié : on le dit plutôt que de le taire.
+    titulaire = "titulaire non publié"
     if t:
         titulaire = "titulaire : " + (t[0]["nom"] or TITULAIRES_NON_NOMMES[t[0]["statut"]]) + (
             f" et {_pluriel(n - 1, 'cotitulaire')}" if n > 1 else "")

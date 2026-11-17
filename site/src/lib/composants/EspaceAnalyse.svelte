@@ -1,17 +1,20 @@
 <script>
-	// Espace « Analyser » : une carte de travail à plusieurs couches, organisée par dimensions d'analyse.
-	// Un mode de carte par dimension ; un aplat et des cercles superposés ; deux échelles (communes,
-	// intercommunalités) ; un panneau pour le territoire choisi ; des définitions qui s'ouvrent les unes dans les
-	// autres ; des territoires épinglés, comparés côte à côte.
+	// « Lire le territoire » (demande de T du 17 novembre) : cartographier les données et les indicateurs aux échelles
+	// des collectivités, en rassembler le plus possible et dire l'origine de chacun (statistique publique, registre
+	// administratif, déclaration…). Un mode de carte par dimension ; un aplat et des cercles superposés ; communes et
+	// intercommunalités, la valeur du département en repère ; un panneau pour le territoire choisi ; des définitions qui
+	// s'ouvrent les unes dans les autres ; des territoires épinglés, comparés côte à côte.
 	// Tout l'état tient dans l'adresse (partageable) : rien n'est mémorisé chez le visiteur (RG31).
 	// Aucun classement (RG20) : les listes restent alphabétiques, la position se lit dans la distribution.
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import '../styles/analyser.css';
 	import { lienApercu, lienComparer, lienIndicateur, lienTerritoire } from '../liens.js';
+	import { COURTS } from '../provenance.js';
 	import { dateLongue, formaterNombre, normaliser } from '../texte.js';
+	import Provenance from './Provenance.svelte';
 
-	let { analyse, definitions, glossaire, departement, miseAJour, dimensions } = $props();
+	let { analyse, definitions, glossaire, departement, miseAJour, dimensions, familles = {} } = $props();
 	const RAYON = 80;
 	const MAX_EPINGLES = 4;
 	const premiere = () => analyse.dimensions[0];
@@ -37,8 +40,23 @@
 	let annee = $state(null); // année de fin de la frise ; l'année de départ est la première de la série
 	let defile = $state(false);
 
+	// Origine de chaque couche : les familles de `contenus/provenances.yaml`, dans cet ordre ; un filtre les isole.
+	const ORDRE_ORIGINES = ['statistique', 'administratif', 'declaratif', 'local', 'contribution'];
+	let origine = $state('');
+	const deLOrigine = (c) => !origine || (ORDRE_ORIGINES.includes(c.famille) ? c.famille : 'autre') === origine;
+	function parOrigine(liste) {
+		const groupes = ORDRE_ORIGINES.map((f) => ({ f, couches: liste.filter((c) => c.famille === f) }));
+		groupes.push({ f: 'autre', couches: liste.filter((c) => !ORDRE_ORIGINES.includes(c.famille)) });
+		return groupes.filter((g) => g.couches.length);
+	}
+	const nomOrigine = (f) => familles[f]?.libelle ?? 'Origine non classée';
+	const toutes = $derived(analyse.dimensions.flatMap((d) => [...d.aplats, ...d.symboles]));
+	const origines = $derived(parOrigine(toutes).map((g) => ({ f: g.f, n: g.couches.length })));
+
 	const dim = $derived(analyse.dimensions.find((d) => d.id === dimId));
-	const indicateurs = $derived([...dim.aplats, ...dim.symboles]);
+	const aplats = $derived(dim.aplats.filter(deLOrigine));
+	const symboles = $derived(dim.symboles.filter(deLOrigine));
+	const indicateurs = $derived([...aplats, ...symboles]);
 	const enEpci = $derived(echelle === 'epci');
 	const parCode = $derived(new Map((fond?.communes ?? []).map((c) => [c.c, { ...c, type: 'commune' }])));
 	// Une intercommunalité : ses communes du département, et le centre de leurs centres pour placer son cercle.
@@ -193,15 +211,25 @@
 
 	function ecrireAdresse() {
 		const u = new URL(location.href);
-		const p = { d: dimId, a: aplat, s: symbole, y: aplat.startsWith('t:') && annee ? String(annee) : '', n: enEpci ? 'epci' : '', c: choisie?.c ?? '', e: epingles.join(',') };
+		const p = { d: dimId, a: aplat, s: symbole, y: aplat.startsWith('t:') && annee ? String(annee) : '', n: enEpci ? 'epci' : '', o: origine, c: choisie?.c ?? '', e: epingles.join(',') };
 		for (const [k, v] of Object.entries(p)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
 		history.replaceState(history.state, '', u);
+	}
+	function changerOrigine(f) {
+		origine = f;
+		// La couche montrée reste si elle est de cette origine ; sinon la première qui l'est, ou aucune.
+		const vus = dim.aplats.filter(deLOrigine);
+		if (aplat && !aplat.startsWith('t:') && !vus.some((c) => c.slug === aplat)) aplat = vus[0]?.slug ?? '';
+		if (aplat.startsWith('t:') && f && f !== 'statistique') aplat = vus[0]?.slug ?? '';
+		if (symbole && !dim.symboles.filter(deLOrigine).some((c) => c.slug === symbole)) symbole = '';
+		ecrireAdresse();
 	}
 	function changerDimension(id) {
 		dimId = id;
 		const d = analyse.dimensions.find((x) => x.id === id);
-		aplat = d.aplats[0]?.slug ?? '';
-		symbole = d.aplats.length ? '' : (d.symboles[0]?.slug ?? '');
+		const vus = d.aplats.filter(deLOrigine);
+		aplat = vus[0]?.slug ?? '';
+		symbole = vus.length ? '' : (d.symboles.filter(deLOrigine)[0]?.slug ?? '');
 		ouverte = null;
 		annee = null;
 		defile = false;
@@ -226,6 +254,7 @@
 			symbole = d.symboles.some((x) => x.slug === q.get('s')) ? q.get('s') : d.aplats.length ? '' : (d.symboles[0]?.slug ?? '');
 		}
 		if (q.get('n') === 'epci') echelle = 'epci';
+		if (origines.some((g) => g.f === q.get('o'))) changerOrigine(q.get('o'));
 		pret = true;
 		const r = await fetch(resolve('/cartes/fond.json'));
 		fond = await r.json();
@@ -272,7 +301,10 @@
 		const p = (x) => ((x - d.min) / (d.max - d.min)) * 100;
 		const cote = v > d.q3 ? 'au-dessus de la moitié centrale' : v < d.q1 ? 'au-dessous de la moitié centrale' : 'dans la moitié centrale';
 		const qui = t.type === 'epci' ? 'des intercommunalités' : 'des communes';
-		return { v: p(v), q1: p(d.q1), q3: p(d.q3), med: p(d.mediane), texte: `${cote} ${qui} du département` };
+		// Repère du département, quand il tombe dans l'étendue des valeurs.
+		const dep = couches[slug]?.departement?.v;
+		const repere = typeof dep === 'number' && dep >= d.min && dep <= d.max ? p(dep) : null;
+		return { v: p(v), q1: p(d.q1), q3: p(d.q3), med: p(d.mediane), dep: repere, texte: `${cote} ${qui} du département` };
 	}
 
 	function borner(l, x, y) {
@@ -368,7 +400,7 @@
 
 <header class="page-tete page-tete--seule analyse-tete">
 	<div>
-		<p class="surtitre">Analyser · {departement.nom}</p>
+		<p class="surtitre">Lire le territoire · {departement.nom}</p>
 		<h1 class="serif">{dim.nom}</h1>
 		<p class="chapo">{dim.question}</p>
 	</div>
@@ -387,6 +419,16 @@
 	{/each}
 </nav>
 
+<div class="origines" role="group" aria-label="Origine des données">
+	<span class="legende">{toutes.length} couches, selon leur origine :</span>
+	<button type="button" class="origine" aria-pressed={!origine} onclick={() => changerOrigine('')}>Toutes</button>
+	{#each origines as g (g.f)}
+		<button type="button" class="origine" aria-pressed={origine === g.f} title={familles[g.f]?.explication} onclick={() => changerOrigine(origine === g.f ? '' : g.f)}>
+			{familles[g.f]?.libelle ?? 'Non classée'} <span class="num">{g.n}</span>
+		</button>
+	{/each}
+</div>
+
 <div class="couches">
 	<div class="at-vues echelle-analyse" role="group" aria-label="Échelle">
 		<button type="button" aria-pressed={!enEpci} onclick={() => changerEchelle('communes')}>Communes</button>
@@ -396,20 +438,24 @@
 		<span>Aplat</span>
 		<select bind:value={aplat} onchange={ecrireAdresse}>
 			<option value="">Aucun</option>
-			{#each dim.aplats as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
-			{#if (dim.series ?? []).some((s) => s.carte)}
+			{#each parOrigine(aplats) as g (g.f)}
+				<optgroup label={nomOrigine(g.f)}>
+					{#each g.couches as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
+				</optgroup>
+			{/each}
+			{#if (dim.series ?? []).some((s) => s.carte) && (!origine || origine === 'statistique')}
 				<optgroup label="Dans le temps">
 					{#each dim.series.filter((s) => s.carte) as s (s.id)}<option value="t:{s.id}">{s.titre} : évolution</option>{/each}
 				</optgroup>
 			{/if}
 		</select>
 	</label>
-	{#if dim.symboles.length}
+	{#if symboles.length}
 		<label class="filtre">
 			<span>Cercles</span>
 			<select bind:value={symbole} onchange={ecrireAdresse}>
 				<option value="">Aucun</option>
-				{#each dim.symboles as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
+				{#each symboles as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
 			</select>
 		</label>
 	{/if}
@@ -489,10 +535,12 @@
 						<li>
 							<button type="button" class="definition-lien" aria-expanded={ouverte === i.slug} onclick={() => { ouverte = ouverte === i.slug ? null : i.slug; terme = null; }}>{i.titre}</button>
 							<b class="num">{texteDe(couches[i.slug], choisie)}</b>
+							{#if i.famille}<span class="panneau-origine"><Provenance famille={i.famille} {familles} /></span>{/if}
 							{#if pos}
 								<span class="position" title={pos.texte} aria-label={pos.texte}>
 									<i class="position__centre" style:left="{pos.q1}%" style:width="{Math.max(1, pos.q3 - pos.q1)}%"></i>
 									<i class="position__mediane" style:left="{pos.med}%"></i>
+									{#if pos.dep !== null}<i class="position__departement" style:left="{pos.dep}%" title="{departement.nom} : {couches[i.slug].departement.t} {couches[i.slug].unite}"></i>{/if}
 									<i class="position__valeur" style:left="{pos.v}%"></i>
 								</span>
 								<small class="legende">{pos.texte}{i.periode ? ` · ${i.periode.replace('-', ' à ')}` : ''}</small>
@@ -508,7 +556,8 @@
 											<p>{terme.definition}</p>
 										</div>
 									{/if}
-									<p class="legende">Source : {couches[i.slug]?.source}{#if i.fiche}{' · '}<a href={lienIndicateur(i.fiche)}>fiche de l'indicateur</a>{/if}</p>
+									{#if couches[i.slug]?.departement}<p class="legende">{departement.nom} : <span class="num">{couches[i.slug].departement.t}</span> {couches[i.slug].unite}.</p>{/if}
+									<p class="legende">Source : {couches[i.slug]?.source}{#if i.famille}{' · '}{familles[i.famille]?.libelle ?? COURTS[i.famille]}{/if}{#if i.fiche}{' · '}<a href={lienIndicateur(i.fiche)}>fiche de l'indicateur</a>{:else}{' · '}couche calculée pour la carte, hors du registre des indicateurs{/if}</p>
 								</div>
 							{/if}
 						</li>
@@ -549,6 +598,7 @@
 				<p class="surtitre">Pour qui, pour quoi</p>
 				<p><b>Métiers :</b> {dim.metiers.join(', ')}.</p>
 				<p><b>Documents :</b> {dim.usages.join(', ')}.</p>
+				<p><b>Origine des couches :</b> {parOrigine([...dim.aplats, ...dim.symboles]).map((g) => `${g.couches.length} ${(familles[g.f]?.libelle ?? 'non classée').toLowerCase()}`).join(', ')}.</p>
 				<p class="legende">Survolez un territoire pour lire ses valeurs ; cliquez pour ouvrir son panneau, l'épingler et comparer.</p>
 				{#if dim.id === 'population' && analyse.anticiper}
 				<h3 class="panneau-titre">Ce qui vient : {analyse.anticiper.departement}</h3>
@@ -572,6 +622,8 @@
 		{#if coucheAplat}
 			<div class="at-legende">
 				<p class="at-legende__titre">{coucheAplat.titre} <small>({coucheAplat.unite})</small></p>
+				<p class="legende"><Provenance famille={coucheAplat.famille} {familles} /> {coucheAplat.source}{coucheAplat.periode ? `, ${coucheAplat.periode.replace('-', ' à ')}` : ''}</p>
+				{#if coucheAplat.departement}<p class="legende legende-departement">{departement.nom} : <b class="num">{coucheAplat.departement.t}</b> {coucheAplat.unite}</p>{/if}
 				{#if legende}
 					{#each legende.classes as c (c.libelle)}
 						<div class="at-legende__ligne"><span class="at-legende__case" style:background="var({c.teinte})"></span><span class="num">{c.libelle}</span><span class="at-legende__compte">{c.n}</span></div>
@@ -601,6 +653,7 @@
 					<tr>
 						<th scope="col">Indicateur</th>
 						{#each epinglees as p (p.c)}<th scope="col" class="n">{p.n} <button type="button" class="retirer" aria-label="Retirer {p.n}" onclick={() => basculerEpingle(p.c)}>×</button></th>{/each}
+						<th scope="col" class="n">{departement.nom}</th>
 						<th scope="col" class="n">Médiane des communes du département</th>
 					</tr>
 				</thead>
@@ -609,6 +662,7 @@
 						<tr>
 							<th scope="row">{i.titre}</th>
 							{#each epinglees as p (p.c)}<td class="n num">{texteDe(couches[i.slug], p)}</td>{/each}
+							<td class="n num">{couches[i.slug]?.departement ? `${couches[i.slug].departement.t} ${couches[i.slug].unite}` : '—'}</td>
 							<td class="n num">{mediane(i.slug, 'commune')}</td>
 						</tr>
 					{/each}

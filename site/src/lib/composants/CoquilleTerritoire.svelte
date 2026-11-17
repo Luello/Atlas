@@ -144,7 +144,7 @@
 					<a href={lienComparaison(t.slug)} aria-current={route.endsWith('/comparaison') ? 'page' : undefined}>Aux communes semblables</a>
 				{/if}
 				<a href={lienComparer([t.code])}>Avec d'autres territoires</a>
-				<a href={resolve('/analyser') + '/'}>Sur la carte d'analyse</a>
+				<a href={`${resolve('/lire-le-territoire')}/${t.type === 'commune' ? `?c=${t.code}` : t.type === 'epci' ? `?n=epci&c=${t.code}` : ''}`}>Dans « Lire le territoire »</a>
 				<p class="terr__groupe">Produire</p>
 				<a href={lienFiche(t.type, t.slug)} aria-current={route.endsWith('/fiche') ? 'page' : undefined}>Fiche à imprimer</a>
 				<a href={lienProduire(t.type, t.slug, 'reunion')} aria-current={route.endsWith('/reunion') ? 'page' : undefined}>Note avant une réunion</a>

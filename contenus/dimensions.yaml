@@ -1,4 +1,4 @@
-# Dimensions d'analyse de l'espace « Analyser » : chaque dimension est un mode de carte. Elle relie les questions
+# Dimensions de « Lire le territoire » (ex-« Analyser ») : chaque dimension est un mode de carte. Elle relie les questions
 # stratégiques des agents, les métiers qui les posent et les couches calculées qui y répondent.
 # Brouillon du prototype, tiré de l'analyse des besoins des agents (diversité des postes et des missions) ;
 # l'ordre suit la priorité des besoins. À relire avec T : les thèmes du registre V1 ne changent pas, cette grille
@@ -60,6 +60,7 @@ dimensions:
       - part-des-foyers-fiscaux-imposes
       - part-des-personnes-sans-diplome
       - eleves-des-ecoles-pour-1-000-habitants
+      - associations-actives-pour-1-000-habitants
     symboles: []
 
   - id: economie
@@ -76,6 +77,7 @@ dimensions:
       - part-des-actifs-travaillant-hors-de-leur-commune-de-residence
       - etablissements-employeurs-pour-1-000-habitants
       - creations-d-entreprises-pour-1-000-habitants
+      - etablissements-inscrits-au-repertoire-sirene-pour-1-000-habitants
     symboles: []
     series:
       - {id: emplois, theme: emploi-et-economie, vue: emplois, serie: Emplois sur place, carte: true}
@@ -133,6 +135,7 @@ dimensions:
       - arretes-de-catastrophe-naturelle
       - consommation-residentielle-d-electricite-et-de-gaz-par-habitant
       - puissance-d-electricite-renouvelable-installee-par-habitant
+      - immeubles-proteges-au-titre-des-monuments-historiques
     symboles: []
     series:
       - {id: consommation-logements, theme: energie, vue: residentiel, carte: true}

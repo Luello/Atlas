@@ -124,7 +124,7 @@
 			{/each}
 		</ul>
 	{:else if pret}
-		<p class="legende">Ajoutez au moins deux territoires. Depuis l'espace « Analyser », les territoires épinglés s'ouvrent ici directement.</p>
+		<p class="legende">Ajoutez au moins deux territoires. Depuis « Lire le territoire », les territoires épinglés s'ouvrent ici directement.</p>
 	{/if}
 </section>
 

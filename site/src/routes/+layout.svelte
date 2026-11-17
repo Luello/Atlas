@@ -11,7 +11,7 @@
 	let { children } = $props();
 	const NAV = [
 		{ href: resolve('/communes') + '/', libelle: 'Territoires', prefixes: ['/communes', '/intercommunalites', '/departements', '/groupes'] },
-		{ href: resolve('/analyser') + '/', libelle: 'Analyser', prefixes: ['/analyser', '/cartes'] },
+		{ href: resolve('/lire-le-territoire') + '/', libelle: 'Lire le territoire', prefixes: ['/lire-le-territoire', '/cartes'] },
 		{ href: resolve('/indicateurs') + '/', libelle: 'Indicateurs', prefixes: ['/indicateurs'] },
 		{ href: resolve('/sources-et-methode') + '/', libelle: 'Sources et méthode', prefixes: ['/sources-et-methode'] }
 	];

@@ -25,10 +25,10 @@ PY = sys.executable
 # Sortie console en UTF-8 dans les processus lancés, même quand elle est redirigée (Windows : cp1252 sinon).
 ENV = os.environ | {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 # Pages mesurées par Lighthouse (H2) : accueil, petite commune, grande commune, intercommunalité,
-# page thème la plus fournie, fiche d'indicateur et explorateur de cartes.
+# page thème la plus fournie, fiche d'indicateur, explorateur de cartes et « Lire le territoire ».
 PAGES_MESUREES = ["/", "/communes/21425-montbard/", "/communes/21231-dijon/",
                   "/intercommunalites/242101434-cc-du-pays-chatillonnais/", "/communes/21231-dijon/logement/",
-                  "/indicateurs/r01-niveau-de-vie-median/", "/cartes/densite-de-population/", "/analyser/"]
+                  "/indicateurs/r01-niveau-de-vie-median/", "/cartes/densite-de-population/", "/lire-le-territoire/"]
 
 
 class Echec(Exception):

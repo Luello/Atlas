@@ -26,7 +26,8 @@ choisit l'inverse : deux espaces, avec deux rôles.
 | Postes les plus concernés | Chargé d'études, finances, urbanisme | DGS, secrétaire de mairie, cabinet, chef de projet, développeur économique |
 | Règle de lecture | Exhaustivité, origine de chaque donnée | Pertinence pour l'action, la source toujours accessible |
 
-« Lire le territoire » est en cours de construction. « Territoire » attend la discussion.
+« Lire le territoire » a une première version : couches regroupées par origine, valeur du département en repère,
+couches tirées des registres. « Territoire » attend la discussion.
 
 ## 3. « Au-delà des données » : une hypothèse
 

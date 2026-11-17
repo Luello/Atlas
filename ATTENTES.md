@@ -87,7 +87,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
 | 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | fait : calques relief (IGN), occupation du sol (CORINE Land Cover) et habitants au carreau de 200 m (INSEE) ; seuils des carreaux à valider (décision 32) | `776fec4` |
 | 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
-| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en cours | lot « Lire le territoire » |
+| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en partie : onglet renommé ; couches regroupées et filtrées par origine (statistique publique, registre, déclaration) ; valeur du département en repère, aux échelles de la commune et de l'intercommunalité ; trois couches de plus tirées des registres (établissements SIRENE, associations, monuments historiques). Reste à rassembler davantage (section 5, point 3) | lot « Lire le territoire » |
 | 17 nov | L'onglet principal (Territoire) : une base cartographique tactique, orientée vers un avantage décisif dans l'appréhension du territoire au-delà des données, au croisement des besoins des acteurs de terrain des collectivités | attend T : à discuter (décision 36) | `propositions/carte-tactique.md` |
 
 ### Tableau de bord et atouts décisifs
@@ -132,7 +132,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Un plan de kits de documents réglementaires | fait : huit kits planifiés, deux construits (ABS, ROB) | `propositions/kits-documents.md` |
 | 15 nov | Des familles de thèmes et des questions tirées des besoins des collectivités | fait | `7a932b0` |
 | 15 nov | La presse locale : ce qui se dit, par thème, dans toute l'application | prévu (lot 10) | `propositions/suite-et-anticipation.md` |
-| 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : aides DETR et DSIL ; marchés publics notifiés par les acheteurs publics du département (données essentielles de la commande publique), avec leurs titulaires, dans l'onglet « Situation » (décisions 22, 33, 34 et 35) ; avis de marché à venir (BOAMP) non chargés | lot marchés publics |
+| 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : aides DETR et DSIL ; marchés publics notifiés par les acheteurs publics du département (données essentielles de la commande publique), avec leurs titulaires, dans l'onglet « Situation » (décisions 22, 33, 34 et 35) ; avis de marché à venir (BOAMP) non chargés | `a43aecd` |
 | 15 nov | La vie économique des entreprises : créations, pertes, types de marché | prévu (lot 12) | idem |
 | 16 nov | Ne pas oublier les acteurs, les politiques, les médias et les enjeux économiques | acteurs et politiques faits ; médias et enjeux économiques = lots 10 à 12 | section 5 |
 | 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | fait : employeurs nommés, associations, mairie et horaires, équipements présents et absents, comptes et projets aidés, rattachements ; liens aux autres niveaux dans le schéma | `200d18b` |
@@ -145,7 +145,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 6 nov | Mesurer l'INP | fait : tâche `python taches.py inp` | `6e1b3c8` |
 | 13 nov | Prévoir en détail l'organisation de la suite | fait | `propositions/suite-et-anticipation.md` |
 | 14 nov | Approfondir les besoins des agents, selon la diversité des postes et des missions | fait : la fiche « rendez-vous » devient une note avant une réunion | bilan, 14 nov |
-| 16 nov | Dix postes des collectivités, cinq besoins clés, dix pratiques du quotidien, et dix fonctions clés à en tirer | analyse faite, à valider par T. Deux manques en ressortent : l'export sourcé et la veille (section 5, points 4 à 6) | `propositions/postes-besoins-fonctions.md` |
+| 16 nov | Dix postes des collectivités, cinq besoins clés, dix pratiques du quotidien, et dix fonctions clés à en tirer | analyse faite, à valider par T. Deux manques en ressortent : l'export sourcé et la veille (section 5, points 6 à 8) | `propositions/postes-besoins-fonctions.md` |
 | 14 nov | Mener les lots suivants en parallèle | fait : lots 15, 16 et 17 | `5a92f99`, `e08358e` |
 
 ## 3. Règles posées par T en séance
@@ -166,7 +166,7 @@ Elles complètent `CLAUDE.md`.
 - Nuances politiques :
   - affichées en couleur (décision du soir du 15 nov, qui renverse celle du matin) ;
   - toujours la nuance attribuée par le ministère, avec son libellé officiel ;
-  - jamais croisées dans « Analyser » ni utilisées pour comparer.
+  - jamais croisées dans « Lire le territoire » (ex-« Analyser ») ni utilisées pour comparer.
 - Photos de personnes : les parlementaires seulement, si la licence le permet ; des initiales pour les élus locaux
   (15 nov).
 - Couleurs : une palette par thème et une direction artistique sobre ; la provenance d'une donnée se lit d'un coup
@@ -294,18 +294,23 @@ Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 don
    - les balances comptables de la DGFiP ;
    - les taux du versement mobilité (URSSAF) ;
    - les opérateurs de transport (transport.data.gouv.fr).
-3. **Tableau de bord complet** : cadrans par famille, « ce qui a changé », « mon suivi ». Sa coloration dépend de la
+3. **« Lire le territoire » plus fourni** (demande de T du 17 novembre) : les séries des vues détaillées en couches,
+   les finances des intercommunalités, les données des quartiers (IRIS) pour les villes découpées, une couche par
+   source chargée chaque fois qu'elle se rapporte à une commune.
+4. **Carte tactique de l'onglet « Territoire »**, après la discussion avec T (décision 36,
+   `propositions/carte-tactique.md`).
+5. **Tableau de bord complet** : cadrans par famille, « ce qui a changé », « mon suivi ». Sa coloration dépend de la
    décision 3.
-4. **« Quoi de neuf depuis une date »** et dossier partagé.
-5. **Presse locale**, « ce qui se dit » (lot 10 ; décision 21).
-6. **Vie économique des entreprises** (lot 12 ; décision 23).
-7. **Kits** 3 à 8 : PLU, artificialisation, PLH, PCAET, convention territoriale globale, risques (décision 6).
-8. **Obligations et seuils publiés**, après validation du registre (décision 5).
-9. **Visages et comptes officiels** des parlementaires (décision 13).
-10. **Bâtiments de l'IGN en volume** sur la carte.
-11. **Pièces locales** versées pour un premier territoire : arrêtés de délégation, organigramme, budget.
-12. **La salle unique**, en neuf étapes utilisables une à une (`propositions/navigation-salle.md`, section 17 ;
-    décision 26). Plusieurs points ci-dessus y trouvent leur place : tableau de bord (3), « depuis le… » (4),
-    missions et kits (7).
+6. **« Quoi de neuf depuis une date »** et dossier partagé.
+7. **Presse locale**, « ce qui se dit » (lot 10 ; décision 21).
+8. **Vie économique des entreprises** (lot 12 ; décision 23).
+9. **Kits** 3 à 8 : PLU, artificialisation, PLH, PCAET, convention territoriale globale, risques (décision 6).
+10. **Obligations et seuils publiés**, après validation du registre (décision 5).
+11. **Visages et comptes officiels** des parlementaires (décision 13).
+12. **Bâtiments de l'IGN en volume** sur la carte.
+13. **Pièces locales** versées pour un premier territoire : arrêtés de délégation, organigramme, budget.
+14. **La salle unique**, en neuf étapes utilisables une à une (`propositions/navigation-salle.md`, section 17 ;
+    décision 26). Plusieurs points ci-dessus y trouvent leur place : tableau de bord (5), « depuis le… » (6),
+    missions et kits (9).
 
 Hors périmètre pour l'instant, par décision de T : la prédiction du climat (projections DRIAS).
