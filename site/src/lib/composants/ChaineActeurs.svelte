@@ -1,19 +1,27 @@
 <script>
-	// Politiques publiques lues par acteur (demande de T du 16 novembre) : pour la politique choisie, qui est compétent,
-	// qui décide, qui met en œuvre, qui finance, qui contrôle, et qui déclare chercher à peser. Chaque élément dit d'où il
-	// vient (registre, statistique, déclaration, règle de droit, document local) par sa marque de provenance.
+	// Politiques publiques lues par acteur (demande de T du 16 novembre) : pour la politique choisie, qui exerce la
+	// compétence, l'assemblée qui délibère, ce qui est présent sur le territoire et le financement. Le contrôle des actes
+	// et des comptes vaut pour toutes les politiques : il est dans le schéma des liens (demande de T du 17 novembre) ; les
+	// représentants d'intérêts, déclarés pour tout le département, n'apparaissent que sur sa page. Chaque élément dit d'où
+	// il vient (registre, statistique, déclaration, règle de droit, document local) par sa marque de provenance.
 	// Aucun classement (RG20) : les acteurs sont rangés par rôle, puis par ordre alphabétique. Contacts institutionnels
 	// seulement (RG31) ; initiales au lieu de photos ; lien vers la page de l'élu à la HATVP, jamais le contenu.
 	import Provenance from './Provenance.svelte';
 
 	let { x, commun, lien, montrer, perimetre = null } = $props();
 
-	const ROLES = $derived(commun.roles.map((r) => [r.id, r]));
+	const departement = $derived(x.territoire?.type === 'departement');
+	const ROLES = $derived(
+		commun.roles.filter((r) => r.id !== 'controle' && (r.id !== 'influence' || departement)).map((r) => [r.id, r])
+	);
 	let choisie = $state(null);
 	const pol = $derived(x.politiques.find((p) => p.id === choisie) ?? x.politiques[0]);
 	const definition = $derived(commun.politiques[pol.id]);
 	const acteur = (id) => (id ? (x.acteurs[id] ?? commun.acteurs[id] ?? null) : null);
-	const elements = (role) => (role === 'influence' ? (commun.influence[pol.id] ?? []) : (pol.chaine[role] ?? []));
+	const tous = (role) => (role === 'influence' ? (commun.influence[pol.id] ?? []) : (pol.chaine[role] ?? []));
+	// Une mesure que les registres chargés ne donnent pas encore se résume en une ligne, sous la rubrique.
+	const elements = (role) => tous(role).filter((e) => e.etat !== 'pas_encore');
+	const enAttente = (role) => tous(role).filter((e) => e.etat === 'pas_encore');
 	const famille = (source) => (source === 'droit' ? 'droit' : (commun.sources[source]?.famille ?? null));
 	const producteur = (source) => (source === 'droit' ? null : (commun.sources[source]?.producteur ?? null));
 	const date = (iso) => (iso && iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso);
@@ -144,8 +152,9 @@
 					{/if}
 				</article>
 			{:else}
-				<p class="legende">Rien dans les registres chargés pour ce rôle.</p>
+				{#if !enAttente(id).length}<p class="legende">Rien dans les registres chargés pour cette rubrique.</p>{/if}
 			{/each}
+			{#each enAttente(id) as e, k (k)}<p class="chaine__attente">{e.texte}</p>{/each}
 			{#each pieces(id) as p, i (i)}
 				<article class="acteur acteur--local">
 					<header class="acteur__tete"><span class="acteur__nom"><a href={p.adresse} rel="external noopener">{p.titre}</a></span><small>{commun.types_documents[p.type]?.titre}{p.date ? `, ${date(p.date)}` : ''}</small></header>
@@ -202,10 +211,10 @@
 		font-size: 16px;
 		line-height: 1.45;
 	}
-	/* Le fil des rôles : la chaîne d'une politique, de la compétence au contrôle. */
+	/* Le fil des rubriques d'une politique, de la compétence au financement. */
 	.chaine__fil {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 4px;
 		margin: 0 0 8px;
 		padding: 0;
@@ -227,6 +236,12 @@
 	.chaine__fil b {
 		color: var(--encre-3);
 		font-variant-numeric: tabular-nums;
+	}
+	.chaine__attente {
+		margin: 4px 0 0;
+		font-size: 12.5px;
+		line-height: 1.4;
+		color: var(--encre-3);
 	}
 	.chaine__role {
 		margin-top: 18px;

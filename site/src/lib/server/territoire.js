@@ -104,41 +104,13 @@ function identite(f, presentes) {
 		.filter(Boolean);
 }
 
-/** Écarts au groupe de comparaison (territoires de même échelle), du plus marqué au moins marqué : c'est l'ordre des
- * repères d'une même fiche, jamais un classement de territoires. La barre situe la valeur dans la moitié centrale du
- * groupe ; une couche de la carte, quand elle existe, montre le même indicateur. */
-function ecarts(f, coucheDe) {
-	const lignes = [];
-	let norme = 0;
-	for (const b of f.indicateurs) {
-		const k = b.comparaison;
-		if (!k || typeof b.valeur !== 'number' || typeof k.q1 !== 'number' || typeof k.q3 !== 'number') continue;
-		const dehors = b.valeur < k.q1 || b.valeur > k.q3;
-		if (!dehors) {
-			norme += 1;
-			continue;
-		}
-		const ecart = k.q3 > k.q1 ? Math.abs(b.valeur - k.mediane) / (k.q3 - k.q1) : 0;
-		const lo = Math.min(b.valeur, k.q1);
-		const hi = Math.max(b.valeur, k.q3);
-		const marge = (hi - lo) * 0.12 || 1;
-		const x = (n) => Math.round(((n - lo + marge) / (hi - lo + 2 * marge)) * 1000) / 10;
-		lignes.push({
-			id: b.id,
-			libelle: b.libelle,
-			theme: b.theme,
-			valeur: b.valeur_texte,
-			unite: b.unite,
-			haut: b.valeur > k.q3,
-			texte: k.texte_equivalent,
-			barre: { v: x(b.valeur), q1: x(k.q1), q3: x(k.q3), med: x(k.mediane) },
-			couche: coucheDe.get(b.id) ?? null,
-			ecart
-		});
-	}
-	lignes.sort((a, b) => b.ecart - a.ecart || a.libelle.localeCompare(b.libelle, 'fr'));
-	const groupe = f.indicateurs.find((b) => b.comparaison?.groupe)?.comparaison;
-	return { lignes: lignes.map(({ ecart, ...l }) => l), norme, groupe: groupe ? { nom: groupe.groupe, taille: groupe.taille } : null };
+/** État des lieux du territoire (commune, intercommunalité) : faits de ce territoire seul, section par section, avec
+ * le producteur de chaque source (RG37). Aucune comparaison avec d'autres territoires (demande de T du 17 novembre). */
+function situation(f, meta) {
+	return (f.etat_des_lieux ?? []).map((s) => ({
+		...s,
+		lignes: s.lignes.map((l) => ({ ...l, producteur: meta.sources[l.source]?.producteur ?? null }))
+	}));
 }
 
 const LIEUX_PRERENDUS = 12; // la liste complète des lieux arrive avec la carte : la page reste légère (H2)
@@ -151,7 +123,7 @@ export function provenances(meta) {
 	return { familles: meta.provenances ?? {}, producteurs };
 }
 
-/** Accueil d'un territoire : sa carte, avec le panneau (portrait, lecture, qui décide, semblables, lieux), puis la
+/** Accueil d'un territoire : sa carte, avec le panneau (situation, couches, acteurs, lieux), puis la
  * suite du portrait. Seule la géométrie du voisinage est pré-rendue : la carte s'affiche avant tout chargement ;
  * le fond complet, les couches et les lieux sont demandés ensuite. */
 export function accueil(dossier, slug) {
@@ -200,9 +172,6 @@ export function accueil(dossier, slug) {
 		.map(({ id, titre, lignes, lecture, source, notes, majorite }) => ({ id, titre, lignes: lignes ?? [], lecture, notes: notes ?? [], majorite: majorite ?? null, source: meta.sources[source]?.producteur ?? null }));
 	const quartiers = (vues.demographie ?? []).some((v) => v.id === 'carte_quartiers' && v.transformation);
 	const p = f.patrimoine ?? null;
-	// Indicateur → couche de la carte (la première qui le montre) : « voir sur la carte » depuis le profil et les enjeux.
-	const coucheDe = new Map();
-	for (const m of dimensions) for (const c of m.couches) if (c.fiche && parFiche[c.fiche] && !coucheDe.has(parFiche[c.fiche])) coucheDe.set(parFiche[c.fiche], c.slug);
 	const presentes = new Set(dimensions.flatMap((m) => m.couches.map((c) => c.slug)));
 	return {
 		...portrait(dossier, slug),
@@ -219,9 +188,8 @@ export function accueil(dossier, slug) {
 		// Politiques lues par acteur : le fichier du territoire est demandé à l'ouverture de l'onglet.
 		politiques: existeActeurs(dossier, slug) ? dossier : null,
 		provenances: provenances(meta),
-		profil: { identite: identite(f, presentes), ...ecarts(f, coucheDe) },
-		enjeuxCarte: (f.enjeux ?? []).map((e) => ({ ...e, lignes: e.lignes.map((l) => ({ ...l, couche: coucheDe.get(l.id) ?? null })) })),
-		semblables: f.semblables ? { ...f.semblables, projets_source_nom: meta.sources[f.semblables.projets_source]?.producteur ?? null } : null,
+		profil: { identite: identite(f, presentes) },
+		situation: situation(f, meta),
 		patrimoine: p ? { synthese: p.synthese, sources: p.sources, lieux: (p.lieux ?? []).slice(0, LIEUX_PRERENDUS), total: p.lieux?.length ?? null } : null,
 		departement: meta.departement
 	};

@@ -62,7 +62,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 14 nov | L'espace « Produire » | fait : note avant une réunion, dossier de subvention, kits ABS et ROB | `db94b31`, `5c0550d`, `a817e2c` |
 | 15 nov | Un signe visuel de hausse ou de baisse d'une année à l'autre (par exemple, les faits de délinquance) | fait : flèches neutres, écart en nombre | `0487b76` |
 | 16 nov | Une navigation innovante et ambitieuse, sur une base cartographique, au croisement de toutes les attentes, avec des idées et des questions | proposé : une salle unique (lieu, question, temps, dossier), sept questions pour T | `propositions/navigation-salle.md` |
-| 17 nov | Le profil des collectivités, les enjeux et la lecture sont mal amenés, mal interfacés, peu exploitables, et comparent des territoires peu comparables | en cours | panneau de la carte |
+| 17 nov | Le profil des collectivités, les enjeux et la lecture sont mal amenés, mal interfacés, peu exploitables, et comparent des territoires peu comparables | fait : onglet « Situation », faits du territoire seul en huit sections sourcées, plus aucun écart aux « semblables » ni barre de position ; « Comparer » reste un espace à part (décision 27) | lot Situation et acteurs |
 
 ### Carte tactique
 
@@ -109,12 +109,12 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
 | 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
 | 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Les rôles « met en œuvre » et « finance » restent incomplets (SIRENE, marchés, budgets) | onglet Acteurs (`9d73815`, `5e17ece`) |
-| 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, lot SIRENE et RNA |
+| 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, `b971c1b` |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
-| 17 nov | Cohérence d'échelle : sur une commune, ne pas montrer les élus de la métropole, mais schématiser les liens, dépendances et gouvernances | en cours | onglet Acteurs |
-| 17 nov | Abandonner la typologie « compétent, décide, met en œuvre, finance, contrôle, cherche à peser », trop faible : s'en tenir à ce qui est vrai et le schématiser | en cours | onglet Acteurs |
-| 17 nov | Intégrer les données sur les maires de mon-maire.fr | en cours : contenu et licence à vérifier | section 4 |
+| 17 nov | Cohérence d'échelle : sur une commune, ne pas montrer les élus de la métropole, mais schématiser les liens, dépendances et gouvernances | fait : délégués de la commune au conseil communautaire (ou ses sièges et la règle de droit quand le répertoire ne les nomme pas), sénateurs sur la page du département seulement ; schéma « Liens et gouvernance » en tête de l'onglet Acteurs | lot Situation et acteurs |
+| 17 nov | Abandonner la typologie « compétent, décide, met en œuvre, finance, contrôle, cherche à peser », trop faible : s'en tenir à ce qui est vrai et le schématiser | fait : rubriques factuelles (qui exerce la compétence, assemblée qui délibère, présents sur le territoire, financement) ; contrôle dans le schéma ; représentants d'intérêts sur la page du département | lot Situation et acteurs |
+| 17 nov | Intégrer les données sur les maires de mon-maire.fr | non repris : le site interdit toute reproduction sans accord écrit ; son contenu utile vient des sources ouvertes (mairie, adresse, téléphone et horaires de l'annuaire de l'administration ; maire du répertoire des élus) | décision 28 |
 
 ### Données et thèmes
 
@@ -133,7 +133,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Les projets et investissements publics : entreprises liées, travaux lancés et à venir | en partie : seules les aides DETR et DSIL sont chargées. Les marchés publics sont prévus (lot 11) | idem |
 | 15 nov | La vie économique des entreprises : créations, pertes, types de marché | prévu (lot 12) | idem |
 | 16 nov | Ne pas oublier les acteurs, les politiques, les médias et les enjeux économiques | acteurs et politiques faits ; médias et enjeux économiques = lots 10 à 12 | section 5 |
-| 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | en cours | panneau de la carte |
+| 17 nov | Les petites communes souffrent d'indicateurs maigres et de comparaisons sans objet : étayer largement les situations municipales, les articuler avec les autres niveaux | fait : employeurs nommés, associations, mairie et horaires, équipements présents et absents, comptes et projets aidés, rattachements ; liens aux autres niveaux dans le schéma | lot Situation et acteurs |
 
 ### Méthode
 
@@ -240,6 +240,20 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 26. La salle unique et ses sept questions : fusion des trois cartes et de « Comparer », portes d'entrée, missions,
     dossier, « À regarder », graphe d'acteurs, maquette avant construction (`propositions/navigation-salle.md`,
     section 18).
+
+### Situation et acteurs (17 nov)
+
+27. L'espace « Comparer » reste en place, à part du panneau de la carte : le garder, le réduire aux comparaisons
+    choisies par l'agent, ou le retirer ?
+28. mon-maire.fr interdit toute reproduction sans autorisation écrite : demander cet accord, ou s'en tenir aux sources
+    ouvertes (choix du prototype) ?
+29. Âge, sexe et profession des élus : le répertoire les publie, le prototype ne les charge pas (décision du 11 nov).
+    La maintenir ?
+30. Libellés des tranches d'effectif salarié repris de la nomenclature de l'INSEE ; listes d'activités et de
+    catégories juridiques par politique, en brouillon (`contenus/politiques.yaml`).
+31. Le répertoire national des élus ne nomme pas les conseillers communautaires de nombreuses communes (21 lignes
+    pour la CC des Terres d'Auxois) : la fiche donne alors les sièges du registre des groupements et la règle de
+    droit, sans nommer personne.
 
 ## 5. Ce qui reste à construire
 

@@ -18,7 +18,18 @@ import duckdb
 import yaml
 
 from . import anomalies as detecteurs
-from . import anticiper, approfondissement, cartographie, enjeux, methode, nuances, patrimoine, photos, politiques
+from . import (
+    anticiper,
+    approfondissement,
+    cartographie,
+    enjeux,
+    etat_des_lieux,
+    methode,
+    nuances,
+    patrimoine,
+    photos,
+    politiques,
+)
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
 from .comparaison import libelle_tranche
@@ -1067,6 +1078,9 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                                                       for a in liste).items())],
     })
     situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
+    # État des lieux de chaque commune et intercommunalité : faits du territoire seul (demande de T du 17 novembre).
+    tissu = etat_des_lieux.TissuLocal(con, dep)
+    noms_communes = {c["code"]: c["nom"] for c in communes}
     lieux = publier_lieux(con, sortie, dep, sources, verrou)
     scen = anticiper.scenarios(con, dep)
     publier_analyse(sortie, cfg, vues, sources,
@@ -1138,10 +1152,15 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "indicateurs": blocs,
             "portrait": portrait(blocs, points.get(c["code"], {}).get("attention", []), v1),
             "points": points.get(c["code"], {"attention": [], "forts": []}),
-            "resume": resume(blocs, True),
+            # Sans écart aux communes semblables : chaque lieu a ses spécificités (demande de T du 17 novembre).
+            "resume": resume(blocs, False),
             "qui_vit_ici": qui_vit_ici(vues["commune", c["code"]]),
             "enjeux": enjeux.enjeux(blocs),
             "situation": situation.get(c["code"]),
+            "etat_des_lieux": etat_des_lieux.etat_des_lieux(
+                "commune", c["code"], [c["code"]], noms_communes, vues["commune", c["code"]], blocs, tissu,
+                fil(c, c["epci"], c["region"], c["departement"]), {"arrondissement": noms["arrondissement"].get(
+                    c["arrondissement"])}),
             "voisines": voisines.get(c["code"], []),
             "outils": liens_outils(outils, "commune", c["code"]),
             "themes": synthese_themes(blocs, points.get(c["code"]), vues["commune", c["code"]], v1),
@@ -1185,6 +1204,9 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
             "resume": resume(blocs, False),
             "qui_vit_ici": qui_vit_ici(vues["epci", code]),
             "enjeux": enjeux.enjeux(blocs),
+            "etat_des_lieux": etat_des_lieux.etat_des_lieux(
+                "epci", code, [m["code"] for m in membres if m["departement"] == dep], noms_communes,
+                vues["epci", code], blocs, tissu, fil(None, code, reg_e[0] if reg_e else None, dep_e), {}),
             "themes": synthese_themes(blocs, None, vues["epci", code], v1),
             "non_dit": non_dit(blocs),
             "outils": liens_outils(outils, "epci", code),

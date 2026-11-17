@@ -344,16 +344,44 @@ def test_theme_acteurs_et_gouvernance(chaine):
     colonnes = {r[0] for r in chaine.execute("DESCRIBE brut_S301").fetchall()}
     assert not colonnes & {"Date de naissance", "Code sexe", "Code nationalité",
                            "Libellé de la catégorie socio-professionnelle"}
-    # Le répertoire ne renseigne pas les fonctions du Montbardois : la fiche le dit.
-    assert "ne renseigne pas" in acteurs["executif_intercommunal"]["lecture"]
+    # Cohérence d'échelle (demande de T du 17 novembre) : la commune montre ses délégués au conseil communautaire,
+    # pas l'exécutif de l'intercommunalité, qui reste sur la page de celle-ci.
+    assert "executif_intercommunal" not in acteurs
+    delegues = acteurs["delegues_communautaires"]
+    assert delegues["titre"].endswith("CC du Montbardois")
+    assert [ligne["libelle"] for ligne in delegues["lignes"]] == ["Conseillers communautaires"]
+    assert delegues["lignes"][0]["valeur_texte"].count("EPCI") == 2
+    # Le répertoire ne renseigne pas les fonctions du Montbardois : la page de l'intercommunalité le dit.
+    montbardois = {v["id"]: v for v in lire("themes/intercommunalites/242101491-cc-du-montbardois.json")[
+        "acteurs-et-gouvernance"]}
+    assert "ne renseigne pas" in montbardois["executif_intercommunal"]["lecture"]
     dispositifs = {ligne["libelle"]: ligne["valeur_texte"] for ligne in acteurs["dispositifs"]["lignes"]}
     assert dispositifs["Petites villes de demain"] == "oui, convention signée le 18/06/2021"
     # Dijon : deux cantons et deux circonscriptions ; Dijon Métropole : président puis vice-présidents dans l'ordre.
     dijon = {v["id"]: v for v in lire("themes/communes/21231-dijon.json")["acteurs-et-gouvernance"]}
     assert len(dijon["conseillers_departementaux"]["lignes"]) == 2
-    assert [ligne["libelle"][:3] for ligne in dijon["executif_intercommunal"]["lignes"]] == ["Pré", "1er", "2em", "10e"]
+    metropole = {v["id"]: v for v in lire("themes/intercommunalites/242100410-dijon-metropole.json")[
+        "acteurs-et-gouvernance"]}
+    assert [ligne["libelle"][:3] for ligne in metropole["executif_intercommunal"]["lignes"]] == ["Pré", "1er", "2em", "10e"]
+    # Les délégués de Dijon : ceux qui ont une fonction au conseil d'abord, dans l'ordre du conseil, puis les autres.
+    assert [ligne["libelle"][:3] for ligne in dijon["delegues_communautaires"]["lignes"]] == [
+        "Pré", "1er", "2em", "10e", "Con"]
     contexte = {v["id"]: v for v in lire("themes/communes/21425-montbard.json")["contexte-territorial"]}
     assert contexte["aire_attraction"]["lignes"][-1]["valeur_texte"] == "Commune-centre du pôle"
+
+
+def test_sieges_d_une_commune_sans_delegue_nomme(chaine):
+    """Le répertoire des élus ne nomme pas les conseillers communautaires de toutes les communes : la fiche dit le
+    nombre de sièges du registre des groupements, et, sous 1 000 habitants, la règle de droit, sans nommer personne."""
+    vides = []
+    for p in sorted((CONFIG.sorties / "site" / "themes" / "communes").glob("*.json")):
+        vues = json.loads(p.read_text(encoding="utf-8")).get("acteurs-et-gouvernance", [])
+        v = next((x for x in vues if x["id"] == "delegues_communautaires"), None)
+        if v and not v["lignes"]:
+            vides.append(v["lecture"])
+    assert vides and all(x.startswith("Le Répertoire national des élus ne nomme pas") for x in vides)
+    assert any("lui attribue 1 siège au conseil." in x for x in vides)
+    assert any("L. 273-11 du code électoral" in x for x in vides)
 
 
 def test_nuances_des_elus_dans_qui_decide_et_sur_la_carte(chaine):
@@ -373,14 +401,21 @@ def test_nuances_des_elus_dans_qui_decide_et_sur_la_carte(chaine):
     # 1re circonscription : élue au second tour, nuance retrouvée ; 4e : pourvue au premier tour, non retrouvée.
     assert nuances[next(k for k in nuances if "DEP2101" in k.upper())] == "UG"
     assert nuances[next(k for k in nuances if "DEP2104" in k.upper())] is None
-    assert nuances[next(k for k in nuances if "SENA" in k.upper())] == "LR"
+    # Les sénateurs sont élus par le département entier : sur sa page, pas sur celle d'une commune.
+    assert not any("SENA" in k.upper() for k in nuances)
+    assert not any("nomme encore" in n for n in dijon["parlementaires"]["notes"])
+    departement = {v["id"]: v for v in lire("themes/departement.json")["acteurs-et-gouvernance"]}
+    senateurs = {p["nom"]: p["nuance"] for ligne in departement["parlementaires"]["lignes"]
+                 for p in ligne.get("personnes") or []}
+    assert senateurs[next(k for k in senateurs if "SENA" in k.upper())] == "LR"
     # Le répertoire n'a pas encore pris en compte les sénatoriales : l'écart est dit, aucun nom n'est remplacé.
-    assert nuances[next(k for k in nuances if "ANCIEN" in k.upper())] is None
-    ecart = next(n for n in dijon["parlementaires"]["notes"] if "nomme encore" in n)
+    assert senateurs[next(k for k in senateurs if "ANCIEN" in k.upper())] is None
+    ecart = next(n for n in departement["parlementaires"]["notes"] if "nomme encore" in n)
     assert "ANCIEN" in ecart.upper() and "NOUVEAU" in ecart.upper() and "SENA" in ecart.upper()
     assert ecart.endswith("qui n'en fait pas partie.")
     # Élus communautaires : aucun n'est conseiller municipal dans les fichiers, donc aucune nuance devinée.
-    metropole = dijon["executif_intercommunal"]["lignes"]
+    metropole = lire("themes/intercommunalites/242100410-dijon-metropole.json")["acteurs-et-gouvernance"]
+    metropole = next(v for v in metropole if v["id"] == "executif_intercommunal")["lignes"]
     assert all(p["nuance"] is None for ligne in metropole for p in ligne.get("personnes", []))
     couche = lire("cartes/couches/nuance-du-conseil-municipal.json")
     assert couche["categories"] and couche["unite"] == ""

@@ -813,13 +813,13 @@ S343:
     url: https://static.data.gouv.fr/resources/repertoire-national-des-elus-1/20260811-154932/elus-conseiller-regional-cr.csv
   nom: Répertoire national des élus, conseillers régionaux
 S344:
-  acquis_le: '2026-11-16T18:34:09Z'
+  acquis_le: '2026-11-17T18:06:59Z'
   fichiers:
   - fichier: S344/annuaire_administration_21.csv
-    sha256: 21fd4494bd2dee2d8eafa997e6c11d69cb31e0c286b168f640db433f92c21be2
-    taille: 1024333
+    sha256: 585b0da26d1c030d96464c218ffe8c0b4d259c2d928a0c1f37021a840bdf5a2c
+    taille: 1411066
     titre: ''
-    url: https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/csv?delimiter=%3B&order_by=id&select=id%2Cnom%2Csigle%2Cpivot%2Ctype_organisme%2Csiren%2Csiret%2Ccode_insee_commune%2Cadresse%2Ctelephone%2Cadresse_courriel%2Csite_internet%2Curl_service_public%2Chierarchie%2Corganigramme&where=startswith%28code_insee_commune%2C%20%2221%22%29%20OR%20nom%20IN%20%28%22Chambre%20r%C3%A9gionale%20des%20comptes%20%28CRC%29%20-%20Bourgogne-Franche-Comt%C3%A9%22%2C%20%22Conseil%20r%C3%A9gional%20-%20Bourgogne-Franche-Comt%C3%A9%22%29
+    url: https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/csv?delimiter=%3B&order_by=id&select=id%2Cnom%2Csigle%2Cpivot%2Ctype_organisme%2Csiren%2Csiret%2Ccode_insee_commune%2Cadresse%2Ctelephone%2Cadresse_courriel%2Csite_internet%2Curl_service_public%2Chierarchie%2Corganigramme%2Cplage_ouverture&where=startswith%28code_insee_commune%2C%20%2221%22%29%20OR%20nom%20IN%20%28%22Chambre%20r%C3%A9gionale%20des%20comptes%20%28CRC%29%20-%20Bourgogne-Franche-Comt%C3%A9%22%2C%20%22Conseil%20r%C3%A9gional%20-%20Bourgogne-Franche-Comt%C3%A9%22%29
   nom: Annuaire de l'administration (Base de données locales de Service-public.fr)
 S345:
   acquis_le: '2026-11-16T18:34:12Z'

@@ -906,10 +906,79 @@ class Chaines:
         texte = " ; ".join(morceaux) + "."
         return texte[0].upper() + texte[1:]
 
+    # ---------------------------------------------------------------- schéma des liens d'un territoire
+    def liens(self, t, acteurs: dict) -> dict | None:
+        """Ce qui lie une commune (ou une intercommunalité) aux autres niveaux, d'après les registres et le droit
+        (demande de T du 17 novembre) : les groupements dont elle est membre, directement (avec ses sièges) ou par un
+        autre groupement, et les politiques dont ils exercent une compétence ; le département et la région, sans
+        tutelle sur elle ; les services de l'État qui contrôlent ses actes et tiennent ses comptes. Rien de déduit."""
+        r = self.r
+        if not r.banatic or t.type == "departement":
+            return None
+        soi = r.siren_de.get(t.code) if t.type == "commune" else t.code
+        groupements = []
+        for s in sorted(r.groupes, key=lambda x: (r.groupes[x]["nom"], x)):
+            if s == soi:
+                continue
+            direct = next((m for m in r.membres.get(s, []) if soi and m["siren_membre"] == soi), None)
+            par = [] if direct or t.type != "commune" else r.par_quel_membre(s, t.code)
+            if not direct and not par:
+                continue
+            g = r.groupes[s]
+            politiques_g = [pol["titre"] for pol in self.reg["politiques"].values()
+                            if any(c.strip() in r.exerce.get(s, set()) for c in pol["competences"])]
+            sieges = (direct or {}).get("delegues_membre")
+            x = {"acteur": self._retenir(self._acteur_groupement(s), acteurs),
+                 "fiscalite_propre": g["nature_juridique"] in FISCALITE_PROPRE,
+                 "sieges": int(sieges) if sieges and str(sieges).isdigit() else None,
+                 "par": [f"g:{m}" for m in par],
+                 "competences": len(r.exerce.get(s, set())), "politiques": politiques_g, "source": "S342"}
+            if g["nature_juridique"] in FISCALITE_PROPRE:
+                president = self._personne(r.presidents.get(s), "S302")
+                if president:
+                    x["personnes"] = [president]
+            groupements.append(x)
+        # L'intercommunalité à fiscalité propre d'abord, puis les syndicats directs, puis ceux qui couvrent par un autre.
+        groupements.sort(key=lambda x: (not x["fiscalite_propre"], bool(x["par"])))
+        if t.type == "commune":
+            soi_ = {"acteur": self._retenir(self._acteur_commune(t.code), acteurs), **{
+                k: v for k, v in self._assemblee(f"c:{t.code}").items() if k in ("texte", "personnes", "source")}}
+        else:
+            president = self._personne(r.presidents.get(t.code), "S302")
+            g = r.groupes.get(t.code, {})
+            membres, delegues = g.get("nombre_membres"), g.get("nombre_delegues")
+            instance = "Conseil métropolitain" if g.get("nature_juridique") == "METRO" else "Conseil communautaire"
+            soi_ = {"acteur": f"g:{t.code}" if t.code in r.groupes else None,
+                    "texte": instance + (f" : {_pluriel(int(delegues), 'conseiller')} pour "
+                                                        f"{_pluriel(int(membres), 'commune')} membres."
+                                                        if delegues and membres else "."),
+                    "personnes": [president] if president else [], "source": "S302"}
+            if t.code in r.groupes:
+                self._retenir(self._acteur_groupement(t.code), acteurs)
+        collectivites = [{**self._assemblee(cle), "acteur": self._retenir(self._acteur_collectivite(cle), acteurs)}
+                         for cle in ("departement", "region")]
+        etat = []
+        for x in self.reg["controle"]:
+            if x["acteur"] == "groupement":
+                continue
+            cle = "drfip" if x["acteur"] == "comptable" else x["acteur"]
+            etat.append({"acteur": self._retenir(self._acteur_collectivite(cle), acteurs), "texte": x["role"] + ".",
+                         "fondement": x["fondement"], "source": "droit"})
+        rapport = next((x for x in self.reg["controle"] if x["acteur"] == "groupement"), None)
+        return {"soi": soi_, "groupements": groupements, "collectivites": collectivites, "etat": etat,
+                "sans_tutelle": {"texte": "Aucune tutelle d'une collectivité sur une autre : le département et la "
+                                          "région exercent leurs compétences propres sur le territoire "
+                                          + ("de la commune." if t.type == "commune" else "de ses communes."),
+                                 "fondement": "article 72 de la Constitution ; article L. 1111-3 du code général des "
+                                              "collectivités territoriales", "source": "droit"},
+                "rapport": {"texte": rapport["role"] + ".", "fondement": rapport["fondement"], "source": "droit"}
+                if rapport and t.type == "commune" else None}
+
     # ---------------------------------------------------------------- un territoire
     def territoire(self, t) -> dict:
         acteurs: dict[str, dict] = {}
         politiques = [self.chaine(t, k, pol, acteurs) for k, pol in self.reg["politiques"].items()]
+        liens = self.liens(t, acteurs)
         code = t.code
         pieces = [x for x in self.docs.get("pieces") or [] if str(x.get("territoire")) == code]
         for pol in politiques:
@@ -917,8 +986,10 @@ class Chaines:
         sources = sorted({s for a in acteurs.values() for s in a.get("sources", [])}
                          | {e["source"] for pol in politiques for role in pol["chaine"].values() for e in role
                             if e.get("source") and e["source"] != "droit"})
+        if liens:
+            sources = sorted(set(sources) | {"S342", "S302"} | {s for a in acteurs.values() for s in a.get("sources", [])})
         return {"territoire": {"type": t.type, "code": t.code, "nom": t.nom},
-                "politiques": politiques, "acteurs": acteurs, "sources": sources}
+                "politiques": politiques, "acteurs": acteurs, "sources": sources, "liens": liens}
 
 
 def chaines_politiques(con, p, cfg=CONFIG) -> tuple[dict, dict | None]:

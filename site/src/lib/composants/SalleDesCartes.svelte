@@ -32,10 +32,11 @@
 	import { onMount, untrack } from 'svelte';
 	import { boite, cadrer, entre, unir } from '../geometrie.js';
 	import { MAQUETTES, priorite } from '../iso.js';
-	import { lienApercu, lienIndicateur, lienTerritoire, lienTheme } from '../liens.js';
+	import { lienApercu, lienIndicateur, lienTerritoire } from '../liens.js';
 	import { familleDe } from '../provenance.js';
 	import { formaterNombre } from '../texte.js';
 	import ChaineActeurs from './ChaineActeurs.svelte';
+	import SchemaLiens from './SchemaLiens.svelte';
 	import Provenance from './Provenance.svelte';
 
 	let { t, d } = $props();
@@ -56,11 +57,15 @@
 	let lieuxCarte = $state(true); // lieux dessinés : suivent la case après l'image qui suit le geste (H2)
 	let voirLimites = $state(true);
 	let voirQuartiers = $state(false);
-	let onglet = $state('profil');
-	let volet = $state('profil'); // contenu montré : suit l'onglet après l'image qui suit le geste (H2)
+	let onglet = $state('situation');
+	let volet = $state('situation'); // contenu montré : suit l'onglet après l'image qui suit le geste (H2)
 	// Onglet « Acteurs » : par politique publique (qui est compétent, décide, met en œuvre, finance, contrôle) ou par
 	// élus. Les fichiers sont demandés à la première ouverture ; un acteur peut montrer son périmètre sur la carte.
-	let sousVue = $state('politiques');
+	let sousVue = $state('liens');
+	// Le schéma des liens vaut pour une commune ou une intercommunalité ; la page du département s'ouvre sur les politiques.
+	const vueActeurs = $derived(
+		sousVue === 'liens' && (echelle === 'departement' || (chaines && !chaines.liens)) ? 'politiques' : sousVue
+	);
 	let chaines = $state(memoire.acteurs[untrack(() => t.slug)] ?? null);
 	let communActeurs = $state(memoire.communActeurs);
 	let perimetre = $state(null); // { id, nom, codes }
@@ -421,7 +426,6 @@
 	function montrerPerimetre(p) {
 		perimetre = p;
 		if (p) {
-			voirSemblables = false;
 			// Cadré sur le seul périmètre de l'acteur (un syndicat de cinq communes se voit, même depuis le département).
 			const boites = p.codes.map((c) => parCode.get(c)).filter(Boolean).map((c) => boite(c.d));
 			if (fond && boites.length) voler(cadrer(unir(boites), rapport, C, 0.25));
@@ -438,11 +442,9 @@
 			voirQuartiers = false;
 			lieuChoisi = null;
 			lieuxMontres = LIEUX_LISTE;
-			voirSemblables = false;
 			perimetre = null;
 			chaines = memoire.acteurs[s] ?? null;
-			if (onglet === 'enjeux' && !d.enjeuxCarte.length) onglet = volet = 'profil';
-			if (onglet === 'acteurs' && !d.politiques && !d.acteurs.length) onglet = volet = 'profil';
+			if (onglet === 'acteurs' && !d.politiques && !d.acteurs.length) onglet = volet = 'situation';
 		});
 	});
 	function clavier(ev) {
@@ -551,7 +553,7 @@
 			.sort((a, b) => (parCode.get(a.c)?.n ?? '').localeCompare(parCode.get(b.c)?.n ?? '', 'fr') || a.n.localeCompare(b.n, 'fr'))
 	);
 	let lieuxMontres = $state(LIEUX_LISTE);
-	// Ce que montre le panneau se voit sur la carte : les semblables entrent dans le cadre, les quartiers aussi.
+	// Ce que montre le panneau se voit sur la carte : les quartiers entrent dans le cadre.
 	const cadreDe = (codes) => {
 		const b = unir([C.cadre, ...codes.map((c) => parCode.get(c)).filter(Boolean).map((c) => boite(c.d))]);
 		return cadrer(b, rapport, C, 0.08);
@@ -559,14 +561,9 @@
 	function ouvrirOnglet(id) {
 		onglet = id;
 	}
-	// Communes semblables du département : soulignées sur la carte, à la demande, et cadrées.
-	let voirSemblables = $state(false);
-	function basculerSemblables() {
-		voirSemblables = !voirSemblables;
-		if (voirSemblables) perimetre = null;
-		if (voirSemblables && fond && d.semblables) voler(cadreDe([t.code, ...d.semblables.communes.map((c) => c.code)]));
-	}
-	// Un repère du profil ou d'un enjeu se montre sur la carte : son mode de lecture et sa couche.
+	// Sections de la situation ouvertes ou repliées par le visiteur (les trois premières ouvertes d'abord).
+	let ouvertes = $state({});
+	// Un repère de l'identité se montre sur la carte : son mode de lecture et sa couche.
 	function montrerCouche(slug) {
 		const m = C.dimensions.find((x) => x.couches.some((c) => c.slug === slug));
 		if (!m) return;
@@ -575,8 +572,6 @@
 		ouverte = null;
 		ecrireAdresse();
 	}
-	const lienRepere = (id) => (d.themeDe[id] ? `${lienTheme(t.type, t.slug, d.themeDe[id])}#${id}` : null);
-	let tousEcarts = $state(false);
 	function basculerQuartiers(oui) {
 		voirQuartiers = oui;
 		if (oui) voler(cadreDe([]));
@@ -591,27 +586,7 @@
 		}
 	}
 
-	// ---------------------------------------------------------------- lecture : position dans la distribution
-	function distribution(valeurs) {
-		const v = Object.values(valeurs ?? {})
-			.map((x) => x.v)
-			.filter((x) => typeof x === 'number')
-			.sort((a, b) => a - b);
-		const q = (p) => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))];
-		return v.length ? { min: v[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: v[v.length - 1], n: v.length } : null;
-	}
-	function position(slug) {
-		const c = couches[slug];
-		if (!c || echelle === 'departement') return null;
-		const p = echelle === 'epci' ? c.epci : c;
-		const v = p?.valeurs?.[t.code]?.v;
-		const dist = distribution(p?.valeurs);
-		if (!dist || typeof v !== 'number' || dist.max === dist.min) return null;
-		const x = (n) => ((n - dist.min) / (dist.max - dist.min)) * 100;
-		const qui = echelle === 'epci' ? 'des intercommunalités' : 'des communes';
-		const cote = v > dist.q3 ? `au-dessus de la moitié centrale ${qui} du département` : v < dist.q1 ? `au-dessous de la moitié centrale ${qui} du département` : `dans la moitié centrale ${qui} du département`;
-		return { v: x(v), q1: x(dist.q1), q3: x(dist.q3), med: x(dist.med), texte: cote };
-	}
+	// ---------------------------------------------------------------- couches : définitions à la demande
 	let ouverte = $state(null);
 	const definitionDe = (c) => {
 		if (!definitions) return null;
@@ -681,21 +656,12 @@
 	const coucheQuartiers = $derived(quartiers?.couches?.[0] ?? null);
 	let quartierCouche = $state(0);
 	const qc = $derived(quartiers?.couches?.[quartierCouche] ?? coucheQuartiers);
-	// Communes soulignées sur la carte : les semblables, ou le périmètre d'un acteur montré depuis l'onglet « Acteurs ».
-	const semblablesCodes = $derived(
-		new Set(perimetre ? perimetre.codes : voirSemblables ? (d.semblables?.communes ?? []).map((c) => c.code) : [])
-	);
-	// Enjeux : ceux dont des repères s'écartent des territoires semblables d'abord ; l'ordre des questions, pas un rang.
-	const enjeux = $derived(
-		d.enjeuxCarte
-			.map((e) => ({ ...e, hors: e.lignes.filter((l) => l.ecart), autres: e.lignes.filter((l) => !l.ecart) }))
-			.sort((a, b) => b.hors.length - a.hors.length)
-	);
+	// Communes soulignées sur la carte : le périmètre d'un acteur montré depuis l'onglet « Acteurs ».
+	const soulignes = $derived(new Set(perimetre ? perimetre.codes : []));
 	const ONGLETS = $derived(
 		[
-			{ id: 'profil', nom: 'Profil' },
-			{ id: 'enjeux', nom: 'Enjeux', si: d.enjeuxCarte.length > 0 },
-			{ id: 'lecture', nom: 'Lecture' },
+			{ id: 'situation', nom: 'Situation' },
+			{ id: 'lecture', nom: 'Couches' },
 			{ id: 'acteurs', nom: 'Acteurs', si: d.acteurs.length > 0 || Boolean(d.politiques) },
 			{ id: 'lieux', nom: 'Lieux', si: Boolean(d.patrimoine) || lieuxIci.length > 0 }
 		].filter((o) => o.si !== false)
@@ -786,7 +752,7 @@
 					{#each communesVues as c (c.c)}
 						{@const f = teinte(c)}
 						<!-- De loin, le trait prend la couleur de l'aplat : les limites communales s'effacent. -->
-						<path d={c.d} data-c={c.c} fill={f} style:stroke={niveau === 'epci' && !semblablesCodes.has(c.c) ? f : null} class:hors={niveau === 'commune' && parente !== null && c.e !== parente} class:semblable={semblablesCodes.has(c.c)} class:eteinte={perimetre !== null && !semblablesCodes.has(c.c)} />
+						<path d={c.d} data-c={c.c} fill={f} style:stroke={niveau === 'epci' && !soulignes.has(c.c) ? f : null} class:hors={niveau === 'commune' && parente !== null && c.e !== parente} class:semblable={soulignes.has(c.c)} class:eteinte={perimetre !== null && !soulignes.has(c.c)} />
 					{/each}
 				</g>
 			{:else if C.voisinage.length}
@@ -930,7 +896,7 @@
 		</div>
 
 		<div class="salle__volet" role="tabpanel" id="volet-{volet}" aria-labelledby="onglet-{volet}">
-			{#if volet === 'profil'}
+			{#if volet === 'situation'}
 				{@const pr = d.profil}
 				{#if pr.identite.length}
 					<dl class="salle__identite">
@@ -949,106 +915,43 @@
 						{#each [...new Map(pr.identite.map((x) => [[x.source, x.periode].filter(Boolean).join(', '), x.source])).entries()] as [texte, source], i (texte)}{i ? ' · ' : ''}<Provenance famille={fam(source)} familles={d.provenances?.familles} /> {texte}{/each}
 					</p>
 				{/if}
-				{#if !pr.groupe && d.resume?.length}
-					<p class="salle__resume serif">{d.resume.join(' ')}</p>
-					<p class="legende">Texte composé par des modèles de phrases à partir des indicateurs de cette fiche.</p>
-				{/if}
-				{#if pr.groupe}
-					<h3 class="salle__titre">Ce qui le distingue</h3>
-					<p class="legende">Face à son groupe de comparaison : {pr.groupe.nom.charAt(0).toLowerCase() + pr.groupe.nom.slice(1)}{pr.groupe.taille ? ` (${nombre(pr.groupe.taille)})` : ''}. Hors de la moitié centrale du groupe, du plus net au moins net.</p>
-					{#if pr.lignes.length}
-						<ul class="salle__ecarts">
-							{#each tousEcarts ? pr.lignes : pr.lignes.slice(0, 8) as l (l.id)}
-								<li>
-									<button type="button" class="salle__ecart" aria-pressed={Boolean(l.couche) && vueCouche?.slug === l.couche} disabled={!l.couche} title={l.couche ? 'Voir sur la carte' : 'Pas de carte pour ce repère'} onclick={() => montrerCouche(l.couche)}>
-										<span class="salle__ecart-tete">
-											<span class="salle__sens" class:haut={l.haut}>{l.haut ? 'Plus haut' : 'Plus bas'}</span>
-											<span class="salle__ecart-titre">{l.libelle}</span>
-											<b class="num">{l.valeur} <small>{l.unite}</small></b>
-										</span>
-										<span class="position" role="img" aria-label={l.texte}>
-											<i class="position__centre" style:left="{l.barre.q1}%" style:width="{Math.max(1, l.barre.q3 - l.barre.q1)}%"></i>
-											<i class="position__mediane" style:left="{l.barre.med}%"></i>
-											<i class="position__valeur" style:left="{l.barre.v}%"></i>
-										</span>
-										<small class="legende">{l.texte}</small>
-									</button>
-								</li>
-							{/each}
-						</ul>
-						{#if pr.lignes.length > 8}
-							<button type="button" class="lien" aria-expanded={tousEcarts} onclick={() => (tousEcarts = !tousEcarts)}>{tousEcarts ? 'Ne garder que les huit plus nets' : `Voir les ${pr.lignes.length - 8} autres écarts`}</button>
-						{/if}
-					{:else}
-						<p>Aucun repère hors de la moitié centrale du groupe.</p>
-					{/if}
-					<p class="legende">{pr.norme} autre{pr.norme > 1 ? 's' : ''} repère{pr.norme > 1 ? 's' : ''} dans la moitié centrale du groupe. Barre : la zone claire est la moitié centrale du groupe, le trait sa médiane, le point la valeur ici. Aucun rang n'est publié.</p>
-				{/if}
-				{#if d.semblables}
-					<h3 class="salle__titre">Communes semblables du département</h3>
-					<p class="legende">{d.semblables.groupe}. Même taille et même densité.</p>
-					<p><button type="button" class="at-btn at-btn--secondaire" aria-pressed={voirSemblables} onclick={basculerSemblables}>{voirSemblables ? 'Ne plus les souligner' : `Souligner les ${d.semblables.communes.length} communes sur la carte`}</button></p>
-					{#if voirSemblables}
-						<ul class="salle__semblables">
-							{#each d.semblables.communes as c (c.code)}<li><a href={lienGarde('commune', c.slug)}>{c.nom}</a></li>{/each}
-						</ul>
-					{/if}
-					{#if t.groupe_lien}<p><a href={resolve('/groupes/[slug]', { slug: t.groupe_lien }) + '/'}>Tout le groupe de comparaison</a></p>{/if}
-				{/if}
-			{:else if volet === 'enjeux'}
-				<p class="legende">Chaque question croise des repères de thèmes différents, situés parmi les territoires semblables. Ce qui s'en écarte vient d'abord ; un clic le montre sur la carte.</p>
-				{#each enjeux as e (e.id)}
-					<section class="salle__enjeu" class:calme={!e.hors.length}>
-						<h3 class="salle__titre">{e.titre}</h3>
-						<p class="salle__question">{e.question}</p>
-						<p class="salle__bilan">{e.bilan}</p>
-						{#if e.hors.length}
-							<ul class="salle__reperes">
-								{#each e.hors as l (l.id)}
+				{#if d.situation?.length}
+					<nav class="salle__sommaire" aria-label="Sections de la situation">
+						{#each d.situation as s (s.id)}<a href="#situation-{s.id}" onclick={() => (ouvertes[s.id] = true)}>{s.titre}</a>{/each}
+					</nav>
+					{#each d.situation as s, i (s.id)}
+						<details class="salle__section" id="situation-{s.id}" open={ouvertes[s.id] ?? i < 3} ontoggle={(ev) => (ouvertes[s.id] = ev.currentTarget.open)}>
+							<summary><h3 class="salle__titre">{s.titre}</h3></summary>
+							<ul class="salle__faits">
+								{#each s.lignes as l, k (k)}
 									<li>
-										<button type="button" class="salle__vers-carte" aria-pressed={Boolean(l.couche) && vueCouche?.slug === l.couche} disabled={!l.couche} onclick={() => montrerCouche(l.couche)}><span>{l.texte}</span></button>
-										{#if lienRepere(l.id)}<a class="salle__detail" href={lienRepere(l.id)} aria-label="Détail : {l.texte}">Détail</a>{/if}
+										<p>{#if l.lien?.slug}<a href={lienGarde(l.lien.niveau, l.lien.slug)}>{l.texte}</a>{:else}{l.texte}{/if}</p>
+										{#if l.liste?.length}
+											<ul class="salle__noms">
+												{#each l.liste as x, j (j)}<li>{#if x.lien}<a href={x.lien} rel="external noopener">{x.nom}</a>{:else}<span>{x.nom}</span>{/if}{#if x.detail}<small>{x.detail}</small>{/if}</li>{/each}
+											</ul>
+										{/if}
+										{#if l.reste}<p class="legende">{l.reste}</p>{/if}
+										{#if l.note}<p class="legende">{l.note}</p>{/if}
+										{#if l.liens?.length}<p class="salle__liens">{#each l.liens as x, j (j)}<a href={x.href} rel="external noopener">{x.texte}</a>{/each}</p>{/if}
+										{#if l.producteur}<small class="salle__source"><Provenance famille={fam(l.producteur)} familles={d.provenances?.familles} /> {l.producteur}{l.periode ? ` · ${l.periode.replace('-', ' à ')}` : ''}</small>{/if}
 									</li>
 								{/each}
 							</ul>
-						{/if}
-						{#if e.autres.length}
-							<details class="salle__autres">
-								<summary>{e.autres.length} autre{e.autres.length > 1 ? 's' : ''} repère{e.autres.length > 1 ? 's' : ''}</summary>
-								<ul class="salle__reperes">
-									{#each e.autres as l (l.id)}
-										<li>
-											<button type="button" class="salle__vers-carte" aria-pressed={Boolean(l.couche) && vueCouche?.slug === l.couche} disabled={!l.couche} onclick={() => montrerCouche(l.couche)}><span>{l.texte}</span></button>
-										</li>
-									{/each}
-								</ul>
-							</details>
-						{/if}
-					</section>
-				{/each}
-				{#if d.semblables?.projets?.length}
-					{@const s = d.semblables}
-					<h3 class="salle__titre">Ce que des communes semblables ont financé</h3>
-					<ul class="salle__projets">
-						{#each s.projets as p, i (i)}
-							<li>
-								<span class="salle__projet-annee num">{p.annee}</span>
-								<span><a href={lienGarde('commune', p.slug)}>{p.commune}</a> · {p.intitule}<small>{p.dispositif}{p.subvention_texte ? ` · ${p.subvention_texte} € de subvention` : ''}</small></span>
-							</li>
-						{/each}
-					</ul>
-					<p class="salle__source">
-						{s.projets_source_nom ?? 'DGCL'}, dotations de soutien à l'investissement · {s.projets_periode?.replace('-', ' à ')} ·
-						{s.projets_total} projets chez {s.projets_communes} communes semblables ; les plus récents, par exercice puis par commune, jamais par montant.
-					</p>
+						</details>
+					{/each}
+					<p class="legende">Faits de ce territoire seul, tirés des statistiques publiques et des registres, chacun avec sa source ; aucune comparaison avec d'autres territoires. Phrases composées par modèles.</p>
+				{:else}
+					{#if d.resume?.length}<p class="salle__resume serif">{d.resume.join(' ')}</p>{/if}
+					{#if d.quiVitIci?.length}
+						<ul class="salle__faits">{#each d.quiVitIci as q, k (k)}<li><p>{q}</p></li>{/each}</ul>
+					{/if}
 				{/if}
-				<p class="legende">Choix des repères et modèles de phrases provisoires, à valider. Aucune note ni classement.</p>
 			{:else if volet === 'lecture'}
 				<p class="surtitre">{mode.nom}</p>
 				<p class="salle__question">{mode.question}</p>
 				<ul class="salle__lecture">
 					{#each mode.couches as c (c.slug)}
-						{@const pos = position(c.slug)}
 						{@const def = ouverte === c.slug ? definitionDe(c) : null}
 						<li class:active={c.slug === couche?.slug}>
 							<button type="button" class="salle__lecture-titre" aria-pressed={c.slug === couche?.slug} onclick={() => changerCouche(c.slug)}>{c.titre}</button>
@@ -1056,13 +959,8 @@
 							<b class="num salle__valeur" class:serif={fam(c.ici?.source ?? couches[c.slug]?.source) === 'statistique'}>
 								{#if c.ici && (c.ici.etat === 'valeur' || c.ici.etat === 'zero')}{c.ici.texte} <small>{c.unite}</small>{:else if c.ici}<span class="etat">{ETATS_COURTS[c.ici.etat] ?? c.ici.etat}</span>{:else if couches[c.slug]?.valeurs?.[t.code]?.t}{couches[c.slug].valeurs[t.code].t} <small>{c.unite}</small>{:else}<span class="etat">—</span>{/if}
 							</b>
-							{#if pos}
-								<span class="position" role="img" aria-label={pos.texte}>
-									<i class="position__centre" style:left="{pos.q1}%" style:width="{Math.max(1, pos.q3 - pos.q1)}%"></i>
-									<i class="position__mediane" style:left="{pos.med}%"></i>
-									<i class="position__valeur" style:left="{pos.v}%"></i>
-								</span>
-								<small class="legende">{pos.texte}</small>
+							{#if echelle === 'commune' && t.epci && couches[c.slug]?.epci?.valeurs?.[t.epci.code]?.t}
+								<small class="legende">{t.epci.nom} : {couches[c.slug].epci.valeurs[t.epci.code].t} {c.unite}</small>
 							{:else if echelle === 'departement' && couches[c.slug]?.epci}
 								<small class="legende">Sur la carte : par intercommunalité.</small>
 							{/if}
@@ -1080,12 +978,13 @@
 						</li>
 					{/each}
 				</ul>
-				<p class="legende">Repère : la barre montre les communes du département ; le trait, leur médiane ; la zone claire, leur moitié centrale. Aucun rang n'est publié.</p>
+				<p class="legende">La valeur de ce territoire ; en petit, celles de son intercommunalité et du département, pour lire les niveaux qui s'emboîtent. Aucune position ni aucun rang.</p>
 			{:else if volet === 'acteurs'}
 				{#if d.politiques && d.acteurs.length}
 					<div class="salle__sous-vues" role="group" aria-label="Lecture des acteurs">
-						<button type="button" aria-pressed={sousVue === 'politiques'} onclick={() => (sousVue = 'politiques')}>Par politique publique</button>
-						<button type="button" aria-pressed={sousVue === 'elus'} onclick={() => (sousVue = 'elus')}>Élus</button>
+						{#if echelle !== 'departement'}<button type="button" aria-pressed={vueActeurs === 'liens'} onclick={() => (sousVue = 'liens')}>Liens et gouvernance</button>{/if}
+						<button type="button" aria-pressed={vueActeurs === 'politiques'} onclick={() => (sousVue = 'politiques')}>Par politique publique</button>
+						<button type="button" aria-pressed={vueActeurs === 'elus'} onclick={() => (sousVue = 'elus')}>Élus</button>
 					</div>
 				{/if}
 				{#if perimetre}
@@ -1094,7 +993,13 @@
 						<button type="button" class="lien" onclick={() => (perimetre = null)}>Effacer</button>
 					</p>
 				{/if}
-				{#if d.politiques && (sousVue === 'politiques' || !d.acteurs.length)}
+				{#if d.politiques && vueActeurs === 'liens'}
+					{#if chaines && communActeurs}
+						<SchemaLiens liens={chaines.liens} acteurs={chaines.acteurs} commun={communActeurs} type={echelle} lien={lienGarde} montrer={montrerPerimetre} {perimetre} />
+					{:else}
+						<p class="legende">Chargement des liens…</p>
+					{/if}
+				{:else if d.politiques && (vueActeurs === 'politiques' || !d.acteurs.length)}
 					{#if chaines && communActeurs}
 						<ChaineActeurs x={chaines} commun={communActeurs} lien={lienGarde} montrer={montrerPerimetre} {perimetre} />
 					{:else}
@@ -1897,38 +1802,6 @@
 	text-transform: uppercase;
 	color: var(--encre-2);
 }
-.salle__phrases {
-	margin: 0;
-	padding-left: 18px;
-}
-.salle__phrases li {
-	margin-bottom: 4px;
-}
-.salle__essentiel {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.salle__essentiel li {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	padding: 8px 10px;
-	border: 1px solid var(--filet);
-	border-radius: var(--rayon-m);
-	background: var(--papier);
-}
-.salle__essentiel b {
-	font-size: 17px;
-	line-height: 1.2;
-}
-.salle__essentiel small {
-	font-weight: 400;
-	color: var(--encre-2);
-}
 .salle__repere {
 	margin: 14px 0 0;
 }
@@ -2153,135 +2026,92 @@
 	border-radius: 2px;
 	transform: translateY(1px);
 }
-.salle__ecarts {
-	list-style: none;
-	margin: 8px 0;
-	padding: 0;
-	display: grid;
-	gap: 4px;
-}
-.salle__ecart {
-	display: grid;
-	gap: 4px;
-	width: 100%;
-	padding: 8px 10px;
-	border: 1px solid var(--filet);
-	border-radius: var(--rayon-m);
-	background: var(--surface);
-	color: var(--encre);
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
-}
-.salle__ecart:hover:not(:disabled),
-.salle__ecart[aria-pressed='true'] {
-	border-color: var(--encre-3);
-}
-.salle__ecart[aria-pressed='true'] {
-	box-shadow: inset 3px 0 0 var(--encre);
-}
-.salle__ecart:disabled {
-	cursor: default;
-}
-.salle__ecart-tete {
-	display: flex;
-	gap: 8px;
-	align-items: baseline;
-}
-.salle__ecart-titre {
-	flex: 1;
-	font-size: 14px;
-}
-.salle__sens {
-	flex: none;
-	padding: 0 6px;
-	border-radius: var(--rayon-pilule);
-	background: var(--surface-sourde);
-	color: var(--encre-2);
-	font-size: 11.5px;
-	font-weight: 600;
-}
-.salle__sens.haut {
-	background: var(--encre);
-	color: var(--surface);
-}
-.salle__enjeu {
-	padding: 10px 0 12px;
-	border-bottom: 1px solid var(--filet);
-}
-.salle__enjeu.calme .salle__titre {
-	color: var(--encre-2);
-}
-.salle__bilan {
-	margin: 4px 0;
-	font-size: 13px;
-	font-weight: 600;
-}
-.salle__reperes {
-	list-style: none;
-	margin: 6px 0 0;
-	padding: 0;
-	display: grid;
-	gap: 6px;
-	font-size: 13.5px;
-}
-.salle__reperes li {
-	display: flex;
-	gap: 8px;
-	align-items: baseline;
-	justify-content: space-between;
-}
-.salle__detail {
-	flex: none;
-	font-size: 12.5px;
-}
-.salle__autres summary {
-	margin-top: 6px;
-	font-size: 13px;
-	color: var(--encre-3);
-	cursor: pointer;
-}
-.salle__semblables {
+.salle__sommaire {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	margin: 6px 0 0;
-	padding: 0;
-	list-style: none;
+	gap: 4px 6px;
+	margin: 12px 0 4px;
 }
-.salle__semblables a {
+.salle__sommaire a {
 	display: inline-flex;
 	align-items: center;
-	min-height: 30px;
-	padding: 0 11px;
+	min-height: 26px;
+	padding: 0 9px;
 	border: 1px solid var(--filet-fort);
 	border-radius: var(--rayon-pilule);
-	color: var(--encre);
-	font-size: 13px;
+	color: var(--encre-2);
+	font-size: 12.5px;
 	text-decoration: none;
 }
-.salle__semblables a:hover {
+.salle__sommaire a:hover {
 	border-color: var(--encre);
+	color: var(--encre);
 }
-.salle__projets {
-	margin: 0;
-	padding: 0;
+.salle__section {
+	border-bottom: 1px solid var(--filet);
+	scroll-margin-top: 12px;
+}
+.salle__section summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 0 6px;
+	cursor: pointer;
 	list-style: none;
 }
-.salle__projets li {
-	display: grid;
-	grid-template-columns: 40px minmax(0, 1fr);
-	gap: 8px;
-	padding: 7px 0;
-	border-bottom: 1px solid var(--filet);
+.salle__section summary::-webkit-details-marker {
+	display: none;
 }
-.salle__projets small {
+.salle__section summary::after {
+	content: '';
+	width: 7px;
+	height: 7px;
+	margin-left: auto;
+	border-right: 1.5px solid var(--encre-3);
+	border-bottom: 1.5px solid var(--encre-3);
+	transform: rotate(45deg) translateY(-2px);
+}
+.salle__section[open] summary::after {
+	transform: rotate(-135deg) translateY(-2px);
+}
+.salle__section summary .salle__titre {
+	margin: 0;
+}
+.salle__faits {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+	display: grid;
+	gap: 9px;
+	font-size: 14px;
+	line-height: 1.45;
+}
+.salle__faits p {
+	margin: 0;
+}
+.salle__faits .salle__source {
+	display: block;
+	margin-top: 1px;
+}
+.salle__noms {
+	list-style: none;
+	margin: 5px 0 2px;
+	padding: 0 0 0 10px;
+	border-left: 2px solid var(--filet);
+	display: grid;
+	gap: 4px;
+	font-size: 13px;
+}
+.salle__noms small {
 	display: block;
 	color: var(--encre-3);
+	font-size: 12px;
 }
-.salle__projet-annee {
-	font-weight: 700;
-	color: var(--encre-2);
+.salle__liens {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	font-size: 13px;
 }
 .salle__chiffres {
 	display: flex;

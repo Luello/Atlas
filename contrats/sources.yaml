@@ -603,13 +603,17 @@ sources:
       jeu: 5c34c4d1634f4173183a64f1
       ressource: {titre: "^elus-conseillers-communautaires-epci\\.csv$", format: csv}
     geographie: intercommunalités en vigueur à la date d'extraction
-    donnees_personnelles: Noms, fonctions et dates seulement
-    verifie_le: 2026-11-11
+    donnees_personnelles: Noms, fonctions, dates et commune de rattachement seulement
+    verifie_le: 2026-11-17
     lecture:
       options: {delim: ";"}
-      garder: [N° SIREN, Nom de l'élu, Prénom de l'élu, Libellé de la fonction, Date de début de la fonction]
+      # Commune de rattachement : les délégués d'une commune au conseil communautaire (cohérence d'échelle, demande de
+      # T du 17 novembre). Ni sexe, ni date de naissance, ni catégorie socio-professionnelle (décision du 11 novembre).
+      garder: [N° SIREN, Code de la commune de rattachement, Nom de l'élu, Prénom de l'élu, Libellé de la fonction,
+               Date de début de la fonction]
     colonnes:
       siren: {nom: N° SIREN}
+      commune: {nom: Code de la commune de rattachement}
       nom: {nom: Nom de l'élu}
       prenom: {nom: Prénom de l'élu}
       fonction: {nom: Libellé de la fonction}
@@ -1535,11 +1539,13 @@ sources:
     licence: Licence Ouverte 2.0
     acquisition:
       mode: url
-      url: "https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/csv?delimiter=%3B&order_by=id&select=id%2Cnom%2Csigle%2Cpivot%2Ctype_organisme%2Csiren%2Csiret%2Ccode_insee_commune%2Cadresse%2Ctelephone%2Cadresse_courriel%2Csite_internet%2Curl_service_public%2Chierarchie%2Corganigramme&where=startswith%28code_insee_commune%2C%20%2221%22%29%20OR%20nom%20IN%20%28%22Chambre%20r%C3%A9gionale%20des%20comptes%20%28CRC%29%20-%20Bourgogne-Franche-Comt%C3%A9%22%2C%20%22Conseil%20r%C3%A9gional%20-%20Bourgogne-Franche-Comt%C3%A9%22%29"
+      url: "https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/csv?delimiter=%3B&order_by=id&select=id%2Cnom%2Csigle%2Cpivot%2Ctype_organisme%2Csiren%2Csiret%2Ccode_insee_commune%2Cadresse%2Ctelephone%2Cadresse_courriel%2Csite_internet%2Curl_service_public%2Chierarchie%2Corganigramme%2Cplage_ouverture&where=startswith%28code_insee_commune%2C%20%2221%22%29%20OR%20nom%20IN%20%28%22Chambre%20r%C3%A9gionale%20des%20comptes%20%28CRC%29%20-%20Bourgogne-Franche-Comt%C3%A9%22%2C%20%22Conseil%20r%C3%A9gional%20-%20Bourgogne-Franche-Comt%C3%A9%22%29"
       fichier: annuaire_administration_21.csv
     geographie: services dont la commune d'implantation est dans le département, conseil régional et chambre régionale des comptes
     donnees_personnelles: aucune (le champ des personnes affectées n'est pas demandé)
-    verifie_le: 2026-11-16
+    # Plages d'ouverture (liste JSON : jours de début et de fin, heures, commentaire), pour les horaires de la mairie
+    # dans l'état des lieux d'une commune (demande de T du 17 novembre).
+    verifie_le: 2026-11-17
     lecture:
       options: {delim: ";"}
     colonnes:

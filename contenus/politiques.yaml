@@ -22,13 +22,16 @@
 #   activité commençant par 68 (les offices publics de l'habitat sont inscrits en 4140, établissement public
 #   local à caractère industriel ou commercial, pas en 7371). Brouillon, à valider par T.
 
+# Rubriques d'une politique : ce que disent les registres et le droit, sans typologie d'acteurs (demande de T du
+# 17 novembre : « s'en tenir à ce qui est vrai »). Les clés restent celles des fichiers publiés. Le contrôle des actes et
+# des comptes vaut pour toutes les politiques : il se lit dans le schéma des liens, pas politique par politique.
 roles:
-  competent: {titre: Compétent, question: "Qui porte la compétence ?"}
-  decide: {titre: Décide, question: "Qui vote et qui préside ?"}
-  met_en_oeuvre: {titre: Met en œuvre, question: "Quels services et quels opérateurs ?"}
-  finance: {titre: Finance, question: "Quels budgets et quelles aides ?"}
-  controle: {titre: Contrôle, question: "Qui vérifie la légalité et les comptes ?"}
-  influence: {titre: Cherche à peser, question: "Qui déclare des actions d'influence ?"}
+  competent: {titre: Qui exerce la compétence, question: "D'après le registre des groupements, ou la loi quand aucun groupement ne la déclare."}
+  decide: {titre: Assemblée qui délibère, question: "L'assemblée qui vote les décisions de cette politique, et qui la préside."}
+  met_en_oeuvre: {titre: Présents sur le territoire, question: "Services publics, organismes et établissements inscrits aux répertoires."}
+  finance: {titre: Financement, question: "Ressources que la loi prévoit, et aides de l'État reçues par des projets du territoire."}
+  controle: {titre: Contrôle des actes et des comptes, question: "Préfecture, chambre régionale des comptes, comptable public."}
+  influence: {titre: Représentants d'intérêts, question: "Organisations du département qui déclarent à la HATVP des actions dans ce domaine."}
 
 controle:
   - role: Contrôle de légalité et contrôle budgétaire des actes

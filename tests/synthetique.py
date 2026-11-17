@@ -351,17 +351,19 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                             "2026-03-15", fonction, "2026-03-20" if fonction else "", "FR"])
     with open(brutes / "S302" / "elus-conseillers-communautaires-epci.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Code du département", "N° SIREN", "Libellé de l'EPCI", "Nom de l'élu", "Prénom de l'élu",
-                    *personnel, "Date de début du mandat", "Libellé de la fonction", "Date de début de la fonction"])
-        # Dijon Métropole a ses fonctions ; le Montbardois n'en a pas dans le répertoire.
-        for siren, fonctions in (("242100410", ["Président du conseil communautaire",
-                                                "2eme Vice-président du conseil communautaire",
-                                                "10eme Vice-président du conseil communautaire",
-                                                "1er Vice-président du conseil communautaire", ""]),
-                                 ("242101491", ["", ""])):
+        w.writerow(["Code du département", "N° SIREN", "Libellé de l'EPCI", "Code de la commune de rattachement",
+                    "Nom de l'élu", "Prénom de l'élu", *personnel, "Date de début du mandat", "Libellé de la fonction",
+                    "Date de début de la fonction"])
+        # Dijon Métropole a ses fonctions ; le Montbardois n'en a pas dans le répertoire. Chaque conseiller a sa commune
+        # de rattachement : la page d'une commune nomme ses délégués, pas l'exécutif de l'intercommunalité.
+        for siren, commune, fonctions in (("242100410", "21231", ["Président du conseil communautaire",
+                                                                  "2eme Vice-président du conseil communautaire",
+                                                                  "10eme Vice-président du conseil communautaire",
+                                                                  "1er Vice-président du conseil communautaire", ""]),
+                                          ("242101491", "21425", ["", ""])):
             for k, fonction in enumerate(fonctions):
-                w.writerow(["21", siren, "x", f"EPCI{k}", "Élu", "M", "1960-01-01", "37", "Cadre", "2026-03-15",
-                            fonction, "2026-04-16" if fonction else ""])
+                w.writerow(["21", siren, "x", commune, f"EPCI{k}", "Élu", "M", "1960-01-01", "37", "Cadre",
+                            "2026-03-15", fonction, "2026-04-16" if fonction else ""])
     with open(brutes / "S303" / "elus-conseillers-departementaux-cd.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(["Code du département", "Libellé du département", "Code du canton", "Libellé du canton",
@@ -960,7 +962,10 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         w = csv.writer(f, delimiter=";")
         w.writerow(["id", "nom", "sigle", "pivot", "type_organisme", "siren", "siret", "code_insee_commune", "adresse",
                     "telephone", "adresse_courriel", "site_internet", "url_service_public", "hierarchie",
-                    "organigramme"])
+                    "organigramme", "plage_ouverture"])
+        horaires = json.dumps([{"nom_jour_debut": "Lundi", "nom_jour_fin": "Vendredi", "valeur_heure_debut_1": "08:30:00",
+                                "valeur_heure_fin_1": "12:00:00", "valeur_heure_debut_2": "13:30:00",
+                                "valeur_heure_fin_2": "17:00:00", "commentaire": ""}])
         for ident, nom, typ, sir, code in (
                 ("a1", "Métropole - Dijon", "epci", metropole, "21231"),
                 ("a2", "Mairie - Dijon", "mairie", siren["21231"], "21231"),
@@ -975,7 +980,8 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             w.writerow([ident, nom, "", pivot(typ, code), "", sir, "", code, adresse,
                         json.dumps([{"valeur": "03 80 00 00 00", "description": ""}]), "contact@exemple.fr",
                         json.dumps([{"libelle": "", "valeur": "https://www.exemple.fr"}]),
-                        f"https://lannuaire.service-public.gouv.fr/x/{ident}", "", ""])
+                        f"https://lannuaire.service-public.gouv.fr/x/{ident}", "", "",
+                        horaires if typ == "mairie" else ""])
 
     (brutes / "S345").mkdir(parents=True, exist_ok=True)
     with open(brutes / "S345" / "representants.csv", "w", newline="", encoding="utf-8") as f:

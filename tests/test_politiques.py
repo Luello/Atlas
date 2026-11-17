@@ -232,3 +232,35 @@ def test_un_fichier_par_territoire_et_le_departement(chaine):
     dijon = fichier_acteurs("communes", "21231")
     assert [p["id"] for p in dijon["politiques"]][:2] == ["mobilite", "eau"]
     assert all(p["pieces"] == [] for p in dijon["politiques"])  # aucune pièce locale versée : rien d'inventé
+
+
+def test_schema_des_liens_d_une_commune_et_d_une_intercommunalite(chaine):
+    """Demande de T du 17 novembre : ce qui lie un territoire aux autres niveaux, d'après les registres et le droit,
+    sans typologie d'acteurs. Montbard : son intercommunalité (avec ses sièges), le syndicat des eaux dont elle est
+    membre directement, le syndicat de rivière par l'intercommunalité ; le département et la région sans tutelle ;
+    l'État qui contrôle et paie."""
+    liens = fichier_acteurs("communes", "21425")["liens"]
+    assert liens["soi"]["acteur"] == "c:21425" and liens["soi"]["personnes"][0]["fonction"] == "Maire"
+    assert liens["groupements"][0]["acteur"] == f"g:{MONTBARDOIS}"
+    g = {e["acteur"]: e for e in liens["groupements"]}
+    assert g[f"g:{MONTBARDOIS}"]["fiscalite_propre"] and g[f"g:{MONTBARDOIS}"]["sieges"] == 1
+    assert g["g:200099991"]["sieges"] == 2 and g["g:200099991"]["par"] == []
+    assert "Eau et assainissement" in g["g:200099991"]["politiques"]
+    assert g["g:200099992"]["par"] == [f"g:{MONTBARDOIS}"] and g["g:200099992"]["sieges"] is None
+    assert [c["acteur"] for c in liens["collectivites"]] == ["departement", "region"]
+    assert [e["acteur"] for e in liens["etat"]] == ["prefecture", "crc", "drfip"]
+    assert all(e["fondement"] for e in liens["etat"])
+    assert "L. 1111-3" in liens["sans_tutelle"]["fondement"] and "L. 5211-39" in liens["rapport"]["fondement"]
+    # Chaque acteur cité a sa fiche, dans le fichier du territoire ou dans le fichier commun.
+    commun = lire("acteurs/commun.json")
+    x = fichier_acteurs("communes", "21425")
+    cites = [liens["soi"]["acteur"], *g, *(c["acteur"] for c in liens["collectivites"]),
+             *(e["acteur"] for e in liens["etat"])]
+    assert all(a in x["acteurs"] or a in commun["acteurs"] for a in cites)
+    # Une intercommunalité : son conseil, les syndicats dont elle est membre ; pas de rapport à elle-même.
+    epci = fichier_acteurs("intercommunalites", METROPOLE)["liens"]
+    assert epci["soi"]["texte"].startswith("Conseil métropolitain") and epci["rapport"] is None
+    assert [e["acteur"] for e in epci["groupements"]] == ["g:200099992"]
+    assert epci["groupements"][0]["sieges"] == 5
+    # Le département n'a pas de schéma : il n'appartient à aucun groupement de ce registre.
+    assert fichier_acteurs("departements", "21")["liens"] is None
