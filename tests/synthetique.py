@@ -1116,6 +1116,63 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             ["400000001", "O", "A", "5710", "BTP NATIONAL EXEMPLE", "BNE", "GE"],
         ])
 
+    # S353 balances comptables avec la présentation par fonction (fichiers tels que `proto/finances.py` les écrit ; celui
+    # des balances avec la marque d'ordre des octets de l'export du portail). Dijon : charges, une atténuation, une
+    # provision et une dotation d'ordre (jamais comptées), un équipement, la voirie communale ; un budget annexe de l'eau
+    # (jamais compté). La métropole : transports et voirie, déchets ; son eau en budget annexe. Le Montbardois : déchets.
+    # La région vote par fonction (chapitres 938 et 908, intérêts au chapitre 943, hors fonction). Le département :
+    # voirie départementale. Montbard et le syndicat des eaux n'y figurent pas.
+    from proto.finances import CHAMPS, ecrire_csv
+
+    def balance(siren_, nom, ctype, fonction, compte, debit, ordre="0", credit="0", budget="1"):
+        x = dict.fromkeys(CHAMPS, "") | {
+            "exer": "2025", "ident": siren_ + budget.zfill(5), "lbudg": nom, "cbudg": budget, "ctype": ctype,
+            "cstyp": "00", "nomen": "M57", "siren": siren_, "fonction": fonction, "compte": compte,
+            "obnetdeb": debit, "oobdeb": ordre, "obnetcre": credit, "oobcre": "0"}
+        return [x[c] for c in CHAMPS]
+
+    d, m = siren["21231"], metropole
+    (brutes / "S353").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S353" / "balances.csv", "w", newline="", encoding="utf-8-sig") as f:
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows([
+            CHAMPS,
+            balance(d, "DIJON", "101", "020", "6064", "1000.0"),
+            balance(d, "DIJON", "101", "020", "6419", "0.0", credit="10.0"),
+            balance(d, "DIJON", "101", "213", "6067", "500.0"),
+            balance(d, "DIJON", "101", "213", "2313", "300.0"),
+            balance(d, "DIJON", "101", "01", "66111", "50.0"),
+            balance(d, "DIJON", "101", "01", "6811", "200.0", ordre="200.0"),
+            balance(d, "DIJON", "101", "01", "6815", "20.0"),
+            balance(d, "DIJON", "101", "845", "615231", "100.0"),
+            balance(d, "DIJON", "101", "", "1641", "999.0"),
+            balance(d, "EAU DIJON", "410", "732", "6061", "999.0", budget="3"),
+            balance(m, "DIJON METROPOLE", "405", "821", "6247", "2000.0"),
+            balance(m, "DIJON METROPOLE", "405", "844", "2315", "700.0"),
+            balance(m, "DIJON METROPOLE", "405", "721", "611", "400.0"),
+            balance(m, "DIJON METROPOLE", "405", "020", "6411", "300.0"),
+            balance(m, "EAU METROPOLE", "440", "732", "6061", "5000.0", budget="3"),
+            balance(montbardois, "CC MONTBARDOIS", "403", "721", "611", "80.0"),
+            balance("200053726", "REG BOURGOGNE FRANCHE COMTE", "301", "93821", "6247", "5000.0"),
+            balance("200053726", "REG BOURGOGNE FRANCHE COMTE", "301", "90822", "2317", "1500.0"),
+            balance("200053726", "REG BOURGOGNE FRANCHE COMTE", "301", "943", "66111", "70.0"),
+            balance("222100018", "DEP COTE-D'OR", "201", "843", "615231", "3000.0"),
+        ])
+    ecrire_csv(brutes / "S353" / "fonctions.csv", ["code", "libelle", "supprime"], [
+        ["0", "Services généraux", ""], ["01", "Opérations non ventilables", ""], ["02", "Administration générale", ""],
+        ["020", "Administration générale de la collectivité", ""], ["1", "Sécurité", ""],
+        ["2", "Enseignement, formation professionnelle et apprentissage", ""],
+        ["21", "Enseignement du premier degré", ""], ["213", "Classes regroupées", ""],
+        ["3", "Culture, vie sociale, jeunesse, sports et loisirs", ""], ["4", "Santé et action sociale", ""],
+        ["5", "Aménagement des territoires et habitat", ""], ["55", "Habitat (Logement)", ""],
+        ["6", "Action économique", ""], ["7", "Environnement", ""],
+        ["72", "Actions en matière de déchets et de propreté urbaine", ""],
+        ["721", "Collecte et traitement des déchets", ""], ["73", "Actions en matière de gestion des eaux", ""],
+        ["731", "Politique de l'eau", ""], ["732", "Eau potable", ""], ["733", "Assainissement", ""],
+        ["734", "Eaux pluviales", ""], ["735", "Lutte contre les inondations", ""], ["8", "Transports", ""],
+        ["82", "Transports publics de voyageurs", ""], ["821", "Transport sur route", ""],
+        ["822", "Transport ferroviaire", ""], ["84", "Voirie", ""], ["843", "Voirie départementale", ""],
+        ["844", "Voirie métropolitaine", ""], ["845", "Voirie communale", ""]])
+
     # S349, S350 calques de la carte : images du service (estompage noir, ombre dans la transparence ; occupation du sol
     # aux couleurs de CORINE Land Cover, dont un pixel lissé et un pixel hors couverture). S351 carreaux de 200 m :
     # deux carreaux voisins à Dijon (l'un approché par l'INSEE), un dense, un carreau hors du département non gardé.

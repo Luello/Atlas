@@ -924,3 +924,19 @@ S352:
     url: https://static.data.gouv.fr/resources/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/20261103-095402/stock-stockunitelegale-parquet.parquet
   nom: Données essentielles de la commande publique consolidées, marchés des acheteurs
     publics du département
+S353:
+  acquis_le: '2026-11-17T23:45:13Z'
+  fichiers:
+  - fichier: S353/balances.csv
+    sha256: babcd7eee3192df6f1a19f5ae7a1c4dc85da6b44eb2d04d10cf44d3d63049c89
+    taille: 4032262
+    titre: balances-comptables-des-collectivites-et-des-etablissements-publics-locaux-avec-la-presentation-croisee-nature-fonction-2025
+      (exercice 2025)
+    url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/balances-comptables-des-collectivites-et-des-etablissements-publics-locaux-avec-la-presentation-croisee-nature-fonction-2025/exports/csv?delimiter=%3B&select=exer%2C%20ident%2C%20lbudg%2C%20insee%2C%20cbudg%2C%20ctype%2C%20cstyp%2C%20nomen%2C%20siren%2C%20categ%2C%20fonction%2C%20compte%2C%20obnetdeb%2C%20oobdeb%2C%20obnetcre%2C%20oobcre&where=ndept%20%3D%20%27021%27&order_by=ident%2C%20fonction%2C%20compte
+  - fichier: S353/fonctions.csv
+    sha256: dc1f9b278d53040c75cd30c1a61386e8ceb07dd35ea47d34cadd98ace4682300
+    taille: 8193
+    titre: 'Nomenclature fonctionnelle M57/M57_D 2025 : 256 codes'
+    url: https://www.odm-budgetaire.org/composants/normes/2025/M57/M57_D/planDeCompte.xml
+  nom: Balances comptables des collectivités avec la présentation croisée nature-fonction,
+    dernier exercice publié

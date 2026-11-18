@@ -4,10 +4,11 @@ Le panneau de la carte ne situe plus un territoire parmi des territoires peu com
 spécificités. L'état des lieux rassemble, section par section, des faits du territoire lui-même : ses habitants et leur
 évolution, ses activités et ses employeurs (répertoire SIRENE), ses services et sa mairie (base permanente des
 équipements, annuaire de l'administration), ses associations (répertoire national des associations), son logement, son
-sol et ses risques, ses comptes, les projets que l'État a aidés et ses marchés publics (données essentielles de la
-commande publique), puis ce à quoi il appartient. Les phrases viennent des vues des thèmes, déjà composées par modèles
-(RG30), ou des modèles écrits ici ; chaque ligne porte sa source et sa période (RG37). Une vue absente ou vide ne donne
-pas de ligne : rien n'est complété par supposition.
+sol et ses risques, ses comptes et ce qu'il dépense fonction par fonction (balances de la DGFiP), les projets que
+l'État a aidés et ses marchés publics (données essentielles de la commande publique), puis ce à quoi il appartient.
+Les phrases viennent des vues des thèmes, déjà composées par modèles (RG30), ou des modèles écrits ici ; chaque ligne
+porte sa source et sa période (RG37). Une vue absente ou vide ne donne pas de ligne : rien n'est complété par
+supposition.
 
 Rien de personnel (RG31) : un entrepreneur individuel n'est jamais nommé (sa dénomination est vide dès l'acquisition),
 qu'il soit employeur ou titulaire d'un marché ; une association l'est par son titre déclaré, une mairie par les
@@ -21,6 +22,7 @@ import json
 from collections import defaultdict
 
 from .chargement import existe
+from .finances import Balances
 from .formats import formater
 from .politiques import _adresse_annuaire, _liste, _montant, _pluriel, _premier
 
@@ -102,6 +104,7 @@ class TissuLocal:
         self.marches: dict[str, list[dict]] = defaultdict(list)
         self.sirene, self.rna = existe(con, "brut_S347"), existe(con, "brut_S348")
         self.decp = existe(con, "brut_S352")
+        self.balances = Balances(con)
         self._sirene(con)
         self._associations(con)
         self._mairies(con)
@@ -481,6 +484,7 @@ def finances(vues: dict, siren: str | None, tissu: TissuLocal, qui: str) -> list
         elif v.get("lecture"):
             sortie.append(_ligne(v["lecture"], v))
     sortie.append(_lecture(vues, "finances-locales", "dette"))
+    sortie.extend(depenses_par_fonction(siren, tissu, qui))
     projets = tissu.projets.get(siren or "", [])
     if tissu.periode_projets:
         if projets:
@@ -497,6 +501,42 @@ def finances(vues: dict, siren: str | None, tissu: TissuLocal, qui: str) -> list
                                  "listes publiées.", source="S209", periode=tissu.periode_projets))
     sortie.extend(marches_publics(siren, tissu, qui))
     return sortie
+
+
+NOTE_BALANCES = ("Dépenses réelles, sans les opérations d'ordre, qui ne donnent lieu à aucun décaissement. "
+                 "Fonctionnement : charges de l'exercice, moins les atténuations, sans les provisions (le périmètre des "
+                 "dépenses de fonctionnement de l'OFGL). Équipement : immobilisations, travaux et subventions "
+                 "d'équipement versées. Budget principal seul : un service tenu en budget annexe (transports, eau, "
+                 "assainissement…) n'y est pas. La collectivité classe elle-même ses dépenses par fonction.")
+
+
+def _part_du_total(x: float, total: float) -> str | None:
+    if total <= 0:
+        return None
+    p = 100 * x / total
+    return "moins de 1 % du total" if 0 < p < 1 else f"{formater(round(p))} % du total"
+
+
+def depenses_par_fonction(siren: str | None, tissu: TissuLocal, qui: str) -> list[dict]:
+    """Dépenses réelles du budget principal, par grande fonction de la nomenclature M57, dans l'ordre de la
+    nomenclature (jamais un classement) ; la DGFiP ne publie de répartition que pour les budgets qui en renseignent une."""
+    b = tissu.balances
+    if not b.exercice or not siren:
+        return []
+    if not b.a(siren):
+        return [_ligne(f"Pas de répartition des dépenses de {qui} par fonction dans les balances publiées par la "
+                       "DGFiP : seuls y figurent les budgets qui en renseignent une.", source="S353",
+                       periode=b.exercice)]
+    lignes = b.grandes_fonctions(siren)
+    fonctionnement, equipement = sum(x[2] for x in lignes), sum(x[3] for x in lignes)
+    total = fonctionnement + equipement
+    texte = (f"En {b.exercice}, dépenses réelles du budget principal de {qui} : {formater(round(fonctionnement))} € de "
+             f"fonctionnement et {formater(round(equipement))} € d'équipement. Par fonction (nomenclature M57) :")
+    liste = [{"nom": libelle, "detail": " · ".join(x for x in (
+        f"{formater(round(f))} € de fonctionnement" if round(f) else None,
+        f"{formater(round(e))} € d'équipement" if round(e) else None,
+        _part_du_total(f + e, total)) if x)} for _, libelle, f, e in lignes]
+    return [_ligne(texte, source="S353", periode=b.exercice, liste=liste, note=NOTE_BALANCES)]
 
 
 # Désignation d'un titulaire qui n'est pas nommé (RG31 : un entrepreneur individuel ne l'est jamais).

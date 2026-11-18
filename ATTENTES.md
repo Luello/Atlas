@@ -87,7 +87,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
 | 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | fait : calques relief (IGN), occupation du sol (CORINE Land Cover) et habitants au carreau de 200 m (INSEE) ; seuils des carreaux à valider (décision 32) | `776fec4` |
 | 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
-| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en partie : onglet renommé ; couches regroupées et filtrées par origine (statistique publique, registre, déclaration) ; valeur du département en repère, aux échelles de la commune et de l'intercommunalité ; trois couches de plus tirées des registres (établissements SIRENE, associations, monuments historiques). Reste à rassembler davantage (section 5, point 3) | lot « Lire le territoire » |
+| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en partie : onglet renommé ; couches regroupées et filtrées par origine (statistique publique, registre, déclaration) ; valeur du département en repère, aux échelles de la commune et de l'intercommunalité ; trois couches de plus tirées des registres (établissements SIRENE, associations, monuments historiques). Reste à rassembler davantage (section 5, point 3) | `65000cf` |
 | 17 nov | L'onglet principal (Territoire) : une base cartographique tactique, orientée vers un avantage décisif dans l'appréhension du territoire au-delà des données, au croisement des besoins des acteurs de terrain des collectivités | attend T : à discuter (décision 36) | `propositions/carte-tactique.md` |
 
 ### Tableau de bord et atouts décisifs
@@ -110,7 +110,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Intégrer les données politiques (organisation territoriale, personnes, couleurs) dans toute la navigation | fait pour l'essentiel : carte hiérarchique, « Qui décide », onglet Acteurs | `4443d10`, `5e17ece` |
 | 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
 | 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
-| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Les rôles « met en œuvre » et « finance » restent incomplets (SIRENE, marchés, budgets) | onglet Acteurs (`9d73815`, `5e17ece`) |
+| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) et le versement mobilité | onglet Acteurs (`9d73815`, `5e17ece`), lot « balances » |
 | 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, `b971c1b` |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
@@ -284,6 +284,22 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
     le territoire », premier usage à servir, mémoire de terrain partagée, « où agir » sans classer, sources à charger,
     entretiens avec des agents (`propositions/carte-tactique.md`, section 6).
 
+### Balances comptables de la DGFiP (18 nov)
+
+37. Lecture des balances, appliquée à titre provisoire : dépenses réelles du budget principal seul, sans les
+    opérations d'ordre. Fonctionnement : charges (classe 6) moins les atténuations, sans les dotations aux provisions
+    (compte 68), soit le périmètre des « dépenses de fonctionnement » de l'OFGL, retrouvé à l'euro près pour les
+    17 communes présentes. Équipement : immobilisations, subventions d'équipement versées et travaux (comptes 20, 21
+    et 23). Une collectivité qui vote par fonction (la région) : son chapitre 90x ou 93x est lu comme la fonction x,
+    ce que l'acquisition contrôle chaque fois sur les libellés du plan de comptes. Les balances croisant nature et
+    fonction ne couvrent que les budgets qui renseignent une fonction (74 budgets principaux pour la Côte-d'Or) ; une
+    collectivité absente est nommée, rien n'est estimé. À valider ; faut-il aussi lire les budgets annexes (transports,
+    eau, assainissement), où se trouve souvent l'essentiel de ces services ?
+38. Fonctions M57 rattachées à chaque politique publique (`fonctions` dans `contenus/politiques.yaml`), brouillon du
+    prototype : mobilité = fonction 8 entière, voirie comprise ; eau = 731 à 734 ; déchets = 72 ; rivières = 735 ;
+    urbanisme = 510, 513, 515, 518 et 58 ; habitat = 55 ; économie = 6 ; social et santé = 4 ; énergie = 512, 514 et
+    75 ; écoles, culture et sport = 2 et 3 ; numérique = 57. À valider, en particulier la voirie dans la mobilité.
+
 ## 5. Ce qui reste à construire
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
@@ -291,7 +307,7 @@ Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 don
 1. ~~**SIRENE et RNA**~~ : chargés le 17 novembre (établissements, employeurs, associations).
 2. **Ce qui finance** :
    - ~~les marchés publics (DECP), avec leurs entreprises titulaires (22, 33 à 35)~~ : chargés le 17 novembre ;
-   - les balances comptables de la DGFiP ;
+   - ~~les balances comptables de la DGFiP (37, 38)~~ : chargées le 18 novembre (dépenses par fonction) ;
    - les taux du versement mobilité (URSSAF) ;
    - les opérateurs de transport (transport.data.gouv.fr).
 3. **« Lire le territoire » plus fourni** (demande de T du 17 novembre) : les séries des vues détaillées en couches,

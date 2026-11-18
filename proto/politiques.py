@@ -26,6 +26,7 @@ import yaml
 
 from .config import CONFIG
 from .fichiers import lire_texte
+from .finances import Balances
 from .formats import formater
 
 NATURES = {
@@ -163,6 +164,7 @@ class Registres:
         self._influence(con)
         self._subventions(con)
         self._associations(con)
+        self.balances = Balances(con)
 
     # ---------------------------------------------------------------- RNA : associations actives par commune
     def _associations(self, con) -> None:
@@ -747,10 +749,10 @@ class Chaines:
         tissu = self._tissu_associatif(communes_t)
         if tissu:
             chaine["met_en_oeuvre"].append(tissu)
-        chaine["met_en_oeuvre"].append({"texte": "Contrats qui lient la collectivité à ses opérateurs (délégations de "
-                                                 "service public, marchés, conventions) : données de la commande "
-                                                 "publique pas encore chargées.", "etat": "pas_encore",
-                                        "source": None})
+        chaine["met_en_oeuvre"].append({"texte": "Contrats qui lient la collectivité à ses opérateurs : ses marchés "
+                                                 "publics sont dans l'état des lieux de son territoire (onglet "
+                                                 "Situation) ; délégations de service public et conventions pas "
+                                                 "encore chargées.", "etat": "pas_encore", "source": None})
 
         # ------------------------------------------------ finance
         for x in pol.get("financements", []):
@@ -778,9 +780,11 @@ class Chaines:
                     "note": "Rattachement par les mots de l'intitulé (" + ", ".join(pol["mots_projets"][:6])
                             + "…) : une aide à la lecture, un projet peut relever de la politique sans les employer.",
                     "source": "S209"})
-        chaine["finance"].append({"texte": "Budgets et comptes des collectivités : à lire dans leurs documents "
-                                           "budgétaires (pièce locale) ; balances comptables de la DGFiP pas encore "
-                                           "chargées.", "etat": "pas_encore", "source": None})
+        chaine["finance"].extend(self._depenses(pol, decideurs, porteurs_defaut, acteurs, retenir))
+        if not r.balances.exercice:
+            chaine["finance"].append({"texte": "Budgets et comptes des collectivités : à lire dans leurs documents "
+                                               "budgétaires (pièce locale) ; balances comptables de la DGFiP pas "
+                                               "encore chargées.", "etat": "pas_encore", "source": None})
 
         # ------------------------------------------------ contrôle
         controles = [f"g:{s}" for s in decideurs] + porteurs_defaut
@@ -812,6 +816,53 @@ class Chaines:
                 "resume": self._resume(t, pol, pivots, sans, defaut, total),
                 "chaine": chaine,
                 "carte": {"pivots": [f"g:{s}" for s, _, _ in pivots] + (porteurs_defaut if sans else [])}}
+
+    def _depenses(self, pol: dict, decideurs: list[str], porteurs_defaut: list[str], acteurs: dict,
+                  retenir) -> list[dict]:
+        """Ce que chaque collectivité compétente a dépensé dans les fonctions M57 de la politique (`fonctions` du
+        registre), d'après les balances de la DGFiP : groupements qui portent la compétence pivot, collectivité qui
+        l'exerce à défaut, collectivités qui interviennent de droit. Le montant vaut pour tout le territoire de la
+        collectivité, budget principal seul ; une collectivité absente des balances est nommée, rien n'est estimé."""
+        b = self.r.balances
+        codes = [str(c) for c in pol.get("fonctions", [])]
+        if not b.exercice or not codes:
+            return []
+        candidats = [(f"g:{s}", s) for s in decideurs]
+        for cle in [*porteurs_defaut, *(x["acteur"] for x in pol.get("aussi", []))]:
+            if cle.startswith("c:"):
+                candidats.append((cle, self.r.siren_de.get(cle[2:])))
+            elif cle in ("departement", "region"):
+                candidats.append((retenir(self._acteur_collectivite(cle)), b.siren_de(cle)))
+        fonctions = _liste([f"« {b.libelle(c)} »" for c in codes])
+        sortie, absents, vus = [], [], set()
+        for cle, siren in candidats:
+            if cle in vus:
+                continue
+            vus.add(cle)
+            if not b.a(siren):
+                absents.append(self._acteur(cle, acteurs)["nom"])
+                continue
+            lignes = b.pour(siren, codes)
+            portee = "" if cle.startswith("c:") else ", pour tout son territoire"
+            if not lignes:
+                sortie.append({"acteur": cle, "source": "S353", "periode": b.exercice, "texte": (
+                    f"Aucune dépense classée en {b.exercice} dans les fonctions de cette politique ({fonctions}) au "
+                    "budget principal : un service tenu en budget annexe n'y figure pas.")})
+                continue
+            f, e = sum(x[2] for x in lignes), sum(x[3] for x in lignes)
+            # Le détail : par fonction demandée, ou, pour une seule, par ses subdivisions (« Transports » : voirie…).
+            details = lignes if len(lignes) > 1 else b.detail(siren, lignes[0][0])
+            sortie.append({"acteur": cle, "source": "S353", "periode": b.exercice, "texte": (
+                f"Dépenses réelles de {b.exercice} classées dans les fonctions de cette politique{portee} : "
+                f"{_euros(f)} de fonctionnement et {_euros(e)} d'équipement (budget principal ; un service tenu en "
+                "budget annexe n'y figure pas)."),
+                "liens": [f"{lib} : {_euros(x)} de fonctionnement, {_euros(y)} d'équipement." for _, lib, x, y in details]
+                if len(details) > 1 else []})
+        if absents:
+            sortie.append({"source": "S353", "periode": b.exercice, "texte": (
+                f"Pas de répartition par fonction dans les balances publiées par la DGFiP pour {_liste(absents)} : "
+                "seuls y figurent les budgets qui en renseignent une.")})
+        return sortie
 
     def influence(self, pol: dict) -> list[dict]:
         """Organisations établies dans le département qui déclarent à la HATVP des activités dans les domaines de la

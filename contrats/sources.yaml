@@ -1703,3 +1703,33 @@ sources:
       cpv: {nom: cpv}
       titulaire_1: {nom: titulaire_1}
       denomination: {nom: denomination}
+
+  # Ce qui finance : dépenses de chaque collectivité par fonction (lot « Ce qui finance »). Balances comptables de la
+  # DGFiP avec la présentation croisée nature-fonction, dernier exercice publié, budgets rattachés au département ;
+  # nomenclature fonctionnelle M57 du même exercice, tirée du plan de comptes développé des normes budgétaires (TOTEM).
+  # N'y figurent que les budgets qui renseignent une fonction : le 18 novembre 2026, sur l'exercice 2025, 17 communes de
+  # Côte-d'Or, les 19 intercommunalités, le département, la région et des syndicats.
+  - id: S353
+    nom: Balances comptables des collectivités avec la présentation croisée nature-fonction, dernier exercice publié
+    producteur: Direction générale des Finances publiques (DGFiP)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: balances
+      portail: https://data.economie.gouv.fr
+      prefixe: balances-comptables-des-collectivites-et-des-etablissements-publics-locaux-avec-la-presentation-croisee-nature-fonction-
+      filtre_departement: "21"
+      normes: https://www.odm-budgetaire.org/composants/normes
+      declinaison: M57/M57_D
+    geographie: budgets que la DGFiP rattache au département (NDEPT) ; la région y figure aussi
+    donnees_personnelles: aucune (budgets de collectivités et d'établissements publics)
+    verifie_le: 2026-11-18
+    colonnes:
+      siren: {nom: siren}
+      cbudg: {nom: cbudg}
+      ctype: {nom: ctype}
+      fonction: {nom: fonction}
+      compte: {nom: compte}
+      obnetdeb: {nom: obnetdeb}
+      oobdeb: {nom: oobdeb}
+      code: {nom: code}
+      libelle: {nom: libelle}
