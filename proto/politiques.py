@@ -29,6 +29,7 @@ from .fichiers import lire_texte
 from .finances import Balances
 from .formats import formater
 from .mobilite import VERSEMENTS, VersementMobilite
+from .transports import TransportsPublics
 
 NATURES = {
     "CC": "Communauté de communes", "CA": "Communauté d'agglomération", "CU": "Communauté urbaine",
@@ -167,6 +168,7 @@ class Registres:
         self._associations(con)
         self.balances = Balances(con)
         self.mobilite = VersementMobilite(con)
+        self.transports = TransportsPublics(con)
 
     # ---------------------------------------------------------------- RNA : associations actives par commune
     def _associations(self, con) -> None:
@@ -747,6 +749,8 @@ class Chaines:
                 "texte": f"{libelles.get(type_, type_)} : {_pluriel(len(ici), 'service')} au service de ce territoire"
                          + (f" ({formater(reste)} autres non nommés ici)." if reste else "."),
                 "acteurs": nommes, "source": "S344"})
+        if pol.get("transports_publics"):
+            chaine["met_en_oeuvre"].extend(self._reseaux(t, communes_t))
         chaine["met_en_oeuvre"].extend(self._operateurs(ident, pol, communes_t, retenir))
         tissu = self._tissu_associatif(communes_t)
         if tissu:
@@ -820,6 +824,43 @@ class Chaines:
                 "resume": self._resume(t, pol, pivots, sans, defaut, total),
                 "chaine": chaine,
                 "carte": {"pivots": [f"g:{s}" for s, _, _ in pivots] + (porteurs_defaut if sans else [])}}
+
+    def _reseaux(self, t, communes: list[str]) -> list[dict]:
+        """Réseaux de transport public qui ont des arrêts sur le territoire, d'après les horaires publiés : lignes,
+        autorité organisatrice et transporteur tels que la fiche du jeu et le fichier des horaires les nomment. Le
+        réseau n'est rattaché à aucun acteur : ni l'autorité organisatrice ni le transporteur ne sont des fiches ici."""
+        tp = self.r.transports
+        if not tp.reseaux:
+            return []
+        reseaux = tp.presents(communes)
+        commune = t.type == "commune"
+        if not reseaux:
+            return [{"source": "S355", "periode": tp.annees(list(tp.reseaux)), "texte": (
+                f"Aucun arrêt de transport public régulier sur ce territoire, d'après les horaires publiés sur "
+                f"transport.data.gouv.fr par les réseaux {tp.tous()}."), "note": tp.note(sorted(tp.reseaux, key=tp.nom))}]
+        sortie = []
+        for res in reseaux:
+            r = tp.reseaux[res]
+            liens = [f"Horaires publiés sur transport.data.gouv.fr, valables {p}." if (p := tp.periode(res))
+                     else "Horaires publiés sur transport.data.gouv.fr."]
+            if tp.par_gare(res):
+                gares = tp.gares_en_mots(res, communes)
+                sortie.append({"source": "S355", "periode": tp.annees([res]), "note": tp.note([res]), "texte": (
+                    f"{tp.nom(res)} : {_pluriel(len(gares), 'gare ou arrêt', 'gares ou arrêts')} sur ce territoire "
+                    f"({_liste([g for g, _ in gares])})."), "liens": [f"{g} : {d}." for g, d in gares] + liens})
+                continue
+            desservies = tp.desservies(res, communes)
+            lignes = set().union(*(tp.ici[c][res]["lignes"] for c in desservies))
+            ou = "sur la commune" if commune else (f"dans {formater(len(desservies))} des "
+                                                   f"{_pluriel(len(communes), 'commune')} de ce territoire")
+            texte = f"{tp.designation(res)} : arrêts {ou}, {tp.lignes_en_mots(res, lignes)}."
+            if r["aom"]:
+                liens.insert(0, f"Autorité organisatrice : {r['aom']}.")
+            if tr := tp.transporteurs(res, lignes):
+                liens.insert(1 if r["aom"] else 0, f"Transporteur nommé dans les horaires : {_liste(tr)}.")
+            sortie.append({"source": "S355", "periode": tp.annees([res]), "texte": texte, "liens": liens,
+                           "note": tp.note([res])})
+        return sortie
 
     def _versements(self, t, communes: list[str], retenir) -> list[dict]:
         """Taux du versement mobilité en vigueur sur le territoire, d'après la table de l'URSSAF. La table ne nomme pas

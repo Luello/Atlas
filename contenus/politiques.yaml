@@ -26,6 +26,8 @@
 #   collectivité ; un service tenu en budget annexe n'y figure pas. Brouillon du prototype, à valider par T.
 # - versement_mobilite : montrer au financement les taux du versement mobilité en vigueur sur le territoire, lus dans la
 #   table de l'URSSAF (S354).
+# - transports_publics : montrer à la mise en œuvre les réseaux de transport public qui ont des arrêts sur le
+#   territoire, d'après les horaires publiés sur transport.data.gouv.fr (S355).
 
 # Rubriques d'une politique : ce que disent les registres et le droit, sans typologie d'acteurs (demande de T du
 # 17 novembre : « s'en tenir à ce qui est vrai »). Les clés restent celles des fichiers publiés. Le contrôle des actes et
@@ -106,6 +108,7 @@ politiques:
       - texte: "Versement mobilité régional et rural : institué par le conseil régional sur le territoire de la région, dans la limite de 0,15 % des rémunérations ; payé par les employeurs d'au moins onze salariés."
         fondement: article L. 4332-8-1 du code général des collectivités territoriales
     versement_mobilite: true
+    transports_publics: true
     fonctions: ["8"]
     mots_projets: ["bus", "autobus", "tram", "tramway", "velo", "cyclable", "cyclables", "mobilite", "mobilites", "transport", "transports", "gare", "covoiturage", "stationnement", "voirie", "pietonne", "pietonnier", "recharge", "arret", "arrets"]
     domaines_hatvp: ["Transports, logistique", "Transport de voyageurs", "Transports alternatifs", "Impact des transports individuels", "Impact des transports marchands et collectifs", "Sécurité routière"]

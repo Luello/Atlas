@@ -1754,3 +1754,33 @@ sources:
       taux_vma: {nom: taux_vma}
       taux_vmr: {nom: taux_vmr}
       modifie_le: {nom: modifie_le}
+
+  - id: S355
+    nom: Horaires des transports publics réguliers (arrêts et lignes) des réseaux qui desservent le département
+    producteur: Réseaux de transport, publiés par le point d'accès national transport.data.gouv.fr
+    licence: Licence Ouverte 2.0 (Divia, Côte&Bus, Mobigo) ; ODbL (SNCF)
+    acquisition:
+      mode: transport
+      portail: https://transport.data.gouv.fr
+      # Jeux qui desservent la Côte-d'Or, constaté le 18 novembre 2026 ; un jeu à plusieurs ressources GTFS : celle dont
+      # le titre répond au motif. Autocars à longue distance (FlixBus, BlaBlaCar Bus) non retenus.
+      jeux:
+        - jeu: gtfs-diviamobilites
+        - jeu: offre-de-transport-de-la-c-a-beaune-cote-sud-gtfs
+        - jeu: reseau-de-transport-interurbain-mobigo-en-bourgogne-franche-comte
+          ressource: "(?i)c[ôo]te d'or - 21"
+        - jeu: horaires-sncf
+    geographie: arrêts placés dans les communes du département d'après leur position (contours S002, simplifiés à 100 m)
+    donnees_personnelles: aucune (horaires et arrêts de réseaux publics)
+    verifie_le: 2026-11-18
+    colonnes:
+      reseau: {nom: reseau}
+      arret: {nom: arret}
+      ligne: {nom: ligne}
+      lat: {nom: lat}
+      lon: {nom: lon}
+      gare: {nom: gare}
+      numero: {nom: numero}
+      transporteur: {nom: transporteur}
+      offre: {nom: offre}
+      aom: {nom: aom}

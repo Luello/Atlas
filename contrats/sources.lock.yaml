@@ -955,3 +955,28 @@ S354:
     url: https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr
   nom: Taux du versement mobilité, du versement mobilité additionnel et du versement
     mobilité régional et rural, par commune
+S355:
+  acquis_le: '2026-11-18T08:32:25Z'
+  fichiers:
+  - fichier: S355/reseaux.csv
+    sha256: d47d16b91173c66cd195fd7b64aec499e4ec00594d9d91975e95b5a5e746fac5
+    taille: 1033
+    titre: 'Fiches des jeux : 4 lignes'
+    url: https://transport.data.gouv.fr/api/datasets
+  - fichier: S355/arrets.csv
+    sha256: a4c053fb6e8b50c8128c638115bab4117115565f2ce09ead23d25a952f583804
+    taille: 711418
+    titre: 'Arrêts desservis : 7292 lignes'
+    url: https://transport.data.gouv.fr/api/datasets
+  - fichier: S355/lignes.csv
+    sha256: 471c5a461fd7da74777ef7f875dcb8487d30388b7c25263f764b44bb08a3f160
+    taille: 85623
+    titre: 'Lignes : 827 lignes'
+    url: https://transport.data.gouv.fr/api/datasets
+  - fichier: S355/dessertes.csv
+    sha256: eec794b4c3d49cff32357a08a9d196e7f017db11e6459585e5eb8d158812ec4f
+    taille: 1187622
+    titre: 'Paires arrêt-ligne : 14513 lignes'
+    url: https://transport.data.gouv.fr/api/datasets
+  nom: Horaires des transports publics réguliers (arrêts et lignes) des réseaux qui
+    desservent le département

@@ -110,7 +110,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Intégrer les données politiques (organisation territoriale, personnes, couleurs) dans toute la navigation | fait pour l'essentiel : carte hiérarchique, « Qui décide », onglet Acteurs | `4443d10`, `5e17ece` |
 | 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
 | 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
-| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) et, pour la mobilité, les taux du versement mobilité en vigueur sur le territoire (URSSAF, décision 39) ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) | onglet Acteurs (`9d73815`, `5e17ece`), `509a20c`, lot « versement mobilité » |
+| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) et, pour la mobilité, les taux du versement mobilité en vigueur sur le territoire (URSSAF, décision 39) ; la mise en œuvre de la mobilité nomme les réseaux de transport public qui desservent le territoire, avec leurs lignes, leur autorité organisatrice et le transporteur que nomment les horaires (transport.data.gouv.fr, décision 40), repris dans l'état des lieux de chaque commune et intercommunalité ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) | onglet Acteurs (`9d73815`, `5e17ece`), `509a20c`, `15e221b`, lot « transports publics » |
 | 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, `b971c1b` |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
@@ -310,6 +310,20 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
     Métropole, quand ses 21 autres communes sont à 2 % : le prototype le montre tel quel. Faut-il signaler l'écart à
     l'URSSAF ou à la métropole ?
 
+### Transports publics (18 nov)
+
+40. Réseaux, arrêts et lignes lus dans les horaires que les réseaux publient sur transport.data.gouv.fr. Quatre jeux
+    desservent la Côte-d'Or : Divia (Dijon Métropole), Côte&Bus (agglomération de Beaune), Mobigo en Côte-d'Or (région)
+    et les trains et cars de la SNCF. Les autocars à longue distance (FlixBus, BlaBlaCar Bus) ne sont pas chargés. Un
+    arrêt est placé dans une commune d'après les contours simplifiés à 100 m : un arrêt à moins de 100 m d'une limite
+    peut être compté chez la voisine (114 des 1 127 arrêts de Divia). Une commune sans arrêt le dit, avec le nombre
+    d'arrêts proches de sa limite comptés chez une voisine (9 des 327 communes sans arrêt). Toutes les lignes publiées
+    comptent, services scolaires et à la demande compris. Le transporteur est celui que nomme le fichier des horaires :
+    « KEOLIS DIJON » pour Divia, « MOBIGO 21 » pour Mobigo, qui ne nomme pas les autocaristes ; aucun n'est montré pour
+    les gares, le fichier de la SNCF nommant un transporteur par défaut. À trancher : charger les autocars à longue
+    distance ; ne compter que les lignes ouvertes à tous (sans les services scolaires) ; faire des arrêts une couche
+    de « Lire le territoire » (avec la décision 36).
+
 ## 5. Ce qui reste à construire
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
@@ -319,7 +333,8 @@ Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 don
    - ~~les marchés publics (DECP), avec leurs entreprises titulaires (22, 33 à 35)~~ : chargés le 17 novembre ;
    - ~~les balances comptables de la DGFiP (37, 38)~~ : chargées le 18 novembre (dépenses par fonction) ;
    - ~~les taux du versement mobilité (URSSAF, 39)~~ : chargés le 18 novembre ;
-   - les opérateurs de transport (transport.data.gouv.fr).
+   - ~~les opérateurs de transport (transport.data.gouv.fr, 40)~~ : réseaux, arrêts et lignes chargés le 18
+     novembre.
 3. **« Lire le territoire » plus fourni** (demande de T du 17 novembre) : les séries des vues détaillées en couches,
    les finances des intercommunalités, les données des quartiers (IRIS) pour les villes découpées, une couche par
    source chargée chaque fois qu'elle se rapporte à une commune.

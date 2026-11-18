@@ -22,7 +22,7 @@ from pathlib import Path
 import requests
 import yaml
 
-from . import calques, entreprises, finances, gouvernance, marches, mobilite, photos
+from . import calques, entreprises, finances, gouvernance, marches, mobilite, photos, transports
 from .config import CONFIG
 from .fichiers import ecrire_texte
 
@@ -379,6 +379,7 @@ MODES = {
     "decp": marches.acquerir_decp,
     "balances": finances.acquerir_balances,
     "versement_mobilite": mobilite.acquerir_versement_mobilite,
+    "transport": transports.acquerir_transports,
 }
 
 

@@ -26,6 +26,7 @@ from .finances import Balances
 from .formats import formater
 from .mobilite import VERSEMENTS, VersementMobilite
 from .politiques import _adresse_annuaire, _liste, _montant, _pluriel, _premier
+from .transports import TransportsPublics
 
 LISTE_EMPLOYEURS = 10  # employeurs nommés, les autres comptés
 LISTE_ASSOCIATIONS = 8  # associations nommées (les dernières créées), les autres comptées
@@ -107,6 +108,7 @@ class TissuLocal:
         self.decp = existe(con, "brut_S352")
         self.balances = Balances(con)
         self.mobilite = VersementMobilite(con)
+        self.transports = TransportsPublics(con)
         self._sirene(con)
         self._associations(con)
         self._mairies(con)
@@ -427,6 +429,49 @@ def services(vues: dict, code: str | None, tissu: TissuLocal) -> list[dict]:
     return sortie
 
 
+def transports_publics(codes: list[str], tissu: TissuLocal, plusieurs: bool, noms: dict[str, str]) -> list[dict]:
+    """Réseaux de transport public qui ont des arrêts sur la commune, ou sur les communes de l'intercommunalité situées
+    dans le département, d'après les horaires publiés : arrêts, lignes, autorité organisatrice, transporteur nommé ;
+    les gares, une à une."""
+    t = tissu.transports
+    if not t.reseaux or not codes:
+        return []
+    reseaux = t.presents(codes)
+    if not reseaux:
+        proches = t.proches(codes)
+        qui = "la commune" if not plusieurs else "ses communes du département"
+        texte = (f"Aucun arrêt de transport public régulier dans {qui}, d'après les horaires publiés sur "
+                 f"transport.data.gouv.fr par les réseaux {t.tous()}")
+        if proches:
+            texte += (f" ; {_pluriel(proches, 'arrêt')} à moins de 100 m de {'sa' if not plusieurs else 'leur'} "
+                      "limite, placé" + ("s" if proches > 1 else "") + " dans une commune voisine.")
+        return [_ligne(texte + ("" if proches else "."), source="S355", periode=t.annees(list(t.reseaux)),
+                       note=t.note(sorted(t.reseaux, key=t.nom)))]
+    liste = []
+    for res in reseaux:
+        if t.par_gare(res):
+            liste += [{"nom": gare, "detail": f"{t.nom(res)} : {detail}"} for gare, detail in t.gares_en_mots(res, codes)]
+            continue
+        desservies = t.desservies(res, codes)
+        lignes = set().union(*(t.ici[c][res]["lignes"] for c in desservies))
+        r = t.reseaux[res]
+        morceaux = [
+            _pluriel(len(t.ici[codes[0]][res]["arrets"]), "arrêt") if not plusieurs
+            else f"arrêts dans {formater(len(desservies))} de ses {_pluriel(len(codes), 'commune')} du département",
+            t.lignes_en_mots(res, lignes),
+            f"autorité organisatrice : {r['aom']}" if r["aom"] else None,
+            f"transporteur nommé dans les horaires : {_liste(tr)}" if (tr := t.transporteurs(res, lignes)) else None]
+        liste.append({"nom": t.designation(res), "detail": " · ".join(x for x in morceaux if x)})
+    if plusieurs:
+        sans = [c for c in codes if c not in t.ici]
+        if sans:
+            liste.append({"nom": "Sans arrêt", "detail": _pluriel(len(sans), "commune") + (
+                f" : {_liste([noms.get(c, c) for c in sans])}" if len(sans) <= 5 else "")})
+    qui = "dans la commune" if not plusieurs else "dans ses communes"
+    return [_ligne(f"Transports publics réguliers {qui}, d'après les horaires publiés sur transport.data.gouv.fr :",
+                   source="S355", periode=t.annees(reseaux), liste=liste, note=t.note(reseaux))]
+
+
 def logement(vues: dict) -> list[dict]:
     sortie = [_lecture(vues, "logement", "parc")]
     if v := _repartition(vues, "logement", "statut"):
@@ -698,7 +743,8 @@ def etat_des_lieux(type_: str, code: str, codes: list[str], noms: dict[str, str]
     contenu = {
         "habitants": habitants(vues, par_id),
         "activites": activites(vues, codes, tissu, plusieurs, noms),
-        "services": services(vues, None if plusieurs else code, tissu),
+        "services": services(vues, None if plusieurs else code, tissu) + transports_publics(codes, tissu, plusieurs,
+                                                                                           noms),
         "associations": associations(codes, tissu, plusieurs, noms),
         "logement": logement(vues),
         "sol": sol_et_risques(vues),

@@ -1191,6 +1191,53 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         csv.writer(f, delimiter=";", lineterminator="\n").writerows(vm)
     ecrire_csv(brutes / "S354" / "table.csv", ["jeu", "modifie_le"], [["table_taux_vmrr", "2026-09-09"]])
 
+    # S355 horaires des transports publics (fichiers tels que `proto/transports.py` les écrit), arrêts posés sur le
+    # damier des contours. Un réseau urbain à Dijon et dans une autre commune de la métropole (un tramway, un bus, un
+    # service spécial) ; un réseau régional à Dijon et à Montbard (une ligne à la demande), dont l'arrêt de Montbard
+    # est à moins de 100 m de la limite de sa voisine ; les trains de la SNCF : deux points d'arrêt à la gare de Dijon
+    # (une ligne sans nom), un à Montbard, un hors du département.
+    def centre(code, dx=0.01, dy=0.01):
+        i = pilote.index(code)
+        return f"{47.0 + (i // cote) * 0.02 + dy:.6f}", f"{4.0 + (i % cote) * 0.02 + dx:.6f}"
+
+    i_montbard = pilote.index("21425")
+    bord = 0.0005 if i_montbard % cote else 0.0195  # près de la voisine de gauche, ou de droite en bord de damier
+    urbain, regional, sncf = "gtfs-diviamobilites", "reseau-mobigo", "horaires-sncf"
+    tp = brutes / "S355"
+    ecrire_csv(tp / "reseaux.csv", ["reseau", "titre", "offre", "type_transport", "aom", "aom_siren", "aom_region",
+                                    "licence", "page", "debut", "fin"], [
+        [urbain, "Réseau urbain DiviaMobilités", "Divia", "Transport collectif urbain", "Dijon Métropole", metropole,
+         "", "lov2", "https://transport.data.gouv.fr/datasets/gtfs-diviamobilites", "2026-01-01", "2027-01-31"],
+        [regional, "Réseau interurbain Mobigo", "Mobigo", "Transport collectif régional",
+         "Conseil régional de Bourgogne-Franche-Comté", "", "27", "lov2", "https://transport.data.gouv.fr/datasets/x",
+         "2026-09-11", "2027-08-31"],
+        [sncf, "Réseau SNCF TGV, Intercités et TER", "", "", "", "", "", "odc-odbl",
+         "https://transport.data.gouv.fr/datasets/horaires-sncf", "2026-11-18", "2027-04-30"]])
+    ecrire_csv(tp / "arrets.csv", ["reseau", "arret", "nom", "lat", "lon", "gare"], [
+        [urbain, "u1", "Gare", *centre("21231"), ""], [urbain, "u2", "République", *centre("21231", 0.012), ""],
+        [urbain, "u3", "Mairie", *centre(autres[0]), ""],
+        [regional, "r1", "Dijon Gare", *centre("21231", 0.008), ""],
+        [regional, "r2", "Gare routière", *centre("21425", bord), ""],
+        [sncf, "StopPoint:OCETrain TER-87713040", "Dijon", *centre("21231", 0.009), "StopArea:OCE87713040"],
+        [sncf, "StopPoint:OCETGV INOUI-87713040", "Dijon", *centre("21231", 0.009), "StopArea:OCE87713040"],
+        [sncf, "StopPoint:OCETrain TER-87713412", "Montbard", *centre("21425"), "StopArea:OCE87713412"],
+        [sncf, "StopPoint:OCETrain TER-87686006", "Paris Gare de Lyon", "48.844", "2.374", "StopArea:OCE87686006"]])
+    ecrire_csv(tp / "lignes.csv", ["reseau", "ligne", "numero", "nom", "type", "transporteur"], [
+        [urbain, "T1", "T1", "DIJON Gare <> QUETIGNY", "0", "KEOLIS DIJON"],
+        [urbain, "L3", "L3", "Fontaine d'Ouche <> Epirey", "3", "KEOLIS DIJON"],
+        [urbain, "99", "99", "Services speciaux", "3", "KEOLIS DIJON"],
+        [regional, "120", "120", "DIJON - MONTBARD", "3", "MOBIGO 21"],
+        [regional, "151", "151", "TAD SEMUR EN AUXOIS-MONTBARD", "715", "MOBIGO 21"],
+        [sncf, "K5", "K5", "PARIS - DIJON", "2", "SNCF VOYAGEURS"],
+        [sncf, "611A", "611A", "Paris - Besançon Viotte", "2", "SNCF VOYAGEURS"],
+        [sncf, "INCONNU", "INCONNU", "-", "2", "OCEdefault"]])
+    ecrire_csv(tp / "dessertes.csv", ["reseau", "arret", "ligne"], [
+        [urbain, "u1", "T1"], [urbain, "u1", "99"], [urbain, "u2", "L3"], [urbain, "u3", "L3"],
+        [regional, "r1", "120"], [regional, "r2", "120"], [regional, "r2", "151"],
+        [sncf, "StopPoint:OCETrain TER-87713040", "K5"], [sncf, "StopPoint:OCETGV INOUI-87713040", "611A"],
+        [sncf, "StopPoint:OCETGV INOUI-87713040", "INCONNU"], [sncf, "StopPoint:OCETrain TER-87713412", "K5"],
+        [sncf, "StopPoint:OCETrain TER-87686006", "K5"]])
+
     # S349, S350 calques de la carte : images du service (estompage noir, ombre dans la transparence ; occupation du sol
     # aux couleurs de CORINE Land Cover, dont un pixel lissé et un pixel hors couverture). S351 carreaux de 200 m :
     # deux carreaux voisins à Dijon (l'un approché par l'INSEE), un dense, un carreau hors du département non gardé.
