@@ -1173,6 +1173,24 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         ["822", "Transport ferroviaire", ""], ["84", "Voirie", ""], ["843", "Voirie départementale", ""],
         ["844", "Voirie métropolitaine", ""], ["845", "Voirie communale", ""]])
 
+    # S354 taux du versement mobilité (fichiers tels que `proto/mobilite.py` les écrit, table mise à jour le 9 septembre
+    # 2026). Dijon : un taux passé, l'actuel et un changement déjà publié. Les autres communes de la métropole à 2 %,
+    # sauf la dernière, sans versement local. Le Montbardois sans versement local, l'une de ses communes absente de la
+    # table. Le code d'une ancienne commune, resté ouvert, n'est jamais lu.
+    vm = [["code_commune", "date_debut", "date_fin", "taux_vm", "taux_vma", "taux_vmr"],
+          ["21231", "20080901", "20110930", "1.8", "", ""], ["21231", "20111001", "20251231", "2.0", "", ""],
+          ["21231", "20260101", "20261231", "2.0", "", "0.15"], ["21231", "20270101", "", "2.2", "", "0.15"],
+          ["21213", "20111001", "", "2.0", "", ""]]
+    autres = [c for c in dijonnaises if c != "21231"]
+    for c in autres[:-1]:
+        vm += [[c, "20111001", "20251231", "2.0", "", ""], [c, "20260101", "", "2.0", "", "0.15"]]
+    absente = [c for c in montbardoises if c != "21425"][-1]
+    vm += [[c, "20260101", "", "", "", "0.15"] for c in [autres[-1], *(c for c in montbardoises if c != absente)]]
+    (brutes / "S354").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S354" / "taux.csv", "w", newline="", encoding="utf-8-sig") as f:
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows(vm)
+    ecrire_csv(brutes / "S354" / "table.csv", ["jeu", "modifie_le"], [["table_taux_vmrr", "2026-09-09"]])
+
     # S349, S350 calques de la carte : images du service (estompage noir, ombre dans la transparence ; occupation du sol
     # aux couleurs de CORINE Land Cover, dont un pixel lissé et un pixel hors couverture). S351 carreaux de 200 m :
     # deux carreaux voisins à Dijon (l'un approché par l'INSEE), un dense, un carreau hors du département non gardé.

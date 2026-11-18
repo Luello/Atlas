@@ -24,6 +24,7 @@ from collections import defaultdict
 from .chargement import existe
 from .finances import Balances
 from .formats import formater
+from .mobilite import VERSEMENTS, VersementMobilite
 from .politiques import _adresse_annuaire, _liste, _montant, _pluriel, _premier
 
 LISTE_EMPLOYEURS = 10  # employeurs nommés, les autres comptés
@@ -105,6 +106,7 @@ class TissuLocal:
         self.sirene, self.rna = existe(con, "brut_S347"), existe(con, "brut_S348")
         self.decp = existe(con, "brut_S352")
         self.balances = Balances(con)
+        self.mobilite = VersementMobilite(con)
         self._sirene(con)
         self._associations(con)
         self._mairies(con)
@@ -468,7 +470,8 @@ def sol_et_risques(vues: dict) -> list[dict]:
     return sortie
 
 
-def finances(vues: dict, siren: str | None, tissu: TissuLocal, qui: str) -> list[dict]:
+def finances(vues: dict, siren: str | None, tissu: TissuLocal, qui: str, codes: list[str], plusieurs: bool,
+             noms: dict[str, str]) -> list[dict]:
     sortie = []
     v = _vue(vues, "finances-locales", "fonctionnement")
     if v and v.get("series"):
@@ -485,6 +488,7 @@ def finances(vues: dict, siren: str | None, tissu: TissuLocal, qui: str) -> list
             sortie.append(_ligne(v["lecture"], v))
     sortie.append(_lecture(vues, "finances-locales", "dette"))
     sortie.extend(depenses_par_fonction(siren, tissu, qui))
+    sortie.extend(versement_mobilite(codes, tissu, plusieurs, noms))
     projets = tissu.projets.get(siren or "", [])
     if tissu.periode_projets:
         if projets:
@@ -537,6 +541,31 @@ def depenses_par_fonction(siren: str | None, tissu: TissuLocal, qui: str) -> lis
         f"{formater(round(e))} € d'équipement" if round(e) else None,
         _part_du_total(f + e, total)) if x)} for _, libelle, f, e in lignes]
     return [_ligne(texte, source="S353", periode=b.exercice, liste=liste, note=NOTE_BALANCES)]
+
+
+def versement_mobilite(codes: list[str], tissu: TissuLocal, plusieurs: bool, noms: dict[str, str]) -> list[dict]:
+    """Taux du versement mobilité en vigueur à la date de la table de l'URSSAF : sur la commune, ou sur les communes
+    de l'intercommunalité situées dans le département, regroupées par taux. Le versement additionnel n'est montré que
+    là où il existe."""
+    v = tissu.mobilite
+    if not v.reference or not codes:
+        return []
+    if not plusieurs:
+        if not v.a(codes[0]):
+            return [_ligne("La commune ne figure pas dans la table des taux du versement mobilité publiée par "
+                           "l'URSSAF.", source="S354", periode=v.periode)]
+        liste = [{"nom": nom, "detail": t.en_mots()} for i, (_, nom) in enumerate(VERSEMENTS)
+                 if (t := v.taux(codes[0], i)) and (i != 1 or t.present)]
+        qui = "la commune"
+    else:
+        liste = [{"nom": nom, "detail": d} for i, (_, nom) in enumerate(VERSEMENTS)
+                 if (i != 1 or v.present(codes, i)) and (d := v.resume(codes, noms, i, "ses communes du département"))]
+        if not liste:
+            return [_ligne("Aucune de ses communes ne figure dans la table des taux du versement mobilité publiée par "
+                           "l'URSSAF.", source="S354", periode=v.periode)]
+        qui = "ses communes"
+    return [_ligne(f"Versement mobilité dû par les employeurs d'au moins onze salariés établis dans {qui} :",
+                   source="S354", periode=v.periode, liste=liste, note=v.note())]
 
 
 # Désignation d'un titulaire qui n'est pas nommé (RG31 : un entrepreneur individuel ne l'est jamais).
@@ -673,7 +702,8 @@ def etat_des_lieux(type_: str, code: str, codes: list[str], noms: dict[str, str]
         "associations": associations(codes, tissu, plusieurs, noms),
         "logement": logement(vues),
         "sol": sol_et_risques(vues),
-        "finances": finances(vues, siren, tissu, "la commune" if type_ == "commune" else "l'intercommunalité"),
+        "finances": finances(vues, siren, tissu, "la commune" if type_ == "commune" else "l'intercommunalité", codes,
+                             plusieurs, noms),
         "rattachements": rattachements(type_, vues, fil, cartouche),
     }
     return [{"id": ident, "titre": titre, "lignes": [x for x in contenu[ident] if x]}

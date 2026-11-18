@@ -110,7 +110,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Intégrer les données politiques (organisation territoriale, personnes, couleurs) dans toute la navigation | fait pour l'essentiel : carte hiérarchique, « Qui décide », onglet Acteurs | `4443d10`, `5e17ece` |
 | 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
 | 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
-| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) et le versement mobilité | onglet Acteurs (`9d73815`, `5e17ece`), lot « balances » |
+| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) et, pour la mobilité, les taux du versement mobilité en vigueur sur le territoire (URSSAF, décision 39) ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) | onglet Acteurs (`9d73815`, `5e17ece`), `509a20c`, lot « versement mobilité » |
 | 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, `b971c1b` |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
@@ -300,6 +300,16 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
     urbanisme = 510, 513, 515, 518 et 58 ; habitat = 55 ; économie = 6 ; social et santé = 4 ; énergie = 512, 514 et
     75 ; écoles, culture et sport = 2 et 3 ; numérique = 57. À valider, en particulier la voirie dans la mobilité.
 
+### Versement mobilité (18 nov)
+
+39. Taux lus dans la table de l'URSSAF (open.urssaf.fr), dits en vigueur à la date de sa mise à jour, jamais à la date
+    du jour. La table ne nomme pas la collectivité qui a voté chaque taux : le versement local n'est rattaché à aucune
+    collectivité ; le versement régional et rural l'est à la région, que la loi en charge (article L. 4332-8-1 du code
+    général des collectivités territoriales, ajouté aux financements de la mobilité dans `contenus/politiques.yaml`, à
+    relire). La table ne porte aucun versement local à Corcelles-les-Monts ni à Flavignerot, membres de Dijon
+    Métropole, quand ses 21 autres communes sont à 2 % : le prototype le montre tel quel. Faut-il signaler l'écart à
+    l'URSSAF ou à la métropole ?
+
 ## 5. Ce qui reste à construire
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
@@ -308,7 +318,7 @@ Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 don
 2. **Ce qui finance** :
    - ~~les marchés publics (DECP), avec leurs entreprises titulaires (22, 33 à 35)~~ : chargés le 17 novembre ;
    - ~~les balances comptables de la DGFiP (37, 38)~~ : chargées le 18 novembre (dépenses par fonction) ;
-   - les taux du versement mobilité (URSSAF) ;
+   - ~~les taux du versement mobilité (URSSAF, 39)~~ : chargés le 18 novembre ;
    - les opérateurs de transport (transport.data.gouv.fr).
 3. **« Lire le territoire » plus fourni** (demande de T du 17 novembre) : les séries des vues détaillées en couches,
    les finances des intercommunalités, les données des quartiers (IRIS) pour les villes découpées, une couche par

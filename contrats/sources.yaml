@@ -1733,3 +1733,24 @@ sources:
       oobdeb: {nom: oobdeb}
       code: {nom: code}
       libelle: {nom: libelle}
+
+  - id: S354
+    nom: Taux du versement mobilité, du versement mobilité additionnel et du versement mobilité régional et rural, par commune
+    producteur: Urssaf Caisse nationale
+    licence: Open Database License (ODbL)
+    acquisition:
+      mode: versement_mobilite
+      portail: https://open.urssaf.fr
+      jeu: table_taux_vmrr
+      filtre_departement: "21"
+    geographie: communes du département, codes de la table (des codes d'anciennes communes y restent, jamais lus)
+    donnees_personnelles: aucune (taux votés par des collectivités)
+    verifie_le: 2026-11-18
+    colonnes:
+      code_commune: {nom: code_commune}
+      date_debut: {nom: date_debut}
+      date_fin: {nom: date_fin}
+      taux_vm: {nom: taux_vm}
+      taux_vma: {nom: taux_vma}
+      taux_vmr: {nom: taux_vmr}
+      modifie_le: {nom: modifie_le}

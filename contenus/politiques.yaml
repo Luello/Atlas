@@ -24,6 +24,8 @@
 # - fonctions : codes de la nomenclature fonctionnelle M57 (un code compte avec ses subdivisions) où une collectivité
 #   classe les dépenses de la politique, lus dans les balances de la DGFiP (S353). Le classement est fait par chaque
 #   collectivité ; un service tenu en budget annexe n'y figure pas. Brouillon du prototype, à valider par T.
+# - versement_mobilite : montrer au financement les taux du versement mobilité en vigueur sur le territoire, lus dans la
+#   table de l'URSSAF (S354).
 
 # Rubriques d'une politique : ce que disent les registres et le droit, sans typologie d'acteurs (demande de T du
 # 17 novembre : « s'en tenir à ce qui est vrai »). Les clés restent celles des fichiers publiés. Le contrôle des actes et
@@ -101,6 +103,9 @@ politiques:
     financements:
       - texte: "Versement mobilité : institué par l'autorité organisatrice de la mobilité, payé par les employeurs d'au moins onze salariés ; son taux est fixé par délibération."
         fondement: articles L. 2333-64 et suivants du code général des collectivités territoriales
+      - texte: "Versement mobilité régional et rural : institué par le conseil régional sur le territoire de la région, dans la limite de 0,15 % des rémunérations ; payé par les employeurs d'au moins onze salariés."
+        fondement: article L. 4332-8-1 du code général des collectivités territoriales
+    versement_mobilite: true
     fonctions: ["8"]
     mots_projets: ["bus", "autobus", "tram", "tramway", "velo", "cyclable", "cyclables", "mobilite", "mobilites", "transport", "transports", "gare", "covoiturage", "stationnement", "voirie", "pietonne", "pietonnier", "recharge", "arret", "arrets"]
     domaines_hatvp: ["Transports, logistique", "Transport de voyageurs", "Transports alternatifs", "Impact des transports individuels", "Impact des transports marchands et collectifs", "Sécurité routière"]

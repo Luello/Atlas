@@ -28,6 +28,7 @@ from .config import CONFIG
 from .fichiers import lire_texte
 from .finances import Balances
 from .formats import formater
+from .mobilite import VERSEMENTS, VersementMobilite
 
 NATURES = {
     "CC": "Communauté de communes", "CA": "Communauté d'agglomération", "CU": "Communauté urbaine",
@@ -165,6 +166,7 @@ class Registres:
         self._subventions(con)
         self._associations(con)
         self.balances = Balances(con)
+        self.mobilite = VersementMobilite(con)
 
     # ---------------------------------------------------------------- RNA : associations actives par commune
     def _associations(self, con) -> None:
@@ -757,6 +759,8 @@ class Chaines:
         # ------------------------------------------------ finance
         for x in pol.get("financements", []):
             chaine["finance"].append({"texte": x["texte"], "fondement": x["fondement"], "source": "droit"})
+        if pol.get("versement_mobilite"):
+            chaine["finance"].extend(self._versements(t, communes_t, retenir))
         motif = self.motifs.get(ident)
         if motif and r.projets:
             beneficiaires = {s for s, _, _ in porteurs} | {r.siren_de[c] for c in communes_t if c in r.siren_de}
@@ -816,6 +820,40 @@ class Chaines:
                 "resume": self._resume(t, pol, pivots, sans, defaut, total),
                 "chaine": chaine,
                 "carte": {"pivots": [f"g:{s}" for s, _, _ in pivots] + (porteurs_defaut if sans else [])}}
+
+    def _versements(self, t, communes: list[str], retenir) -> list[dict]:
+        """Taux du versement mobilité en vigueur sur le territoire, d'après la table de l'URSSAF. La table ne nomme pas
+        qui a voté le versement local : il n'est rattaché à aucune collectivité ; le versement régional et rural, que
+        la loi confie au conseil régional, l'est à la région."""
+        v = self.r.mobilite
+        if not v.reference:
+            return []
+        commune = t.type == "commune"
+        if not any(v.a(c) for c in communes):
+            return [{"source": "S354", "periode": v.periode, "texte": (
+                f"{'La commune ne figure pas' if commune else 'Aucune commune de ce territoire ne figure'} dans la table "
+                "des taux du versement mobilité publiée par l'URSSAF.")}]
+        ensemble = "ses communes du département" if t.type == "epci" else "ses communes"
+        lieu = "sur la commune" if commune else "sur ce territoire"
+        sortie = []
+        for i, (_, nom) in enumerate(VERSEMENTS):
+            if i == 1 and not v.present(communes, i):
+                continue
+            if commune:
+                taux = v.taux(communes[0], i)
+                detail = taux.en_mots(" ; ") if taux else None
+            else:
+                detail = v.resume(communes, self.noms_communes, i, ensemble)
+            if not detail:
+                continue
+            e = {"source": "S354", "periode": v.periode, "note": v.note()}
+            if i == 2:
+                e |= {"acteur": retenir(self._acteur_collectivite("region")),
+                      "texte": f"{nom}, voté par le conseil régional, {lieu} : {detail}."}
+            else:
+                e["texte"] = f"{nom} {lieu} : {detail}."
+            sortie.append(e)
+        return sortie
 
     def _depenses(self, pol: dict, decideurs: list[str], porteurs_defaut: list[str], acteurs: dict,
                   retenir) -> list[dict]:

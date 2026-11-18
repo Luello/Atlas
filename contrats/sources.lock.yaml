@@ -940,3 +940,18 @@ S353:
     url: https://www.odm-budgetaire.org/composants/normes/2025/M57/M57_D/planDeCompte.xml
   nom: Balances comptables des collectivités avec la présentation croisée nature-fonction,
     dernier exercice publié
+S354:
+  acquis_le: '2026-11-18T08:06:05Z'
+  fichiers:
+  - fichier: S354/taux.csv
+    sha256: cdd27416cb43442e3f2d3d506e962b8472b8c45bd1377ef7514f4b9023680138
+    taille: 30015
+    titre: table_taux_vmrr (mise à jour du 2026-09-09)
+    url: https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/exports/csv?delimiter=%3B&select=code_commune%2C%20date_debut%2C%20date_fin%2C%20taux_vm%2C%20taux_vma%2C%20taux_vmr&where=startswith%28code_commune%2C%20%2221%22%29&order_by=code_commune%2C%20date_debut
+  - fichier: S354/table.csv
+    sha256: bf7bb5c79baaccf2a95517900da8dd1d37d592fa2f10ecec2bffdefa68f62bf3
+    taille: 42
+    titre: 'Mise à jour de la table : 2026-09-09'
+    url: https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr
+  nom: Taux du versement mobilité, du versement mobilité additionnel et du versement
+    mobilité régional et rural, par commune
