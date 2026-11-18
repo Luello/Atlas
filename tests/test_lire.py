@@ -90,3 +90,74 @@ def test_couches_des_registres(chaine):
     # Les trois couches entrent dans les dimensions de « Lire le territoire ».
     slugs = {c["slug"] for d in lire("analyse.json")["dimensions"] for c in d["aplats"]}
     assert {associations["slug"], sirene["slug"], monuments["slug"]} <= slugs
+
+
+# ------------------------------------------------- répartitions des vues détaillées, en couches
+
+
+def test_part_d_une_ligne_dans_la_vue_d_un_territoire():
+    from proto.publication import part_dans_la_vue
+
+    vue = {"type": "repartition", "lignes": [{"libelle": "Maison", "mesure": 61.5}, {"libelle": "Autres", "mesure": 0}]}
+    assert part_dans_la_vue(vue, "Maison") == (61.5, "valeur")
+    assert part_dans_la_vue(vue, "Autres") == (0, "zero")
+    # Une ligne absente d'une vue publiée n'est pas un zéro.
+    assert part_dans_la_vue(vue, "Appartement") == (None, "pas_encore_disponible")
+    # Une vue non publiée garde son état, avec sa raison en clair quand elle est courte.
+    absente = {"type": "etat", "etat": "non_diffuse_maille", "raison": "Moins de 20 cas : le détail n'est pas publié."}
+    assert part_dans_la_vue(absente, "Maison") == (None, "Moins de 20 cas")
+    assert part_dans_la_vue({"type": "etat", "etat": "secret", "raison": "…"}, "Maison") == (None, "secret")
+    assert part_dans_la_vue(None, "Maison") == (None, "hors_couverture")
+
+
+def _vue(chemin, theme, ident):
+    return next((v for v in lire(chemin).get(theme, []) if v["id"] == ident), None)
+
+
+CSP = "Population de 15 ans ou plus par catégorie socioprofessionnelle"
+
+
+def test_repartitions_des_vues_detaillees_en_couches(chaine):
+    couches = lire("cartes/couches.json")
+    slugs = [c["slug"] for c in couches]
+    assert len(slugs) == len(set(slugs)) and len({c["titre"] for c in couches}) == len(couches)
+    csp = [c for c in couches if c.get("repartition", {}).get("vue") == "categories_sociales"]
+    vue = _vue("themes/communes/21231-dijon.json", "demographie", "categories_sociales")
+    # Une couche par ligne, dans l'ordre de la vue.
+    assert [c["repartition"]["ligne"] for c in csp] == [x["libelle"] for x in vue["lignes"]]
+    cadres = next(c for c in csp if c["repartition"]["ligne"].startswith("Cadres"))
+    ligne = next(x for x in vue["lignes"] if x["libelle"].startswith("Cadres"))
+    couche = lire(f"cartes/couches/{cadres['slug']}.json")
+    assert couche["titre"] == f"{CSP} : cadres et professions intellectuelles supérieures"
+    assert couche["unite"] == "% des personnes" and couche["famille"] == "statistique" and couche["theme"] == "Démographie"
+    # Les valeurs mêmes des fiches : la commune, et l'intercommunalité ou le département quand leur fiche la publie.
+    assert couche["valeurs"]["21231"]["v"] == ligne["mesure"]
+    assert couche["valeurs"]["21231"]["o"].startswith(ligne["valeur_texte"] + " personne")
+    metropole = next((CONFIG.sorties / "site" / "themes" / "intercommunalites").glob("242100410-*.json"))
+    v_epci = _vue(f"themes/intercommunalites/{metropole.name}", "demographie", "categories_sociales")
+    if v_epci and v_epci["type"] == "repartition":
+        attendu = next(x["mesure"] for x in v_epci["lignes"] if x["libelle"] == ligne["libelle"])
+        assert couche["epci"]["valeurs"]["242100410"]["v"] == attendu
+    v_dep = _vue("themes/departement.json", "demographie", "categories_sociales")
+    if v_dep and v_dep["type"] == "repartition":
+        assert couche["departement"]["v"] == next(x["mesure"] for x in v_dep["lignes"] if x["libelle"] == ligne["libelle"])
+    else:
+        assert "departement" not in couche  # aucune valeur du département devinée
+    # Une commune dont la fiche ne publie pas la vue : son état, jamais une part devinée.
+    for chemin in sorted((CONFIG.sorties / "site" / "themes" / "communes").glob("*.json")):
+        v = _vue(f"themes/communes/{chemin.name}", "demographie", "categories_sociales")
+        if v and v["type"] == "etat":
+            assert "v" not in couche["valeurs"][chemin.name[:5]] and couche["valeurs"][chemin.name[:5]]["m"]
+    # Une ligne déjà cartographiée par un indicateur du registre n'est pas reprise.
+    assert not any(c["titre"] == "Structure par âge : 75 ans ou plus" for c in couches)
+    assert any(c["titre"] == "Structure par âge : moins de 15 ans" for c in couches)
+    assert not any(c["titre"] == "Comment ils vont travailler : voiture, camion" for c in couches)
+
+
+def test_repartitions_dans_l_index_de_lire_le_territoire(chaine):
+    population = next(d for d in lire("analyse.json")["dimensions"] if d["id"] == "population")
+    groupes = {g["titre"]: g["couches"] for g in population["repartitions"]}
+    assert CSP in groupes and "Structure par âge" in groupes
+    assert all(c["ligne"] and c["famille"] for c in groupes[CSP])
+    # Hors des aplats : une répartition n'est chargée que si on la choisit.
+    assert not {c["slug"] for c in groupes[CSP]} & {c["slug"] for c in population["aplats"]}

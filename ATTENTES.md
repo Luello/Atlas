@@ -87,7 +87,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 16 nov | Voir d'un coup d'œil qu'une commune est agricole et quelle est son économie principale | fait : sol dominant, orientation agricole, premier secteur employeur | `ed2f75d` |
 | 17 nov | Des couches géographiques activables sur la carte : rural ou urbain, relief, etc., avec de la finesse au sein des villes | fait : calques relief (IGN), occupation du sol (CORINE Land Cover) et habitants au carreau de 200 m (INSEE) ; seuils des carreaux à valider (décision 32) | `776fec4` |
 | 16 nov | La photo principale de chaque lieu | fait : 779 photos sous licence libre, avec l'auteur | `4a8efc2` |
-| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en partie : onglet renommé ; couches regroupées et filtrées par origine (statistique publique, registre, déclaration) ; valeur du département en repère, aux échelles de la commune et de l'intercommunalité ; trois couches de plus tirées des registres (établissements SIRENE, associations, monuments historiques). Reste à rassembler davantage (section 5, point 3) | `65000cf` |
+| 17 nov | L'onglet « Analyser » devient « Lire le territoire », dédié à cartographier les indicateurs aux différentes échelles des collectivités ; y rassembler le plus possible de données et d'indicateurs, différenciés selon leur origine | en partie : onglet renommé ; couches regroupées et filtrées par origine (statistique publique, registre, déclaration) ; valeur du département en repère, aux échelles de la commune et de l'intercommunalité ; trois couches de plus tirées des registres (établissements SIRENE, associations, monuments historiques) ; 101 couches de plus tirées des répartitions des vues détaillées (âges, familles, catégories sociales, diplômes, activité, logement, déplacements, équipements…), avec les valeurs mêmes des fiches, choisies dans le menu « Aplat » et chargées à la demande (décision 41). Reste à rassembler davantage (section 5, point 3) | `65000cf`, lot « répartitions en couches » |
 | 17 nov | L'onglet principal (Territoire) : une base cartographique tactique, orientée vers un avantage décisif dans l'appréhension du territoire au-delà des données, au croisement des besoins des acteurs de terrain des collectivités | attend T : à discuter (décision 36) | `propositions/carte-tactique.md` |
 
 ### Tableau de bord et atouts décisifs
@@ -110,7 +110,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 15 nov | Intégrer les données politiques (organisation territoriale, personnes, couleurs) dans toute la navigation | fait pour l'essentiel : carte hiérarchique, « Qui décide », onglet Acteurs | `4443d10`, `5e17ece` |
 | 15 nov | Les visages des élus, un clic vers d'autres informations, les réseaux sociaux | en partie : initiales pour tous et lien vers les déclarations publiées par la HATVP. Les photos des parlementaires ne sont pas publiées : l'Assemblée et le Sénat exigent un accord préalable. Les réseaux sociaux ne sont pas faits | section 4 |
 | 16 nov | Remplacer « nuance non attribuée » par des données officielles | impossible : aucune source officielle ne donne la couleur politique des communes de moins de 3 500 habitants environ. Une autre couche est proposée | section 4 |
-| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) et, pour la mobilité, les taux du versement mobilité en vigueur sur le territoire (URSSAF, décision 39) ; la mise en œuvre de la mobilité nomme les réseaux de transport public qui desservent le territoire, avec leurs lignes, leur autorité organisatrice et le transporteur que nomment les horaires (transport.data.gouv.fr, décision 40), repris dans l'état des lieux de chaque commune et intercommunalité ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) | onglet Acteurs (`9d73815`, `5e17ece`), `509a20c`, `15e221b`, lot « transports publics » |
+| 16 nov | Qui est compétent, qui décide, qui met en œuvre, qui finance et qui contrôle ; les liens, décisions et financements ; les contacts | fait. Le financement donne les dépenses de chaque collectivité compétente dans les fonctions de la politique (balances de la DGFiP, décisions 37 et 38) et, pour la mobilité, les taux du versement mobilité en vigueur sur le territoire (URSSAF, décision 39) ; la mise en œuvre de la mobilité nomme les réseaux de transport public qui desservent le territoire, avec leurs lignes, leur autorité organisatrice et le transporteur que nomment les horaires (transport.data.gouv.fr, décision 40), repris dans l'état des lieux de chaque commune et intercommunalité ; restent incomplets les contrats avec les opérateurs (délégations de service public, conventions) | onglet Acteurs (`9d73815`, `5e17ece`), `509a20c`, `15e221b`, `244c1e9` |
 | 16 nov | Les référentiels nationaux : RNE, BANATIC, SIRENE, RNA, HATVP (représentants d'intérêts et déclarations) | fait : RNE, BANATIC, HATVP, SIRENE (établissements du département, personnes morales nommées) et RNA (associations actives) ; listes d'activités et de catégories par politique en brouillon, à relire | `d1b139e`, `b971c1b` |
 | 16 nov | Les sources locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | en partie : le mécanisme de versement est fait, aucune pièce n'est versée | `contenus/documents_locaux.yaml` |
 | 16 nov | L'origine de chaque donnée reconnaissable par sa couleur, sa police ou son affichage | fait : six marques typographiques, sans couleur ajoutée | `contenus/provenances.yaml` |
@@ -324,6 +324,27 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
     distance ; ne compter que les lignes ouvertes à tous (sans les services scolaires) ; faire des arrêts une couche
     de « Lire le territoire » (avec la décision 36).
 
+### Répartitions en couches (18 nov)
+
+41. « Les séries des vues détaillées en couches » (section 5, point 3) est lu comme les répartitions des vues
+    détaillées : chaque ligne d'une vue en parts devient une couche de « Lire le territoire » (101 couches, déclarées
+    dans `contenus/dimensions.yaml`, clé `repartitions`). Les séries dans le temps restent dans « Dans le temps ». La
+    commune, l'intercommunalité et le département prennent chacun la valeur de leur propre fiche ; une fiche qui ne
+    publie pas la vue garde son état (« Moins de 20 cas », secret, hors du fichier). Ces couches sont hors du registre
+    des indicateurs : à valider. À trancher :
+    - la lecture elle-même : est-ce bien ce que T attendait ?
+    - les lignes écartées parce qu'un indicateur du registre les cartographie déjà : 75 ans ou plus (D04), voiture
+      pour aller travailler (M01), ménages sans voiture (M02) ;
+    - les vues aux lignes variables, laissées de côté parce qu'une ligne absente n'y vaut pas zéro : salariés par
+      secteur, destinations des espaces consommés, filières d'électricité renouvelable, lieux de travail et origine
+      des actifs (flux de mobilité professionnelle) ;
+    - les parts des petites communes : montrées dès 20 cas, avec leur fiabilité au survol (« indicatif » sous 200) ;
+      faut-il un seuil plus haut pour la carte ?
+
+    À signaler : `site/src/routes/lire-le-territoire/+page.server.js` écarte de « Lire le territoire » toutes les
+    couches de catégories (`!c.categories`) — occupation du sol dominante, orientation agricole, premier secteur
+    employeur — et pas seulement la nuance du conseil municipal que le commentaire vise. Faut-il les y remettre ?
+
 ## 5. Ce qui reste à construire
 
 Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 dont chaque point dépend.
@@ -335,9 +356,11 @@ Dans l'ordre proposé. Les numéros renvoient aux décisions de la section 4 don
    - ~~les taux du versement mobilité (URSSAF, 39)~~ : chargés le 18 novembre ;
    - ~~les opérateurs de transport (transport.data.gouv.fr, 40)~~ : réseaux, arrêts et lignes chargés le 18
      novembre.
-3. **« Lire le territoire » plus fourni** (demande de T du 17 novembre) : les séries des vues détaillées en couches,
-   les finances des intercommunalités, les données des quartiers (IRIS) pour les villes découpées, une couche par
-   source chargée chaque fois qu'elle se rapporte à une commune.
+3. **« Lire le territoire » plus fourni** (demande de T du 17 novembre) :
+   - ~~les répartitions des vues détaillées en couches (41)~~ : 101 couches le 18 novembre ;
+   - les finances des intercommunalités (agrégats de l'OFGL pour les groupements à fiscalité propre) ;
+   - les données des quartiers (IRIS) pour les villes découpées ;
+   - une couche par source chargée chaque fois qu'elle se rapporte à une commune.
 4. **Carte tactique de l'onglet « Territoire »**, après la discussion avec T (décision 36,
    `propositions/carte-tactique.md`).
 5. **Tableau de bord complet** : cadrans par famille, « ce qui a changé », « mon suivi ». Sa coloration dépend de la

@@ -547,13 +547,26 @@ def publier_analyse(sortie: Path, cfg=CONFIG, vues: dict | None = None, sources:
     def decrire(slugs: list[str]) -> list[dict]:
         return [{k: couches[s].get(k) for k in ("slug", "titre", "unite", "periode", "mode", "fiche", "famille")}
                 | ({"categories": True} if couches[s].get("categories") else {})
-                | ({"rapport": True} if couches[s].get("rapport") else {}) for s in slugs if s in couches]
+                | ({"rapport": True} if couches[s].get("rapport") else {})
+                | ({"ligne": couches[s]["repartition"]["ligne"]} if couches[s].get("repartition") else {})
+                for s in slugs if s in couches]
+
+    def repartitions(d: dict) -> list[dict]:
+        """Une entrée par vue déclarée, avec ses lignes publiées en couches, dans l'ordre de la vue."""
+        sortie = []
+        for regle in d.get("repartitions", []):
+            slugs = [s for s, c in couches.items() if (r := c.get("repartition"))
+                     and (r["theme"], r["vue"]) == (regle["theme"], regle["vue"])]
+            if slugs:
+                sortie.append({"titre": couches[slugs[0]]["repartition"]["titre"], "couches": decrire(slugs)})
+        return sortie
 
     ecrire(sortie / "analyse.json", {
         "axes": modele["axes"],
         "anticiper": anticipation,
         "dimensions": [{**{k: d[k] for k in ("id", "nom", "question", "metiers", "usages")},
                         "aplats": decrire(d["aplats"]), "symboles": decrire(d["symboles"]),
+                        "repartitions": repartitions(d),
                         "series": [series[r["id"]] for r in d.get("series", []) if r["id"] in series]}
                        for d in modele["dimensions"]],
     })
@@ -831,6 +844,96 @@ def couches_des_registres(con, noms: dict, epci_de: dict, sources: dict, rampe_d
     return sortie
 
 
+def _minuscule(texte: str) -> str:
+    """« Moins de 15 ans » → « moins de 15 ans » ; « CAP, BEP » reste tel quel."""
+    return texte[:1].lower() + texte[1:] if texte[1:2].islower() else texte
+
+
+def part_dans_la_vue(vue: dict | None, libelle: str) -> tuple[float | None, str]:
+    """(part, état) d'une ligne dans la vue d'un territoire. Une vue non publiée garde son état (« Moins de 20 cas »,
+    secret, hors du fichier) ; une ligne absente d'une vue publiée reste sans valeur, jamais un zéro."""
+    if vue is None:
+        return None, "hors_couverture"
+    if vue["type"] != "repartition":
+        raison, etat = vue.get("raison") or "", vue.get("etat")
+        if etat == "non_diffuse_maille" and raison.startswith("Moins de "):
+            return None, raison.split(" : ")[0]
+        return None, etat if etat in cartographie.MOTS_ETAT else "pas_encore_disponible"
+    ligne = next((x for x in vue["lignes"] if x["libelle"] == libelle), None)
+    if ligne is None or ligne.get("mesure") is None:
+        return None, "pas_encore_disponible"
+    return ligne["mesure"], "zero" if ligne["mesure"] == 0 else "valeur"
+
+
+def couches_des_repartitions(vues: dict, cle_departement: tuple | None, communes: list[str], epci_codes: list[str],
+                             sources: dict, rampe_du_theme: dict, cfg=CONFIG) -> list[dict]:
+    """Répartitions des vues détaillées en couches, pour « Lire le territoire » (demande de T du 17 novembre :
+    rassembler le plus possible de données) : chaque ligne d'une vue déclarée dans `contenus/dimensions.yaml`
+    (`repartitions`) devient une couche. La commune, l'intercommunalité et le département prennent chacun la part de
+    leur propre fiche : la carte dit exactement ce que disent les fiches."""
+    modele = yaml.safe_load(lire_texte(cfg.racine / "contenus" / "dimensions.yaml"))
+    themes = {approfondissement.slug_theme(t): t for t, _ in approfondissement.THEMES}
+    sortie = []
+    for d in modele["dimensions"]:
+        for regle in d.get("repartitions", []):
+            def vue_de(cle, regle=regle):
+                return next((v for v in vues.get(cle, {}).get(regle["theme"], []) if v["id"] == regle["vue"]), None)
+
+            dep = vue_de(cle_departement) if cle_departement else None
+            # Lignes, titre et méthode : ceux de la vue publiée qui a le plus de lignes, celle du département d'abord ;
+            # une ligne sans valeur dans une fiche n'en fait pas disparaître la couche.
+            publiees = [v for v in (dep, *(vue_de(("commune", c)) for c in communes))
+                        if v and v["type"] == "repartition" and v["lignes"]]
+            if not publiees:
+                continue
+            gabarit = max(publiees, key=lambda v: len(v["lignes"]))
+            theme = themes[regle["theme"]]
+            unite = f"% des {gabarit['unite_valeur']}" if gabarit["unite"] == "%" and gabarit.get("unite_valeur") \
+                else gabarit["unite"]
+            par_commune = {c: vue_de(("commune", c)) for c in communes}
+            par_epci = {e: vue_de(("epci", e)) for e in epci_codes}
+            recensement = any(x.get("fiabilite") for x in gabarit["lignes"])
+            for ligne in gabarit["lignes"]:
+                libelle = ligne["libelle"]
+                if libelle in regle.get("sauf", []):
+                    continue
+                titre = f"{gabarit['titre']} : {_minuscule(libelle)}"
+                rampe = rampe_du_theme.get(theme)
+                cou = cartographie.couche(slug(titre), titre, theme, unite, sources[gabarit["source"]]["producteur"],
+                                          (dep or gabarit).get("periode"), 1,
+                                          {c: part_dans_la_vue(v, libelle) for c, v in par_commune.items()},
+                                          rampe=rampe)
+                lignes_epci = {e: part_dans_la_vue(v, libelle) for e, v in par_epci.items()}
+                if any(e in ("valeur", "zero") for _, e in lignes_epci.values()):
+                    sous = cartographie.couche(slug(titre), titre, theme, unite, "", None, 1, lignes_epci, rampe=rampe)
+                    cou["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
+                v_dep, e_dep = part_dans_la_vue(dep, libelle)
+                if v_dep is not None:
+                    cou["departement"] = {"t": formater(v_dep, 1), "v": round(v_dep, 3)}
+                # L'effectif d'origine et, au recensement, une fiabilité réduite accompagnent la part au survol.
+                for c, v in par_commune.items():
+                    x = next((y for y in v["lignes"] if y["libelle"] == libelle), None) \
+                        if v and v["type"] == "repartition" else None
+                    if x and "t" in cou["valeurs"].get(c, {}) and x.get("valeur") is not None \
+                            and gabarit.get("unite_valeur"):
+                        mots = gabarit["unite_valeur"] if round(x["valeur"]) >= 2 else re.sub(
+                            r"(\w+)s\b", r"\1", gabarit["unite_valeur"])
+                        fiab = f" · {x['fiabilite_mot'].lower()}" if x.get("fiabilite") in ("B", "C") else ""
+                        cou["valeurs"][c]["o"] = f"{x['valeur_texte']} {mots}{fiab}"
+                cou["repartition"] = {"theme": regle["theme"], "vue": regle["vue"], "titre": gabarit["titre"],
+                                      "ligne": libelle}
+                cou["methode"] = [
+                    f"Part publiée dans la vue « {gabarit['titre']} » du thème {theme} de chaque fiche : la commune, "
+                    "l'intercommunalité et le département prennent chacun la valeur de leur propre fiche.",
+                    *gabarit.get("methode", []),
+                    *(["Dans une petite commune, quelques cas déplacent fortement la part : une fiabilité réduite est "
+                       "donnée au survol."] if recensement else []),
+                    "Cinq classes à effectifs voisins, établies sur les communes du département. Couche hors du "
+                    "registre des indicateurs : à valider."]
+                sortie.append(cou)
+    return sortie
+
+
 MOTS_ETAT_SECRET = cartographie.MOTS_ETAT["secret"]
 # Statuts d'une observation de Flores (métadonnées Melodi) : K « données incluses dans une autre catégorie », W « inclut
 # les données d'une autre catégorie ». Ce ne sont pas des secrets : les secteurs sont regroupés par le producteur.
@@ -892,7 +995,8 @@ def grille_ordre(nu) -> list[str]:
     return nuances.grille().get("ordre", list(nu.familles))
 
 
-def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogue: list[dict], sources: dict) -> dict:
+def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogue: list[dict], sources: dict,
+                   vues: dict | None = None, cle_departement: tuple | None = None) -> dict:
     """Fond, couches et aperçus du département ; renvoie la position de chaque commune sur la carte de situation."""
     if not existe(con, "brut_S002"):
         return {}
@@ -1008,6 +1112,8 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
         couches.append(couche_nuances(con, communes, sources))
     couches += couches_du_territoire(con, noms, epci_de, sources, reglage, rampe_du_theme)
     couches += couches_des_registres(con, noms, epci_de, sources, rampe_du_theme, denominateurs["habitants"])
+    couches += couches_des_repartitions(vues or {}, cle_departement, list(noms), sorted({e for e in epci_de.values() if e}),
+                                        sources, rampe_du_theme)
     # Origine de chaque couche (statistique publique, registre…), d'après le producteur de sa mesure.
     par_producteur = {s["producteur"]: s["famille"] for s in sources.values() if s.get("famille")}
     for c in couches:
@@ -1227,7 +1333,7 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
                     for (i, det), n in sorted(Counter((k[1], a["detecteur"]) for k, liste in alertes.items()
                                                       for a in liste).items())],
     })
-    situation = publier_cartes(con, sortie, defs, communes, catalogue, sources)
+    situation = publier_cartes(con, sortie, defs, communes, catalogue, sources, vues, portee_vues.departement.cle)
     # État des lieux de chaque commune et intercommunalité : faits du territoire seul (demande de T du 17 novembre).
     tissu = etat_des_lieux.TissuLocal(con, dep)
     noms_communes = {c["code"]: c["nom"] for c in communes}

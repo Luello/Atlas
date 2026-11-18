@@ -50,13 +50,20 @@
 		return groupes.filter((g) => g.couches.length);
 	}
 	const nomOrigine = (f) => familles[f]?.libelle ?? 'Origine non classée';
-	const toutes = $derived(analyse.dimensions.flatMap((d) => [...d.aplats, ...d.symboles]));
+	// Répartitions des vues détaillées (âges, statut d'occupation…) : une couche par ligne, regroupées par vue et
+	// chargées seulement quand on en choisit une, pour garder l'espace léger.
+	const deRepartition = (d) => (d.repartitions ?? []).flatMap((r) => r.couches);
+	const toutes = $derived(analyse.dimensions.flatMap((d) => [...d.aplats, ...d.symboles, ...deRepartition(d)]));
 	const origines = $derived(parOrigine(toutes).map((g) => ({ f: g.f, n: g.couches.length })));
 
 	const dim = $derived(analyse.dimensions.find((d) => d.id === dimId));
 	const aplats = $derived(dim.aplats.filter(deLOrigine));
 	const symboles = $derived(dim.symboles.filter(deLOrigine));
-	const indicateurs = $derived([...aplats, ...symboles]);
+	const repartitions = $derived(
+		(dim.repartitions ?? []).map((r) => ({ ...r, couches: r.couches.filter(deLOrigine) })).filter((r) => r.couches.length)
+	);
+	const repartitionChoisie = $derived(deRepartition(dim).find((c) => c.slug === aplat) ?? null);
+	const indicateurs = $derived([...aplats, ...(repartitionChoisie ? [repartitionChoisie] : []), ...symboles]);
 	const enEpci = $derived(echelle === 'epci');
 	const parCode = $derived(new Map((fond?.communes ?? []).map((c) => [c.c, { ...c, type: 'commune' }])));
 	// Une intercommunalité : ses communes du département, et le centre de leurs centres pour placer son cercle.
@@ -218,7 +225,7 @@
 	function changerOrigine(f) {
 		origine = f;
 		// La couche montrée reste si elle est de cette origine ; sinon la première qui l'est, ou aucune.
-		const vus = dim.aplats.filter(deLOrigine);
+		const vus = [...dim.aplats, ...deRepartition(dim)].filter(deLOrigine);
 		if (aplat && !aplat.startsWith('t:') && !vus.some((c) => c.slug === aplat)) aplat = vus[0]?.slug ?? '';
 		if (aplat.startsWith('t:') && f && f !== 'statistique') aplat = vus[0]?.slug ?? '';
 		if (symbole && !dim.symboles.filter(deLOrigine).some((c) => c.slug === symbole)) symbole = '';
@@ -248,7 +255,11 @@
 		if (analyse.dimensions.some((d) => d.id === q.get('d'))) {
 			dimId = q.get('d');
 			const d = analyse.dimensions.find((x) => x.id === dimId);
-			const valides = [...d.aplats.map((x) => x.slug), ...(d.series ?? []).filter((x) => x.carte).map((x) => `t:${x.id}`)];
+			const valides = [
+				...d.aplats.map((x) => x.slug),
+				...deRepartition(d).map((x) => x.slug),
+				...(d.series ?? []).filter((x) => x.carte).map((x) => `t:${x.id}`)
+			];
 			aplat = valides.includes(q.get('a')) ? q.get('a') : (d.aplats[0]?.slug ?? '');
 			if (Number(q.get('y'))) annee = Number(q.get('y'));
 			symbole = d.symboles.some((x) => x.slug === q.get('s')) ? q.get('s') : d.aplats.length ? '' : (d.symboles[0]?.slug ?? '');
@@ -443,6 +454,11 @@
 					{#each g.couches as c (c.slug)}<option value={c.slug}>{c.titre}</option>{/each}
 				</optgroup>
 			{/each}
+			{#each repartitions as r (r.titre)}
+				<optgroup label="{r.titre} (répartition)">
+					{#each r.couches as c (c.slug)}<option value={c.slug}>{c.ligne}</option>{/each}
+				</optgroup>
+			{/each}
 			{#if (dim.series ?? []).some((s) => s.carte) && (!origine || origine === 'statistique')}
 				<optgroup label="Dans le temps">
 					{#each dim.series.filter((s) => s.carte) as s (s.id)}<option value="t:{s.id}">{s.titre} : évolution</option>{/each}
@@ -598,7 +614,7 @@
 				<p class="surtitre">Pour qui, pour quoi</p>
 				<p><b>Métiers :</b> {dim.metiers.join(', ')}.</p>
 				<p><b>Documents :</b> {dim.usages.join(', ')}.</p>
-				<p><b>Origine des couches :</b> {parOrigine([...dim.aplats, ...dim.symboles]).map((g) => `${g.couches.length} ${(familles[g.f]?.libelle ?? 'non classée').toLowerCase()}`).join(', ')}.</p>
+				<p><b>Origine des couches :</b> {parOrigine([...dim.aplats, ...dim.symboles, ...deRepartition(dim)]).map((g) => `${g.couches.length} ${(familles[g.f]?.libelle ?? 'non classée').toLowerCase()}`).join(', ')}.</p>
 				<p class="legende">Survolez un territoire pour lire ses valeurs ; cliquez pour ouvrir son panneau, l'épingler et comparer.</p>
 				{#if dim.id === 'population' && analyse.anticiper}
 				<h3 class="panneau-titre">Ce qui vient : {analyse.anticiper.departement}</h3>

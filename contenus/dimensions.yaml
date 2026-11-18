@@ -11,6 +11,9 @@
 # `carte: true` : la série se cartographie en taux d'évolution annuel moyen ; réservé aux effectifs assez grands et
 # réguliers (population, emplois, logements, consommation), pour qu'une petite commune ne paraisse pas bouleversée par
 # deux naissances de plus.
+# `repartitions` : vues détaillées en parts (`theme`, `vue`) dont chaque ligne devient une couche, avec les valeurs mêmes
+# des fiches (commune, intercommunalité, département). Seulement des vues aux lignes fixes : une ligne absente n'y vaut
+# jamais zéro. `sauf` : lignes déjà cartographiées par un indicateur du registre, nommé en commentaire.
 
 axes:
   - id: temps
@@ -42,6 +45,11 @@ dimensions:
       - population-municipale
       - naissances-pour-1-000-habitants
     symboles: []
+    repartitions:
+      - {theme: demographie, vue: ages, sauf: [75 ans ou plus]}  # D04
+      - {theme: demographie, vue: familles}
+      - {theme: demographie, vue: personnes_seules}
+      - {theme: demographie, vue: categories_sociales}
     series:
       - {id: population, theme: demographie, vue: population, carte: true}
       - {id: naissances, theme: demographie, vue: naissances}
@@ -62,6 +70,9 @@ dimensions:
       - eleves-des-ecoles-pour-1-000-habitants
       - associations-actives-pour-1-000-habitants
     symboles: []
+    repartitions:
+      - {theme: education, vue: diplomes}
+      - {theme: revenus-et-social, vue: tranches_rfr}
 
   - id: economie
     themes: [Emploi et économie]
@@ -79,6 +90,10 @@ dimensions:
       - creations-d-entreprises-pour-1-000-habitants
       - etablissements-inscrits-au-repertoire-sirene-pour-1-000-habitants
     symboles: []
+    repartitions:
+      - {theme: emploi-et-economie, vue: activite}
+      - {theme: emploi-et-economie, vue: lieu_travail}
+      - {theme: emploi-et-economie, vue: taille}
     series:
       - {id: emplois, theme: emploi-et-economie, vue: emplois, serie: Emplois sur place, carte: true}
       - {id: actifs, theme: emploi-et-economie, vue: emplois, serie: Actifs occupés résidents, carte: true}
@@ -99,6 +114,13 @@ dimensions:
       - prix-median-au-m2-des-maisons
       - logements-commences-pour-1-000-habitants
     symboles: []
+    repartitions:
+      - {theme: logement, vue: types}
+      - {theme: logement, vue: statut}
+      - {theme: logement, vue: pieces}
+      - {theme: logement, vue: anciennete}
+      - {theme: logement, vue: chauffage}
+      - {theme: logement, vue: emmenagement}
     series:
       - {id: logements, theme: logement, vue: parc, somme: true, carte: true}
       - {id: vacants-prives, theme: logement, vue: vacance}
@@ -117,6 +139,10 @@ dimensions:
       - part-des-actifs-allant-travailler-en-voiture
       - part-des-menages-sans-voiture
     symboles: []
+    repartitions:
+      - {theme: equipements-et-services, vue: domaines}
+      - {theme: mobilites, vue: transport, sauf: ["Voiture, camion"]}  # M01
+      - {theme: mobilites, vue: voitures, sauf: [Aucune voiture]}  # M02
     series:
       - {id: apl-medecins, theme: sante, vue: apl, serie: 0}
 
