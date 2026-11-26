@@ -22,7 +22,19 @@ from pathlib import Path
 import requests
 import yaml
 
-from . import calques, entreprises, finances, gouvernance, marches, mobilite, photos, transports
+from . import (
+    blasons,
+    calques,
+    entreprises,
+    finances,
+    gouvernance,
+    marches,
+    mobilite,
+    photos,
+    plan,
+    procedures,
+    transports,
+)
 from .config import CONFIG
 from .fichiers import ecrire_texte
 
@@ -321,8 +333,11 @@ def acquerir_ods(c: dict, session: requests.Session) -> list[Fichier]:
     meta = _get(session, base).json()
     champs = champs_ods(meta, a["champs"])
     libelles = ", ".join(f'"{v["libelle"]}"' for v in c.get("agregats", {}).values())
-    # Toute la France pour les agrégats utiles : les comparaisons financières sont nationales (F-CMP-05).
+    # Toute la France pour les agrégats utiles : les comparaisons financières sont nationales (F-CMP-05). Les comptes
+    # des groupements et des départements ne servent qu'au département pilote : le contrat le restreint.
     where = f'{champs["agregat"]} IN ({libelles})'
+    if a.get("restreindre_au_departement"):
+        where += f' AND {champs["departement"]} = "{a["filtre_departement"]}"'
     url = f"{base}/exports/csv?delimiter=%3B&where={requests.utils.quote(where)}"
     dest = CONFIG.brutes / c["id"] / f"{a['jeu']}.csv"
     empreinte, taille = telecharger(session, url, dest)
@@ -371,15 +386,18 @@ MODES = {
     "ods": acquerir_ods,
     "datafair": acquerir_datafair,
     "commons": photos.acquerir_commons,
+    "blasons": blasons.acquerir_blasons,
     "banatic": gouvernance.acquerir_banatic,
     "hatvp": gouvernance.acquerir_hatvp,
     "sirene": entreprises.acquerir_sirene,
     "rna": entreprises.acquerir_rna,
+    "bodacc": procedures.acquerir_bodacc,
     "carreaux": calques.acquerir_carreaux,
     "decp": marches.acquerir_decp,
     "balances": finances.acquerir_balances,
     "versement_mobilite": mobilite.acquerir_versement_mobilite,
     "transport": transports.acquerir_transports,
+    "plan": plan.acquerir_plan,
 }
 
 

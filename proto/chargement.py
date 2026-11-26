@@ -342,6 +342,35 @@ def verifier_mesure_melodi(con, table: str, filtres: dict) -> tuple[str, str]:
     return "ok", f"{n} communes"
 
 
+# Comptes propres des groupements à fiscalité propre et des départements (OFGL) : champ qui porte le code du budget.
+COMPTES_PROPRES = {"S369": ("siren_epci", "groupement"), "S370": ("departement", "département")}
+
+
+def verifier_comptes_propres(con, c: dict, table: str, cols: list[str]) -> list[dict]:
+    """Chaque agrégat du contrat est présent, avec une seule valeur par budget, exercice et agrégat sous les filtres
+    du contrat (budget principal) ; sinon la vue additionnerait deux budgets sans le dire."""
+    sid = c["id"]
+    champs = json.loads(lire_texte(CONFIG.brutes / sid / "champs.json"))
+    cle_code, nom = COMPTES_PROPRES[sid]
+    code, ex, agr = (_colonne(cols, champs[k]) for k in (cle_code, "exercice", "agregat"))
+    filtre = filtre_ofgl(c, cols)
+    presents = [r[0] for r in con.execute(f"SELECT DISTINCT {q(agr)} FROM {table}").fetchall()]
+    sortie = []
+    for cle, a in c["agregats"].items():
+        if a["libelle"] not in presents:
+            sortie.append({"source": sid, "cle": cle, "statut": "absent", "resolu": champs,
+                           "detail": f"libellé absent ; présents : {presents}"})
+            continue
+        codes, doublons = con.execute(
+            f"SELECT count(DISTINCT {q(code)}), count(*) - count(DISTINCT ({q(code)}, {q(ex)})) FROM {table} "
+            f"WHERE {q(agr)} = ? AND {filtre}", [a["libelle"]]).fetchone()
+        statut = "ambigu" if doublons else "ok"
+        detail = (f"{doublons} valeurs multiples par budget et exercice" if doublons
+                  else f"présent, {codes} {nom}{'s' if codes > 1 else ''}")
+        sortie.append({"source": sid, "cle": cle, "statut": statut, "resolu": champs, "detail": detail})
+    return sortie
+
+
 def filtre_ofgl(contrat_ofgl: dict, cols: list[str]) -> str:
     """Condition SQL des filtres de l'export OFGL (une commune a un budget principal et des budgets annexes)."""
     filtres = contrat_ofgl["acquisition"].get("filtres") or {}
@@ -387,6 +416,12 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
             statut, detail = verifier_image(sid, CONFIG.brutes / sid / c["acquisition"]["fichier"])
             resultats.append({"source": sid, "cle": "image", "statut": statut, "detail": detail})
             continue
+        if (c.get("acquisition") or {}).get("mode") == "plan":  # couches du plan en lignes JSON, sans table
+            from .plan import verifier_plan
+
+            statut, detail = verifier_plan(c)
+            resultats.append({"source": sid, "cle": "plan", "statut": statut, "detail": detail})
+            continue
         if not existe(con, table):
             resultats.append({"source": sid, "cle": "*", "statut": "absent",
                               "detail": "fichier non acquis ou non chargé"})
@@ -429,6 +464,8 @@ def verifier(con: duckdb.DuckDBPyConnection, contrats: dict | None = None) -> li
                 else:
                     statut, detail = "ok", f"présent, {codes} communes"
                 resultats.append({"source": sid, "cle": cle, "statut": statut, "resolu": champs, "detail": detail})
+        if sid in COMPTES_PROPRES and (CONFIG.brutes / sid / "champs.json").exists():
+            resultats.extend(verifier_comptes_propres(con, c, table, cols))
     ids = [c["id"] for c in contrats["sources"]]
     if not partiel:
         con.execute("DROP TABLE IF EXISTS verif")

@@ -12,15 +12,18 @@ from ..indicateurs import nombre
 from .base import (
     OBJET_MELODI,
     Portee,
+    Territoire,
     _a_colonnes,
     _num,
     _par_commune,
     _repartitions,
     _vers_communes,
     additionner,
+    barres_annuelles,
     cellule,
     courbe,
     derniere_periode,
+    fiabilite_effectif,
     grille,
     marquer_evolutions,
     melodi,
@@ -375,22 +378,82 @@ def vues_sante(con, p: Portee, cfg=CONFIG) -> dict:
     return sortie
 
 
+def _etat_civil(con, p: Portee, table: str, mesure: str) -> dict[tuple[str, str], dict[int, float | None]]:
+    """{(type, code): {année: nombre}} d'un fichier de l'état civil par commune (naissances ou décès)."""
+    if not _a_colonnes(con, table, "EC_MEASURE"):
+        return {}
+    return {cle: {int(a): x[0] for (a,), x in v.items()}
+            for cle, v in melodi(con, table, p, {"EC_MEASURE": mesure}, ["TIME_PERIOD"]).items()}
+
+
+CHAMP_ETAT_CIVIL = ("Naissances de mères domiciliées et décès de personnes domiciliées dans le territoire, enregistrés en "
+                    "France (état civil).")
+PEU_D_EVENEMENTS = ("Une commune peu peuplée compte peu de naissances et de décès : d'une année à l'autre, l'écart peut "
+                    "tenir à quelques événements. Le total de la période est plus solide.")
+
+
+def _naissances(n: float) -> str:
+    """« 0 naissance », « 1 naissance », « 2 naissances » (décès est invariable)."""
+    return f"{formater(n)} naissance{'s' if n >= 2 else ''}"
+
+
+def vues_etat_civil(con, p: Portee) -> dict:
+    """Naissances (S028) et décès (S367) de chaque année, et leur différence, le solde naturel. Les deux fichiers de
+    l'INSEE ont les mêmes communes et les mêmes années ; une année absente de l'un n'a pas de solde (rien n'est
+    déduit). Le solde migratoire annuel n'est pas calculé : les populations légales de deux années voisines ne se
+    comparent pas (recensement, au moins cinq ans)."""
+    nais, deces = _etat_civil(con, p, "brut_S028", "LVB"), _etat_civil(con, p, "brut_S367", "DTH")
+    sortie: dict = {}
+    for t in p.tous:
+        n, m = nais.get(t.cle, {}), deces.get(t.cle, {})
+        annees = sorted(set(n) | set(m))
+        if len(annees) < 2:
+            continue
+        vues = sortie.setdefault(t.cle, [])
+        a0, a1 = annees[0], annees[-1]
+        series = [{"nom": nom, "points": [(a, d.get(a)) for a in annees], "absent": "non publié"}
+                  for nom, d in (("Naissances domiciliées", n), ("Décès domiciliés", m)) if d]
+
+        def en(a: int, n=n, m=m) -> str:
+            mots = [_naissances(n[a])] if n.get(a) is not None else []
+            return " et ".join(mots + ([f"{formater(m[a])} décès"] if m.get(a) is not None else []))
+
+        lecture = f"{en(a1)} en {a1}, contre {en(a0)} en {a0}." if en(a1) and en(a0) else ""
+        titre = "Naissances et décès domiciliés" if m else "Naissances domiciliées"
+        vues.append(courbe("naissances", titre, "S028", "nombre par an" if m else "naissances", series, lecture,
+                           [CHAMP_ETAT_CIVIL] if m else []))
+        communes = [a for a in annees if n.get(a) is not None and m.get(a) is not None]
+        if len(communes) < 2:
+            continue
+        solde = {a: n[a] - m[a] for a in communes}
+        fin = communes[-1]
+        plus_de, moins_de = ("naissances", "décès") if solde[fin] > 0 else ("décès", "naissances")
+        depuis = fin
+        for a in reversed(communes):
+            if solde[a] * solde[fin] <= 0:
+                break
+            depuis = a
+        lecture = (f"En {fin} : {_naissances(n[fin])} et {formater(m[fin])} décès, soit un solde naturel de "
+                   f"{formater(solde[fin], 0, True)}.")
+        if solde[fin] and depuis != fin:
+            # Depuis la première année du fichier, rien n'est dit d'avant : la phrase donne les deux bornes.
+            quand = f"de {depuis} à {fin}" if depuis == communes[0] else f"depuis {depuis}"
+            lecture += f" Plus de {plus_de} que de {moins_de} chaque année {quand}."
+        sn, sm = sum(n[a] for a in communes), sum(m[a] for a in communes)
+        notes = [f"De {communes[0]} à {fin} : {_naissances(sn)} et {formater(sm)} décès, soit un solde naturel de "
+                 f"{formater(sn - sm, 0, True)} sur la période.", CHAMP_ETAT_CIVIL]
+        if t.type == "commune":
+            notes.append(PEU_D_EVENEMENTS)
+        vues.append(barres_annuelles(
+            "solde_naturel", "Solde naturel, chaque année", "S367", "naissances moins décès", "Solde naturel",
+            [(a, solde.get(a)) for a in annees],
+            [("Naissances", [n.get(a) for a in annees]), ("Décès", [m.get(a) for a in annees])],
+            lecture, "plus de naissances que de décès", "plus de décès que de naissances", notes))
+    return sortie
+
+
 def vues_demographie_menages(con, p: Portee) -> dict:
     sortie: dict = {}
-    if _a_colonnes(con, "brut_S028", "EC_MEASURE"):
-        d = melodi(con, "brut_S028", p, {"EC_MEASURE": "LVB"}, ["TIME_PERIOD"])
-        for t in p.tous:
-            v = d.get(t.cle, {})
-            annees = sorted(k[0] for k in v)
-            if len(annees) < 2:
-                continue
-            pts = [(int(a), v[(a,)][0]) for a in annees]
-            (a0, v0), (a1, v1) = pts[0], pts[-1]
-            lecture = f"{formater(v1)} naissances en {a1}, contre {formater(v0)} en {a0}." if None not in (v0, v1) else ""
-            sortie.setdefault(t.cle, []).append(
-                courbe("naissances", "Naissances domiciliées", "S028", "naissances", [{"nom": t.nom, "points": pts}],
-                       lecture)
-            )
     if _a_colonnes(con, "brut_S030", "NOC", "AGE"):
         ages = [("Y15T24", "15 à 24 ans"), ("Y25T39", "25 à 39 ans"), ("Y40T54", "40 à 54 ans"),
                 ("Y55T64", "55 à 64 ans"), ("Y65T79", "65 à 79 ans"), ("Y_GE80", "80 ans ou plus")]
@@ -526,6 +589,150 @@ def vues_soldes(con, p: Portee) -> dict:
                           "lecture": f"L'évolution de la population s'explique surtout par {principal}.",
                           "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]}]
     return sortie
+
+
+# Résidence un an avant le recensement : (clé, libellé, codes de l'INSEE). « Autre région » réunit la métropole (23) et les
+# départements d'outre-mer (24) ; 25T32, « hors métropole ou DOM », réunit les collectivités d'outre-mer et l'étranger.
+RESIDENCE_ANTERIEURE = [
+    ("meme", "Même logement", ["11"]),
+    ("commune", "Même commune", ["12"]),
+    ("departement", "Autre commune du département", ["21"]),
+    ("region", "Autre département de la région", ["22"]),
+    ("france", "Autre région de France", ["23", "24"]),
+    ("etranger", "Étranger ou collectivité d'outre-mer", ["25T32"]),
+]
+HORS_DEPARTEMENT = ["22", "23", "24", "25T32"]
+AGES_ARRIVANTS = [("Y1T14", "1 à 14 ans"), ("Y15T24", "15 à 24 ans"), ("Y25T54", "25 à 54 ans"),
+                  ("Y_GE55", "55 ans ou plus")]
+# L'INSEE conseille six ans entre deux recensements comparés depuis le report de l'enquête annuelle de 2021.
+ECART_RECENSEMENTS = 6
+CHAMP_MIGRATIONS = ("Habitants d'un an ou plus, selon leur logement au 1er janvier de l'année précédente : des personnes, "
+                    "pas des déménagements. Les départs ne sont pas dans ce fichier.")
+DEPLACEMENTS_INTERNES = {
+    "epci": "Une « autre commune » peut être une commune de l'intercommunalité : le fichier ne les sépare pas.",
+    "departement": "Une « autre commune » peut être une commune du département : le fichier ne les sépare pas.",
+}
+
+
+def _residents(n: float) -> tuple[str, str]:
+    """(« 12 habitants », « vivaient ») ; l'accord suit le nombre affiché."""
+    plusieurs = round(n) >= 2
+    return f"{formater(n)} habitant{'s' if plusieurs else ''}", "vivaient" if plusieurs else "vivait"
+
+
+def vues_migrations(con, p: Portee) -> dict:
+    """Où vivaient les habitants un an avant le recensement (S368), et l'âge de ceux qui vivaient dans une autre commune.
+    Pour une intercommunalité ou un département, « une autre commune » compte aussi les déplacements internes : le texte
+    le dit, et le département est lu par ceux qui vivaient hors de ses limites. La période comparée est la dernière à six
+    ans ou plus."""
+    if not _a_colonnes(con, "brut_S368", "PREV_RES_AREA", "AGE"):
+        return {}
+    periodes = sorted(r[0] for r in con.execute("SELECT DISTINCT TIME_PERIOD FROM brut_S368").fetchall())
+    fin = periodes[-1]
+    avant = max((x for x in periodes if int(fin) - int(x) >= ECART_RECENSEMENTS), default=None)
+    d = melodi(con, "brut_S368", p, {"RP_MEASURE": "POP", "TIME_PERIOD": [x for x in (avant, fin) if x]},
+               ["TIME_PERIOD", "AGE", "PREV_RES_AREA"])
+
+    def lire(cle, periode, age: str | None = "Y_GE1", zone: str | None = None) -> dict[str, float | None]:
+        """{zone: valeur} pour un âge, ou {âge: valeur} pour une zone."""
+        return {(z if zone is None else a): x[0] for (q, a, z), x in d.get(cle, {}).items()
+                if q == periode and (a == age if zone is None else z == zone)}
+
+    def arrivees(zones: dict, codes: list[str]) -> tuple[float, float] | None:
+        """(effectif, part des habitants) de ceux qui vivaient dans ces zones ; rien si une valeur manque."""
+        n, total = additionner(zones, codes), zones.get("_T")
+        return (n, n / total * 100) if n is not None and total else None
+
+    def categories(zones: dict) -> dict[str, float | None]:
+        return {cle: additionner(zones, codes) for cle, _, codes in RESIDENCE_ANTERIEURE}
+
+    france = next((c for c in (("france", "F"), ("france", "FM")) if d.get(c)), None)
+    dep = lire(p.departement.cle, fin)
+    cats = [(cle, libelle) for cle, libelle, _ in RESIDENCE_ANTERIEURE]
+    sortie: dict = {}
+    for t in p.tous:
+        zones = lire(t.cle, fin)
+        valeurs = categories(zones)
+        if not zones.get("_T") or None in valeurs.values():
+            continue
+        est_dep = t.type == "departement"
+        refs = [] if est_dep or not dep else [(p.departement.nom, categories(dep))]
+        if france:
+            refs.append(("France", categories(lire(france, fin))))
+        vue = repartition("residence_anterieure", "Part des habitants qui vivaient dans un autre logement un an plus tôt",
+                          "S368", fin, cats, valeurs, refs, total=zones["_T"], unite="habitants", sans_barre=("meme",))
+        changes = additionner(zones, ["12", "20_30"])
+        if vue["type"] == "repartition" and changes is not None:
+            vue["lecture"] = _lecture_arrivees(t, arrivees, zones, lire(t.cle, avant) if avant else {}, avant, dep,
+                                               lire(france, fin) if france else {})
+            meme = valeurs["meme"] / zones["_T"] * 100
+            if changes < CONFIG.denominateur_non_diffusion:
+                vue = _peu_de_changements(vue, zones, changes, arrivees)
+            else:
+                vue["notes"] = [f"En part de l'ensemble des habitants d'un an ou plus ; les autres ({formater(meme, 1)} %) "
+                                "vivaient déjà dans le même logement.", CHAMP_MIGRATIONS,
+                                *([DEPLACEMENTS_INTERNES["epci"]] if t.type == "epci" else []), *vue["notes"]]
+        sortie.setdefault(t.cle, []).append(vue)
+        ages = lire(t.cle, fin, zone="20_30")
+        # Sans personne venue d'une autre commune, il n'y a pas d'âge à répartir : la première vue le dit.
+        if zones.get("20_30") and all(ages.get(a) is not None for a, _ in AGES_ARRIVANTS):
+            refs = [] if est_dep or not dep else [(p.departement.nom, lire(p.departement.cle, fin, zone="20_30"))]
+            if france:
+                refs.append(("France", lire(france, fin, zone="20_30")))
+            vue = repartition("arrivants_ages", "Habitants qui vivaient dans une autre commune un an plus tôt, par âge",
+                              "S368", fin, AGES_ARRIVANTS, ages, refs, unite="habitants")
+            if vue["type"] == "repartition":
+                internes = DEPLACEMENTS_INTERNES.get(t.type)
+                vue["notes"] = [CHAMP_MIGRATIONS, *([internes] if internes else []), *vue["notes"]]
+            sortie[t.cle].append(vue)
+    return sortie
+
+
+def _peu_de_changements(vue: dict, zones: dict, changes: float, arrivees) -> dict:
+    """Moins de vingt habitants ont changé de logement : les nombres d'ensemble, sans l'origine (RG16). Un zéro est dit."""
+    def fait(libelle: str, codes: list[str]) -> dict:
+        n, part = arrivees(zones, codes)
+        return {"libelle": libelle, "valeur_texte": f"{formater(n)} ({formater(part, 1)} %)"}
+
+    notes = [f"Moins de {CONFIG.denominateur_non_diffusion} habitants vivaient dans un autre logement : le détail de leur "
+             "origine n'est pas publié."] if changes else []
+    return {"id": vue["id"], "type": "faits", "titre": "Logement des habitants un an plus tôt", "source": vue["source"],
+            "periode": vue["periode"], "lecture": vue["lecture"], "notes": [*notes, CHAMP_MIGRATIONS],
+            "lignes": [fait("Même logement", ["11"]), fait("Autre logement de la commune", ["12"]),
+                       fait("Autre commune", ["20_30"])]}
+
+
+def _lecture_arrivees(t: Territoire, arrivees, zones: dict, zones_avant: dict, avant: str | None, dep: dict,
+                      france: dict) -> str:
+    """Combien d'habitants vivaient ailleurs un an plus tôt. Sous le seuil de prudence du recensement, l'effectif est un
+    ordre de grandeur : il n'est comparé ni au département ni au recensement précédent."""
+    est_dep = t.type == "departement"
+    codes = HORS_DEPARTEMENT if est_dep else ["20_30"]
+    n, part = arrivees(zones, codes)
+    if not n:
+        ou = "hors du département" if est_dep else "dans une autre commune"
+        return f"Aucun habitant recensé ne vivait {ou} un an plus tôt."
+    qui, vivaient = _residents(n)
+    ou = {"epci": "dans une autre commune, de l'intercommunalité ou non",
+          "departement": "hors du département"}.get(t.type, "dans une autre commune")
+    if fiabilite_effectif(n) == "C":
+        return (f"Un an plus tôt, environ {qui} {vivaient} {ou} ({formater(part, 1)} %) : moins de {CONFIG.rp_prudence} "
+                "personnes, ordre de grandeur seulement.")
+    ancien = arrivees(zones_avant, codes) if zones_avant else None
+    repere = arrivees(france if est_dep else dep, codes)
+    ensemble = "la France" if est_dep else "l'ensemble du département"
+    reperes = []
+    if ancien and fiabilite_effectif(ancien[0]) != "C":
+        reperes.append(f"{formater(ancien[1], 1)} % au recensement de {avant}")
+    if repere:
+        reperes.append(f"{formater(repere[1], 1)} % pour {ensemble}")
+    contre = ", contre " + " et ".join(reperes) if reperes else ""
+    dedans = additionner(zones, ["21"])
+    detail = ""
+    if dedans is not None:
+        detail = (f" ; {formater(dedans)} vivaient dans une autre commune du département" if est_dep
+                  else f", dont {formater(dedans)} dans le département")
+    return f"Un an plus tôt, {qui} {vivaient} {ou} ({formater(part, 1)} %{contre}){detail}."
 
 
 def vues_ecoles(con, p: Portee) -> dict:

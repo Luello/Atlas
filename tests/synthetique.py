@@ -164,7 +164,8 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "OCS", "TDW", "L_STAY", "CARS", "CARPARK", "NOR", "TSH",
              "BUILD_END", "NRG_SRC", "OBS_VALUE"], lignes)
 
-    # S028 naissances, trois années ; S030 personnes seules par âge (pas de total) ; S032 familles ; S111 diplômes.
+    # S028 naissances et S367 décès, trois années ; S030 personnes seules par âge (pas de total) ; S032 familles ;
+    # S111 diplômes.
     nais, seuls, fam, dip = [], [], [], []
     ages = ["Y15T24", "Y25T39", "Y40T54", "Y55T64", "Y65T79", "Y_GE80"]
     for code, pop, _ in communes:
@@ -186,6 +187,26 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                 [code, "COM", "2023", "POP", "Y_GE15", "1", "_T", p15 // 2]]  # par sexe : jamais lu
     _melodi(brutes / "S028", "DS_ETAT_CIVIL_NAIS_COMMUNES", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "EC_MEASURE",
                                                              "OBS_VALUE"], nais)
+    # Décès : moins que de naissances, puis autant, puis plus ; aucun décès la deuxième année à Montbard.
+    _melodi(brutes / "S367", "DS_ETAT_CIVIL_DECES_COMMUNES", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "EC_MEASURE",
+                                                              "OBS_VALUE"],
+            [[code, objet, annee, "DTH",
+              0 if code == "21425" and annee == "2023" else round(n * {"2022": 0.9, "2023": 1, "2024": 1.2}[annee])]
+             for code, objet, annee, _, n in nais])
+    # S368 résidence un an avant : deux recensements à six ans d'écart et un plus ancien ; l'âge, pour deux zones seulement.
+    migr = []
+    for code, pop, _ in communes:
+        for annee, facteur in (("2012", 1.4), ("2017", 1.2), ("2023", 1.0)):
+            total = max(1, pop - pop // 100)
+            z = {k: round(total * x * facteur, 4) for k, x in
+                 (("12", 0.03), ("21", 0.04), ("22", 0.01), ("23", 0.012), ("24", 0.0), ("25T32", 0.005))}
+            z["20_30"] = round(sum(z[k] for k in ("21", "22", "23", "24", "25T32")), 4)
+            z["11"], z["_T"] = round(total - z["12"] - z["20_30"], 4), total
+            migr += [[code, "COM", annee, "POP", "Y_GE1", k, v] for k, v in z.items()]
+            migr += [[code, "COM", annee, "POP", a, k, round(z[k] * x, 4)] for k in ("12", "20_30")
+                     for a, x in (("Y1T14", 0.15), ("Y15T24", 0.3), ("Y25T54", 0.4), ("Y_GE55", 0.15))]
+    _melodi(brutes / "S368", "DS_RP_MIGRES_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "AGE",
+                                                    "PREV_RES_AREA", "OBS_VALUE"], migr)
     _melodi(brutes / "S030", "DS_RP_MENAGES_PRINC", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "NOC", "OCS",
                                                      "COUPLE", "CIVIL_STATUS", "AGE", "OBS_VALUE"], seuls)
     _melodi(brutes / "S032", "DS_RP_FAMILLE_COMP", ["GEO", "GEO_OBJECT", "TIME_PERIOD", "RP_MEASURE", "TFN", "NCH",
@@ -887,6 +908,20 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         ])
     (brutes / "S341" / "vignettes" / "PA21900001.jpg").write_bytes(b"\xff\xd8\xff\xd9")
 
+    # S357 blasons des communes (Wikidata, Commons) : Dijon a le sien, avec auteur et licence, sa vignette à côté ; une
+    # commune hors du département pilote n'est pas publiée.
+    (brutes / "S357" / "vignettes").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S357" / "blasons.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows([
+            ["code", "fichier_commons", "vignette", "auteur", "licence", "licence_url", "page"],
+            ["21231", "Blason X.svg", "https://upload.example/Blason_X.png", "Ana Exemple", "CC BY-SA 4.0",
+             "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Blason_X.svg"],
+            ["75056", "Blason Y.svg", "https://upload.example/Blason_Y.png", "Ana Exemple", "Public domain", "",
+             "https://commons.wikimedia.org/wiki/File:Blason_Y.svg"],
+        ])
+    for code in ("21231", "75056"):
+        (brutes / "S357" / "vignettes" / f"{code}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+
     # Gouvernance locale (S342 à S346). Dijon Métropole porte la mobilité et l'eau ; le Montbardois n'a pas la mobilité
     # (la région l'exerce) ; un syndicat des eaux réunit trois communes du Montbardois, dont Montbard ; un syndicat de
     # rivière a les deux intercommunalités pour membres (ses communes par elles).
@@ -956,8 +991,26 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     def pivot(typ: str, *codes: str) -> str:
         return json.dumps([{"type_service_local": typ, "code_insee_commune": list(codes)}])
 
-    adresse = json.dumps([{"type_adresse": "Adresse", "numero_voie": "Place de la Libération", "code_postal": "21000",
-                           "nom_commune": "Dijon"}])
+    # Positions de l'annuaire (longitude, latitude), au centre des carrés du damier, pour la carte des acteurs.
+    def sur_damier(code: str, dx: float = 0.0) -> dict:
+        i = pilote.index(code)
+        return {"longitude": f"{4.01 + (i % cote) * 0.02 + dx:.6f}", "latitude": f"{47.01 + (i // cote) * 0.02:.6f}"}
+
+    def adresse_en(ville: str, cp: str, point: dict | None) -> str:
+        return json.dumps([{"type_adresse": "Adresse", "numero_voie": "Place de la Libération", "code_postal": cp,
+                            "nom_commune": ville, **(point or {})}])
+
+    voisine_montbard = pilote[pilote.index("21425") + 1]
+    # Positions : à Dijon pour ses organismes ; le conseil régional sans position ; la mairie et France services à
+    # Montbard (France services rattaché par l'annuaire à Montbard et à sa voisine) ; la gendarmerie déclarée à Montbard
+    # mais pointée à Dijon, jamais posée.
+    positions = {"a1": ("Dijon", "21000", sur_damier("21231")), "a2": ("Dijon", "21000", sur_damier("21231")),
+                 "a3": ("Montbard", "21500", sur_damier("21425")), "a4": ("Dijon", "21000", sur_damier("21231", 0.004)),
+                 "a5": ("Dijon", "21000", sur_damier("21231", -0.004)), "a6": ("Dijon", "21000", None),
+                 "a7": ("Dijon", "21000", sur_damier("21231")), "a8": ("Dijon", "21000", sur_damier("21231", 0.002)),
+                 "a9": ("Dijon", "21000", sur_damier("21231", -0.002)),
+                 "a10": ("Montbard", "21500", sur_damier("21425", 0.003)),
+                 "a11": ("Montbard", "21500", sur_damier("21231", 0.006))}
     with open(brutes / "S344" / "annuaire_administration_21.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(["id", "nom", "sigle", "pivot", "type_organisme", "siren", "siret", "code_insee_commune", "adresse",
@@ -976,8 +1029,12 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
                 ("a7", "Chambre régionale des comptes (CRC) - Bourgogne-Franche-Comté", "crc", "", "21231"),
                 ("a8", "Direction régionale des finances publiques (DRFIP) - Bourgogne-Franche-Comté", "dr_fip",
                  "130007222", "21231"),
-                ("a9", "Centre communal d'action sociale - Dijon", "ccas", "", "21231")):
-            w.writerow([ident, nom, "", pivot(typ, code), "", sir, "", code, adresse,
+                ("a9", "Centre communal d'action sociale - Dijon", "ccas", "", "21231"),
+                ("a10", "France services - Montbard", "france_services", "", "21425"),
+                ("a11", "Brigade de gendarmerie - Montbard", "gendarmerie", "", "21425")):
+            servies = (code, voisine_montbard) if typ == "france_services" else (code,)
+            w.writerow([ident, nom, "", pivot(typ, *servies), "", sir, "", code,
+                        adresse_en(*positions[ident]),
                         json.dumps([{"valeur": "03 80 00 00 00", "description": ""}]), "contact@exemple.fr",
                         json.dumps([{"libelle": "", "valeur": "https://www.exemple.fr"}]),
                         f"https://lannuaire.service-public.gouv.fr/x/{ident}", "", "",
@@ -1018,25 +1075,33 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     # et un établissement de transport fermé (jamais compté).
     (brutes / "S347").mkdir(parents=True, exist_ok=True)
 
+    def lambert_damier(code: str, dx: float = 0.0) -> list[str]:
+        from proto.cartographie import lambert93
+
+        i = pilote.index(code)
+        x, y = lambert93(4.01 + (i % cote) * 0.02 + dx, 47.01 + (i // cote) * 0.02)
+        return [f"{x:.1f}", f"{y:.1f}"]
+
     def ecrire_s347(nom: str, lignes) -> None:
         with open(brutes / "S347" / nom, "w", newline="", encoding="utf-8") as f:
             csv.writer(f, lineterminator="\n").writerows(lignes)
 
     ecrire_s347("etablissements.csv", [
         ["siret", "siren", "code_commune", "diffusion", "etat", "date_creation", "date_debut", "siege", "activite",
-         "nomenclature", "employeur", "tranche_effectifs", "annee_effectifs", "enseigne", "denomination_usuelle"],
+         "nomenclature", "employeur", "tranche_effectifs", "annee_effectifs", "enseigne", "denomination_usuelle",
+         "x_lambert", "y_lambert"],
         ["30000000100011", "300000001", "21231", "O", "A", "2010-01-01", "2010-01-01", "O", "49.31Z", "NAFRev2", "O",
-         "41", "2024", "", ""],
+         "41", "2024", "", "", *lambert_damier("21231", 0.003)],
         ["30000000100029", "300000001", "21425", "O", "F", "2010-01-01", "2020-01-01", "N", "49.31Z", "NAFRev2", "N",
-         "NN", "", "", ""],
+         "NN", "", "", "", "800900.0", "6724100.0"],
         ["30000000200012", "300000002", "21231", "O", "A", "2015-01-01", "2015-01-01", "O", "49.31Z", "NAFRev2", "O",
-         "01", "2024", "", ""],
+         "01", "2024", "", "", "", ""],
         ["30000000300013", "300000003", "21231", "O", "A", "1990-01-01", "1990-01-01", "O", "88.99B", "NAFRev2", "O",
-         "21", "2024", "", ""],
+         "21", "2024", "", "", *lambert_damier("21231", -0.003)],
         ["30000000400014", "300000004", "21231", "O", "A", "1950-01-01", "1950-01-01", "O", "68.20A", "NAFRev2", "O",
-         "42", "2024", "", ""],
+         "42", "2024", "", "", "", ""],
         ["30000000500015", "300000005", "21425", "O", "A", "2000-01-01", "2000-01-01", "O", "88.91A", "NAFRev2", "O",
-         "11", "2024", "", ""],
+         "11", "2024", "", "", *lambert_damier("21425", -0.003)],
     ])
     ecrire_s347("unites_legales.csv", [
         ["siren", "diffusion_ul", "etat_ul", "categorie_juridique", "denomination", "sigle", "ess",
@@ -1191,6 +1256,83 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
         csv.writer(f, delimiter=";", lineterminator="\n").writerows(vm)
     ecrire_csv(brutes / "S354" / "table.csv", ["jeu", "modifie_le"], [["table_taux_vmrr", "2026-09-09"]])
 
+    # S358 établissements employeurs et effectifs salariés du secteur privé (Urssaf), par commune et activité, au
+    # 31 décembre : Dijon (deux secteurs, une case vide une année : aucun établissement), Montbard (un secteur), et
+    # l'ancien code d'une commune fusionnée, rattaché par la table de passage.
+    annees_s358 = ["2019", "2020", "2024", "2025"]
+    entete_s358 = ["secteur_na17", "secteur_na38", "code_departement", "code_epci", "code_commune", "code_ape"]
+    entete_s358 += [f"{m}_{a}" for a in annees_s358 for m in ("nombre_d_etablissements", "effectifs_salaries")]
+    s358 = [
+        ["GZ Commerce", "GZ Commerce", "21", "242100410", "21231", "47.11F",
+         "40", "900", "41", "910", "42", "950", "43", "960"],
+        ["C1 Industries agro-alimentaires", "CA Industries agro-alimentaires", "21", "242100410", "21231", "10.71C",
+         "5", "120", "", "", "6", "130", "6", "125"],
+        ["C5 autres produits industriels", "CH Métallurgie", "21", "242101491", "21425", "24.20Z",
+         "2", "700", "2", "690", "2", "620", "2", "600"],
+    ]
+    if anciens_codes:
+        s358.append(["FZ Construction", "FZ Construction", "21", "242100410", anciens_codes[0], "43.21A",
+                     "1", "4", "1", "5", "1", "6", "2", "7"])
+    (brutes / "S358").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S358" / "urssaf_effectifs_commune_ape.csv", "w", newline="", encoding="utf-8-sig") as f:
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows([entete_s358, *s358])
+
+    # S359 inscrits à France Travail en catégories A, B, C (Dares), moyenne du 4e trimestre, arrondis à 5 : Dijon
+    # (total, trois tranches d'âge, femmes, hommes), Montbard sous le seuil de diffusion du détail, l'ancien code d'une
+    # commune fusionnée, et un 3e trimestre qui n'est pas celui de la série.
+    s359 = []
+    for annee, dijon, montbard in (("2019", 1200, 15), ("2024", 1100, 10), ("2025", 1150, 15)):
+        s359 += [[f"{annee}-T4", "21231", "ABC", "Total", "Total", dijon],
+                 [f"{annee}-T4", "21231", "ABC", "Total", "Moins de 25 ans", dijon // 5],
+                 [f"{annee}-T4", "21231", "ABC", "Total", "De 25 à 49 ans", dijon // 2],
+                 [f"{annee}-T4", "21231", "ABC", "Total", "50 ans et plus", dijon - dijon // 5 - dijon // 2],
+                 [f"{annee}-T4", "21231", "ABC", "Femmes", "Total", dijon // 2],
+                 [f"{annee}-T4", "21231", "ABC", "Hommes", "Total", dijon - dijon // 2],
+                 [f"{annee}-T4", "21425", "ABC", "Total", "Total", montbard],
+                 [f"{annee}-T4", "21425", "ABC", "Total", "Moins de 25 ans", 5]]
+        if anciens_codes:
+            s359.append([f"{annee}-T4", anciens_codes[0], "ABC", "Total", "Total", 5])
+    s359.append(["2025-T3", "21231", "ABC", "Total", "Total", 9999])
+
+    # S360 logements des bailleurs sociaux (RPLS), un par ligne : Dijon (25 logements, dont 10 en quartier prioritaire,
+    # une maison, un sans étiquette énergie), Montbard sous le seuil de diffusion des répartitions (3 logements), et
+    # l'ancien code d'une commune fusionnée.
+    entete_s360 = ["DEPCOM", "NBPIECE", "PATRIMOINE", "ORIGINE", "FINAN_CODE", "FINAN_LIBELLE", "CONV", "DPEENERGIE",
+                   "QPV_CODE", "TYPECONST_CODE"]
+    s360 = []
+    for i in range(25):
+        s360.append(["21231", str(1 + i % 6), str(1970 + i * 2), "1" if i % 3 else "4",
+                     *(["13", "PLUS/LLS dans les DOM"] if i % 2 else ["52", "HLM/O"]), "1",
+                     "" if i == 0 else "ABCDEFG"[i % 7], "1" if i < 10 else "2", "I" if i == 24 else "C"])
+    s360 += [["21425", "3", "2001", "1", "10", "PLA d'intégration/LLTS dans les DOM", "1", "D", "2", "C"]] * 3
+    if anciens_codes:
+        s360.append([anciens_codes[0], "2", "2019", "2", "14", "PLS/PPLS/PCLS/PLA CFF", "2", "C", "2", "I"])
+    (brutes / "S360").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S360" / "rpls_logements.csv", "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows([entete_s360, *s360])
+    (brutes / "S359").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S359" / "dares_inscrits_france_travail_communes.csv", "w", newline="",
+              encoding="utf-8-sig") as f:
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows(
+            [["date", "code_commune", "categorie", "sexe", "tranche_d_age", "nombre_de_demandeurs_d_emploi"], *s359])
+
+    # S363 taux votés (DGFiP) : Dijon et Montbard, trois exercices, taux d'ordures ménagères vide à Montbard.
+    entete_s363 = ["exercice", "insee_com", "sirepci", "optepci", "e12vote", "e22", "e32vote", "e52", "e52a", "e52ggemapi",
+                   "taux_global_tfb", "b12vote", "b22", "b32vote", "b52", "b52a", "b52ggemapi", "b12tafnb", "b32tafnb",
+                   "taux_global_tfnb", "h12vote", "h22", "h32vote", "h52", "h52a", "h52ggemapi", "taux_global_th",
+                   "taux_plein_teom", "thsurtaxrstau"]
+    s363 = []
+    for annee, epci_dijon, epci_montbard in (("2021", "0.612", "2.2"), ("2024", "1.41", "2.43"), ("2025", "1.41", "2.43")):
+        s363 += [[annee, "21231", metropole, "FPU", "50.28", "0.0", epci_dijon, "0.355", "0.0", "0.0", "52.05", "92.79",
+                  "0.0", "4.95", "0.927", "0.0", "0.0", "0.0", "37.47", "136.14", "23.89", "0.0", "9.17", "0.414", "0.0",
+                  "0.0", "33.47", "6.4", ""],
+                 [annee, "21425", "242101491", "FPU", "44.73", "0.0", epci_montbard, "0.0", "0.0", "0.419", "47.58", "80.87",
+                  "0.0", "4.82", "0.0", "0.0", "0.895", "0.0", "37.47", "124.06", "23.69", "0.0", "2.1", "0.0", "0.0",
+                  "0.374", "26.16", "", ""]]
+    (brutes / "S363").mkdir(parents=True, exist_ok=True)
+    with open(brutes / "S363" / "dgfip_taux_fiscalite_particuliers.csv", "w", newline="", encoding="utf-8-sig") as f:
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows([entete_s363, *s363])
+
     # S355 horaires des transports publics (fichiers tels que `proto/transports.py` les écrit), arrêts posés sur le
     # damier des contours. Un réseau urbain à Dijon et dans une autre commune de la métropole (un tramway, un bus, un
     # service spécial) ; un réseau régional à Dijon et à Montbard (une ligne à la demande), dont l'arrêt de Montbard
@@ -1257,6 +1399,36 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
             ["CRS3035RES200mN2685200E3901400", "0", "2123121054", "450", "230"],
         ])
 
+    # S356 plan (BD TOPO), lignes JSON telles que `proto/plan.py` les écrit, autour de Dijon : l'A31 en deux tronçons,
+    # une rue nommée, le tramway, l'Ouche, le lac Kir, une zone industrielle et un quartier nommé.
+    def objet(ident, champs, type_, coords):
+        return json.dumps([ident, champs, type_, coords], ensure_ascii=False, separators=(",", ":"))
+
+    def carre(x, y, c):
+        return [[[x, y], [x + c, y], [x + c, y + c], [x, y + c], [x, y]]]
+
+    plan_s356 = {
+        "routes": [objet("r1", {"importance": "1", "cpx_numero": "A31", "nom_voie_ban_gauche": None}, "LineString",
+                         [[848000, 6690000], [853000, 6690500]]),
+                   objet("r2", {"importance": "1", "cpx_numero": "A31", "nom_voie_ban_gauche": None}, "LineString",
+                         [[853000, 6690500], [860000, 6691000]]),
+                   objet("r3", {"importance": "4", "cpx_numero": None, "nom_voie_ban_gauche": "Rue de la Liberté"},
+                         "LineString", [[853500, 6689000], [853900, 6689100]])],
+        "fer": [objet("f1", {"nature": "Tramway"}, "LineString", [[852000, 6688000], [855000, 6688500]])],
+        "cours": [objet("c1", {"importance": "3", "toponyme": "L'Ouche"}, "LineString",
+                        [[846000, 6687000], [852000, 6688200], [858000, 6687500]])],
+        "plans": [objet("p1", {"nature": "Lac", "toponyme": "Lac Kir"}, "Polygon", carre(850000, 6689000, 600))],
+        "zones": [objet("z1", {"categorie": "Industriel et commercial", "nature": "Zone industrielle",
+                               "toponyme": "Zone de Cap Nord", "insee_commune": "21231"}, "Polygon",
+                        carre(855000, 6692000, 800))],
+        "habitat": [objet("h1", {"nature": "Quartier", "toponyme": "Les Grésilles", "importance": "3",
+                                 "insee_commune": "21231"}, "Polygon", carre(854000, 6690000, 500))],
+    }
+    from proto.fichiers import ecrire_texte
+
+    for nom, lignes in plan_s356.items():
+        ecrire_texte(brutes / "S356" / f"{nom}.jsonl", "\n".join(sorted(lignes)) + "\n")
+
     # S015 grille de densité : niveaux tirés selon la population.
     (brutes / "S015").mkdir(parents=True, exist_ok=True)
     wb = Workbook()
@@ -1289,6 +1461,67 @@ def generer(brutes: Path, communes: list[tuple[str, int, str]], anciens_codes: l
     (brutes / "S151" / "champs.json").write_text(json.dumps(
         {"exercice": "Exercice", "code_commune": "Code Insee 2024 Commune", "agregat": "Agrégat", "montant": "Montant"},
         ensure_ascii=False), encoding="utf-8")
+
+    # S369 et S370 OFGL : comptes propres des groupements (siège dans le département) et du département, au format de
+    # data.ofgl.fr. Le premier groupement du référentiel n'y est pas (siège hors du département).
+    agregats_ofgl = ("Dépenses de fonctionnement", "Recettes de fonctionnement", "Epargne brute", "Encours de dette")
+    groupements = sorted({e for e in epci.values() if e})[1:]
+    for sid, jeu, entete_code, budgets in (
+            ("S369", "ofgl-base-gfp", "epci_code", [(e, 5_000_000 + 1_000_000 * i) for i, e in enumerate(groupements)]),
+            ("S370", "ofgl-base-departements", "dep_code", [("21", 560_000_000)])):
+        (brutes / sid).mkdir(parents=True, exist_ok=True)
+        with open(brutes / sid / f"{jeu}.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, delimiter=";", lineterminator="\n")
+            dep = ["dep_code"] if sid == "S369" else []
+            w.writerow(["exer", entete_code, *dep, "type_de_budget", "agregat", "montant"])
+            for code, depenses in budgets:
+                for annee, k in (("2024", 1.0), ("2025", 1.02)):
+                    for agr, v in zip(agregats_ofgl, (depenses * k, depenses * k * 1.1, depenses * k * 0.1,
+                                                      depenses * 0.4), strict=True):
+                        w.writerow([annee, code, *(["21"] * len(dep)), "Budget principal", agr, round(v, 2)])
+                        w.writerow([annee, code, *(["21"] * len(dep)), "Budget annexe", agr, 1.0])  # jamais lu
+        champs = {"exercice": "exer", "departement": "dep_code", "agregat": "agregat", "montant": "montant"}
+        (brutes / sid / "champs.json").write_text(json.dumps(
+            champs | ({"siren_epci": "epci_code"} if sid == "S369" else {}), ensure_ascii=False), encoding="utf-8")
+
+    # S371 Flores, sphères de l'économie : salariés et établissements employeurs de chaque commune du département (une
+    # sur deux sous le seuil des répartitions, Dijon toujours au-dessus), de chaque groupement, du département et de la
+    # France.
+    lignes_s371 = []
+    cibles = [("COM", c, 40 if i % 2 or c == "21231" else 12) for i, c in enumerate(pilote)]
+    cibles += [("EPCI", e, 400) for e in sorted({e for e in epci.values() if e})]
+    cibles += [("DEP", "21", 5000), ("FRANCE", "F", 900000)]
+    for objet, code, n in cibles:
+        for sphere, part in (("PRESENTIAL", 0.75), ("PRODUCTIVE", 0.25)):
+            for forme, k in (("1T9X7", 1.0), ("1T4", 0.3), ("5T9X7", 0.7)):
+                lignes_s371.append([code, objet, "A", sphere, forme, "EMPL3112", "A", "2024", round(n * part * k)])
+                lignes_s371.append([code, objet, "A", sphere, forme, "UNIT_LOC", "A", "2024",
+                                    max(1, round(n * part * k / 10))])
+    _melodi(brutes / "S371", "DS_FLORES_ECONOMIC_SPHERE",
+            ["GEO", "GEO_OBJECT", "FREQ", "ECONOMIC_SPHERE", "LEGAL_FORM_WITH_PUBLIC", "FLORES_MEASURE", "OBS_STATUS",
+             "TIME_PERIOD", "OBS_VALUE"], lignes_s371)
+
+    # S372 BODACC : annonces réduites, telles que `proto/procedures.py` les écrit. Un redressement et une liquidation
+    # d'entreprises dont le siège est à Dijon (répertoire SIRENE ci-dessus), une liquidation sans numéro SIREN (le
+    # département seulement), un rectificatif et une clôture jamais comptés.
+    (brutes / "S372").mkdir(parents=True, exist_ok=True)
+    ouverture = "Jugement d'ouverture"
+    with open(brutes / "S372" / "procedures_collectives.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["identifiant", "parution", "type_avis", "siren", "famille", "nature", "date_jugement"])
+        w.writerows([
+            ["A1", "2008-01-06", "annonce", "", "Avis de dépôt", "Dépôt de l'état des créances", ""],
+            ["A2", "2024-05-02", "annonce", "300000001", ouverture,
+             "Jugement d'ouverture d'une procédure de redressement judiciaire", "2024-04-10"],
+            ["A3", "2025-06-02", "annonce", "300000002", ouverture, "Jugement d'ouverture de liquidation judiciaire",
+             "2025-05-12"],
+            ["A4", "2025-06-09", "rectificatif", "300000002", ouverture,
+             "Jugement d'ouverture de liquidation judiciaire", "2025-05-12"],
+            ["A5", "2025-09-01", "annonce", "", ouverture, "Jugement d'ouverture de liquidation judiciaire",
+             "2025-08-20"],
+            ["A6", "2026-03-02", "annonce", "300000001", "Jugement de clôture",
+             "Jugement de clôture pour insuffisance d'actif", "2026-02-15"],
+        ])
 
     # S209 DETR et DSIL : deux fichiers annuels, dont des bénéficiaires sous un ancien code (table de passage).
     (brutes / "S209").mkdir(parents=True, exist_ok=True)

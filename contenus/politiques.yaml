@@ -5,6 +5,9 @@
 #   désigne l'autorité responsable de la politique.
 # - sans_groupement : qui exerce la compétence pivot quand aucun groupement ne la déclare, avec son fondement légal.
 #   Une règle de droit, jamais une valeur devinée ; à relire par T.
+# - obligatoire_epci : la compétence pivot est obligatoire pour les intercommunalités à fiscalité propre ; quand le
+#   registre des groupements ne la déclare pas, l'intercommunalité dont la commune est membre la porte de plein droit
+#   (article selon la nature juridique). Décision de T du 18 novembre (défaut du registre BANATIC).
 # - aussi : autres collectivités qui interviennent de droit, avec le fondement.
 # - financements : mécanismes de financement que la loi prévoit pour la politique, avec leur fondement. Une règle,
 #   jamais un montant ; à relire par T.
@@ -144,6 +147,11 @@ politiques:
       - "Exercice de la compétence collecte des déchets ménagers et assimilés"
       - "Exercice de la compétence traitement des déchets ménagers et assimilés"
     pivot_court: collecte des déchets ménagers
+    obligatoire_epci:
+      CC: article L. 5214-16 du code général des collectivités territoriales
+      CA: article L. 5216-5 du code général des collectivités territoriales
+      CU: article L. 5215-20 du code général des collectivités territoriales
+      METRO: article L. 5217-2 du code général des collectivités territoriales
     financements:
       - texte: "Taxe ou redevance d'enlèvement des ordures ménagères, votée par la collectivité qui assure la collecte."
         fondement: article 1520 du code général des impôts ; article L. 2333-76 du code général des collectivités territoriales
@@ -163,6 +171,11 @@ politiques:
       - "Maîtrise des eaux pluviales et de ruissellement ou la lutte contre l'érosion des sols (L. 211-7 4° du code de l'environnement)"
       - "Schéma d’aménagement et de gestion des eaux (SAGE)"
     pivot_court: gestion des milieux aquatiques
+    obligatoire_epci:
+      CC: article L. 5214-16 du code général des collectivités territoriales
+      CA: article L. 5216-5 du code général des collectivités territoriales
+      CU: article L. 5215-20 du code général des collectivités territoriales
+      METRO: article L. 5217-2 du code général des collectivités territoriales
     financements:
       - texte: "Taxe pour la gestion des milieux aquatiques et la prévention des inondations, facultative, instituée par l'intercommunalité."
         fondement: article 1530 bis du code général des impôts
@@ -228,6 +241,11 @@ politiques:
       - "Gestion des équipements touristiques"
       - "Marchés d'intérêt national, halles, foires et marchés"
     pivot_court: développement économique
+    obligatoire_epci:
+      CC: article L. 5214-16 du code général des collectivités territoriales
+      CA: article L. 5216-5 du code général des collectivités territoriales
+      CU: article L. 5215-20 du code général des collectivités territoriales
+      METRO: article L. 5217-2 du code général des collectivités territoriales
     aussi:
       - acteur: region
         texte: "La région définit les aides aux entreprises et le schéma régional de développement économique."

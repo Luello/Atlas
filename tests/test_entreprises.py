@@ -29,16 +29,17 @@ def stocks(tmp_path):
             "activitePrincipaleEtablissement": "VARCHAR", "nomenclatureActivitePrincipaleEtablissement": "VARCHAR",
             "caractereEmployeurEtablissement": "VARCHAR", "trancheEffectifsEtablissement": "VARCHAR",
             "anneeEffectifsEtablissement": "BIGINT", "enseigne1Etablissement": "VARCHAR",
-            "denominationUsuelleEtablissement": "VARCHAR", "coordonneeLambertAbscisseEtablissement": "VARCHAR"}
+            "denominationUsuelleEtablissement": "VARCHAR", "coordonneeLambertAbscisseEtablissement": "VARCHAR",
+            "coordonneeLambertOrdonneeEtablissement": "VARCHAR"}
     _parquet(con, tmp_path / "etab.parquet", etab, [
         ("11111111100011", "111111111", "21231", "O", "A", "2020-01-01", "2020-01-01", True, "49.31Z", "NAFRev2", "O",
-         "11", 2024, "BUS DE LA VILLE", None, "850000"),
+         "11", 2024, "BUS DE LA VILLE", None, "850000.5", "6700000"),
         ("22222222200012", "222222222", "21425", "O", "A", "2021-01-01", "2021-01-01", True, "56.10A", "NAFRev2", "O",
-         "01", 2024, "CHEZ JEANNE DUPONT", "JEANNE DUPONT TRAITEUR", "851000"),
+         "01", 2024, "CHEZ JEANNE DUPONT", "JEANNE DUPONT TRAITEUR", "851234", "6701234"),
         ("33333333300013", "333333333", "21231", "P", "A", "2022-01-01", "2022-01-01", True, "62.01Z", "NAFRev2", "N",
-         "NN", None, "ENSEIGNE CACHEE", None, None),
+         "NN", None, "ENSEIGNE CACHEE", None, "852345", "6702345"),
         ("44444444400014", "444444444", "75056", "O", "A", "2022-01-01", "2022-01-01", True, "49.31Z", "NAFRev2", "O",
-         "11", 2024, "HORS DEPARTEMENT", None, None),
+         "11", 2024, "HORS DEPARTEMENT", None, None, None),
     ])
     ul = {"siren": "VARCHAR", "statutDiffusionUniteLegale": "VARCHAR", "etatAdministratifUniteLegale": "VARCHAR",
           "categorieJuridiqueUniteLegale": "BIGINT", "denominationUniteLegale": "VARCHAR", "sigleUniteLegale": "VARCHAR",
@@ -74,20 +75,26 @@ def test_sirene_reduit_au_departement_sans_rien_de_personnel(stocks):
     assert etabs["11111111100011"]["enseigne"] == "BUS DE LA VILLE"
     assert etabs["11111111100011"]["date_creation"] == "2020-01-01" and etabs["11111111100011"]["siege"] == "O"
     assert etabs["11111111100011"]["annee_effectifs"] == "2024"
+    # Position d'un établissement de personne morale : gardée (géocodage, décision de T du 18 novembre).
+    assert (etabs["11111111100011"]["x_lambert"], etabs["11111111100011"]["y_lambert"]) == ("850000.5", "6700000")
     # Entrepreneur individuel : ni dénomination, ni enseigne, ni dénomination usuelle.
     assert unites["222222222"]["denomination"] == "" and unites["222222222"]["categorie_juridique"] == "1000"
     assert etabs["22222222200012"]["enseigne"] == "" and etabs["22222222200012"]["denomination_usuelle"] == ""
     # Diffusion partielle : rien de nommé.
     assert unites["333333333"]["denomination"] == "" and etabs["33333333300013"]["enseigne"] == ""
+    # Ni la position d'un entrepreneur individuel (souvent son domicile), ni celle d'une unité non diffusible.
+    assert etabs["22222222200012"]["x_lambert"] == "" and etabs["33333333300013"]["y_lambert"] == ""
     texte = repr(sortie)
-    for interdit in ("DUPONT", "JEANNE", "CUISINIERE", "NON DIFFUSIBLE", "CACHEE", "850000"):
+    for interdit in ("DUPONT", "JEANNE", "CUISINIERE", "NON DIFFUSIBLE", "CACHEE", "851234", "6701234", "852345"):
         assert interdit not in texte, interdit
 
 
 def test_sirene_ne_lit_aucune_colonne_personnelle():
     lues = set(e.ETABLISSEMENT) | set(e.UNITE_LEGALE)
     assert not lues & e.PERSONNELLES
-    assert not any("coordonnee" in c.lower() for c in lues)
+    # Les coordonnées ne sont lues que masquées : gardées pour une personne morale diffusée en entier, et elle seule.
+    coordonnees = {v for k, v in e.ETABLISSEMENT.items() if "coordonnee" in k.lower()}
+    assert coordonnees == {"x_lambert", "y_lambert"} and coordonnees <= set(e.MASQUEES)
 
 
 ENTETE_WALDEC = ("id;id_ex;siret;rup_mi;gestion;date_creat;date_decla;date_publi;date_disso;nature;groupement;titre;"

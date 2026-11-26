@@ -1488,6 +1488,21 @@ sources:
     donnees_personnelles: nom de l'auteur de chaque photo, exigé par sa licence
     verifie_le: 2026-11-16
 
+  # Blasons des communes (demande de T du 20 novembre, suite 2 : de petites images pour reconnaître les acteurs).
+  # Droits vérifiés le 20 novembre (propositions/blasons-et-logos.md) : licence et auteur de chaque fichier repris ;
+  # ni blason ni logo pour le département, la région, l'État, les organismes et les entreprises. Source proposée par
+  # le prototype, à valider par T.
+  - id: S357
+    nom: Armoiries des communes (Wikidata, Wikimedia Commons)
+    producteur: Wikidata et Wikimedia Commons (contributeurs)
+    licence: "Données : CC0 ; blasons : licence libre de chaque fichier (Creative Commons BY ou BY-SA, ou domaine public)"
+    acquisition:
+      mode: blasons
+      departement: "21"  # code officiel des communes (propriété P374)
+    geographie: communes rattachées par leur code officiel (P374)
+    donnees_personnelles: nom de l'auteur de chaque dessin, exigé par sa licence
+    verifie_le: 2026-11-20
+
   # Gouvernance locale (demande de T du 16 novembre) : qui est compétent, qui décide, qui met en œuvre, qui finance,
   # qui contrôle une politique publique. Registres nationaux d'abord ; les documents locaux complètent (contenus/).
 
@@ -1594,8 +1609,9 @@ sources:
 
   # Répertoire SIRENE : établissements du département (actifs ou fermés) et leurs unités légales, lus à distance dans
   # les stocks mensuels et réduits à l'acquisition (proto/entreprises.py) ; nomenclatures de l'INSEE. Ni nom, ni
-  # prénoms, ni sexe, ni pseudonyme d'une personne physique, ni coordonnées ; enseigne et dénomination vides pour un
-  # entrepreneur individuel ou une unité à diffusion restreinte.
+  # prénoms, ni sexe, ni pseudonyme d'une personne physique ; enseigne, dénomination et position (coordonnées
+  # Lambert-93 de l'INSEE) vides pour un entrepreneur individuel ou une unité à diffusion restreinte. La position des
+  # établissements des personnes morales est gardée pour la carte tactique (décision de T du 18 novembre).
   - id: S347
     nom: Répertoire SIRENE des entreprises et de leurs établissements, établissements du département
     producteur: INSEE (répertoire SIRENE)
@@ -1612,6 +1628,7 @@ sources:
       activite: {nom: activite}
       employeur: {nom: employeur}
       categorie_juridique: {nom: categorie_juridique}
+      x_lambert: {nom: x_lambert}
 
   # Répertoire national des associations, extraction Waldec : associations dont le siège est dans le département,
   # tirées de l'archive nationale lue à distance. Ni objet rédigé, ni adresse de gestion, ni déclarant, ni civilité du
@@ -1784,3 +1801,343 @@ sources:
       transporteur: {nom: transporteur}
       offre: {nom: offre}
       aom: {nom: aom}
+
+  # Plan sous la commune (demande de T du 19 novembre) : axes, voies ferrées, eau, zones d'activité ou d'intérêt.
+  # Source proposée par le prototype, à valider par T. Service WFS de la Géoplateforme, constaté le 19 novembre 2026 :
+  # dans le rectangle du département, 69 063 tronçons de route d'importance 1 à 4, 2 262 cours d'eau, 676 plans d'eau,
+  # 10 735 zones d'activité ou d'intérêt.
+  - id: S356
+    nom: BD TOPO (réseau routier, voies ferrées, cours et plans d'eau, zones d'activité ou d'intérêt, noms des quartiers et lieux-dits habités), emprise du département
+    producteur: IGN
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: plan
+      url: https://data.geopf.fr/wfs/ows
+      # Rectangle qui contient le département, en Lambert-93 (EPSG:2154).
+      emprise: [780000, 6645000, 891000, 6772000]
+      couches:
+        - nom: routes
+          type: troncon_de_route
+          filtre: "importance IN ('1','2','3','4') AND etat_de_l_objet = 'En service'"
+          champs: [importance, cpx_numero, nom_voie_ban_gauche]
+        - nom: fer
+          type: troncon_de_voie_ferree
+          filtre: "nature IN ('Voie ferrée principale','LGV','Tramway') AND etat_de_l_objet = 'En service'"
+          champs: [nature]
+        - nom: cours
+          type: cours_d_eau
+          champs: [importance, toponyme]
+        - nom: plans
+          type: plan_d_eau
+          champs: [nature, toponyme]
+        - nom: zones
+          type: zone_d_activite_ou_d_interet
+          champs: [categorie, nature, toponyme, insee_commune]
+        # Noms des quartiers, hameaux et lieux-dits habités (demande de T du 19 novembre : lire la ville sous la
+        # commune) ; l'importance (1 à 6) dit à partir de quelle échelle un nom se pose. Proposition à valider par T.
+        - nom: habitat
+          type: zone_d_habitation
+          filtre: "nature IN ('Quartier','Lieu-dit habité','Château') AND etat_de_l_objet = 'En service'"
+          champs: [nature, toponyme, importance, insee_commune]
+    geographie: objets qui touchent le rectangle du département, posés sur le fond (Lambert-93, au mètre)
+    donnees_personnelles: aucune (réseaux, eau et équipements ; aucun bâtiment d'habitation)
+    verifie_le: 2026-11-19
+
+  # Emploi salarié privé par commune et activité (demande de T du 20 novembre, suite : « l'économie ne peut pas se
+  # résumer à la Caf »). Source proposée par le prototype, à valider par T. Jeu constaté le 20 novembre 2026 : 11 437
+  # lignes pour la Côte-d'Or, effectifs au 31 décembre et nombre d'établissements de 2006 à la dernière année publiée,
+  # sans secret annoncé ; une case vide dit qu'aucun établissement de cette activité n'employait dans la commune.
+  - id: S358
+    nom: Établissements employeurs et effectifs salariés du secteur privé, par commune et activité (au 31 décembre)
+    producteur: Urssaf Caisse nationale
+    licence: Open Database License (ODbL)
+    acquisition:
+      mode: url
+      # Export du portail open.urssaf.fr réduit au département et aux colonnes codées ; toutes les années publiées.
+      url: "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/etablissements-et-effectifs-salaries-au-niveau-commune-x-ape-last/exports/csv?where=code_departement%3D%2221%22&select=exclude%28region%29%2C%20exclude%28ancienne_region%29%2C%20exclude%28departement%29%2C%20exclude%28zone_d_emploi%29%2C%20exclude%28epci%29%2C%20exclude%28commune%29%2C%20exclude%28intitule_commune%29%2C%20exclude%28grand_secteur_d_activite%29%2C%20exclude%28ape%29%2C%20exclude%28secteur_na88%29%2C%20exclude%28code_region%29%2C%20exclude%28code_ancienne_region%29%2C%20exclude%28code_zone_d_emploi%29&delimiter=%3B"
+      fichier: urssaf_effectifs_commune_ape.csv
+    geographie: communes et intercommunalités au 1er janvier 2023 (nomenclature du producteur), rattachées au code
+      officiel de l'année par la table de passage
+    precision: Effectifs salariés en fin d'année (un établissement peut compter 0 salarié) ; apprentis inclus depuis la
+      publication de juin 2023 ; passage à la déclaration sociale nominative de 2016 à 2021 (révisions de niveau)
+    donnees_personnelles: aucune (effectifs agrégés par commune et activité)
+    verifie_le: 2026-11-20
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_commune}
+      code_epci: {nom: code_epci}
+      secteur_na17: {nom: secteur_na17}
+      secteur_na38: {nom: secteur_na38}
+      code_ape: {nom: code_ape}
+
+  # Inscrits à France Travail par commune (demande de T du 20 novembre, suite : intégrer largement de nouvelles
+  # données ; note des sources, priorité 1, questions « Qui fait l'emploi ? » et « Quels revenus, quelle pauvreté ? »).
+  # Source proposée par le prototype, à valider par T. Jeu constaté le 21 novembre 2026 : 46 068 lignes pour la
+  # Côte-d'Or (698 communes, 11 quatrièmes trimestres, de 2015 à 2025), catégories A, B, C seulement, aucune case
+  # vide ; nombres arrondis au multiple de 5 par le producteur (un zéro peut donc couvrir un ou deux inscrits).
+  # Correction du 21 novembre : le 4e trimestre 2015 est écarté à l'acquisition. Dans les 698 communes, ses nombres
+  # sont inférieurs d'environ 31 % à ceux de 2016 (somme du département : 28 210, puis 40 920), alors que la série
+  # trimestrielle de la Dares par zone d'emploi ne baisse pas (zone de Dijon, 2711 : 32 370, puis 31 160). À signaler
+  # à la Dares ; à revoir à chaque acquisition (la première année du fichier glisse chaque année).
+  - id: S359
+    nom: Inscrits à France Travail en catégories A, B, C, par commune, sexe et tranche d'âge (moyenne du 4e trimestre)
+    producteur: Dares et France Travail (statistique mensuelle du marché du travail)
+    licence: Licence Ouverte v2.0
+    acquisition:
+      mode: url
+      # Export du portail de données de la Dares réduit au département et aux colonnes utiles ; dix ans glissants.
+      page: https://data.dares.travail-emploi.gouv.fr/explore/dataset/dares_defm_communales-brutes/
+      url: "https://data.dares.travail-emploi.gouv.fr/api/explore/v2.1/catalog/datasets/dares_defm_communales-brutes/exports/csv?where=code_departement%3D%2221%22%20and%20date%20%21%3D%20%222015-T4%22&select=date%2Ccode_commune%2Ccategorie%2Csexe%2Ctranche_d_age%2Cnombre_de_demandeurs_d_emploi&delimiter=%3B"
+      fichier: dares_inscrits_france_travail_communes.csv
+    geographie: communes au 1er janvier 2024 (code officiel géographique), rattachées au code officiel de l'année par
+      la table de passage
+    precision: Données brutes, moyenne du 4e trimestre, arrondies au multiple de 5 (la somme du détail peut différer
+      du total) ; inscription automatique des allocataires du RSA, des jeunes suivis par une mission locale et des
+      personnes suivies par Cap emploi depuis le 1er janvier 2025 (loi pour le plein emploi), labellisation de la
+      série suspendue pour 2025 et 2026 ; changements de procédure recensés par la Dares. Le 4e trimestre 2015, première
+      année du fichier communal, n'est pas repris, ses nombres étant inférieurs d'environ un tiers à ceux de 2016 dans
+      toutes les communes, alors que la série de la Dares par zone d'emploi ne baisse pas
+    donnees_personnelles: aucune (nombres agrégés et arrondis par commune)
+    verifie_le: 2026-11-21
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: code_commune}
+      periode: {nom: date}
+      categorie: {nom: categorie}
+      sexe: {nom: sexe}
+      tranche_d_age: {nom: tranche_d_age}
+      valeur: {nom: nombre_de_demandeurs_d_emploi}
+
+  # Parc locatif social par commune (note des sources, priorité 1, question « Combien de logements sociaux, à quels
+  # prix, et qui loge les ménages modestes ? »). Source proposée par le prototype, à valider par T. Jeu constaté le
+  # 21 novembre 2026 : 38 439 logements pour la Côte-d'Or au 1er janvier 2025, dans 155 communes ; une ligne par
+  # logement, avec son adresse (non reprise : seules les colonnes ci-dessous sont téléchargées). Le fichier ouvert ne
+  # dit ni le loyer, ni si le logement est loué ou vacant, ni le bailleur ; les logements non conventionnés des
+  # sociétés d'économie mixte n'y sont pas.
+  - id: S360
+    nom: Logements des bailleurs sociaux, au logement (répertoire RPLS), au 1er janvier
+    producteur: Ministère de la Transition écologique (SDES)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # API DiDo du SDES : millésime explicite (la date des vues en est tirée), département, colonnes utiles.
+      url: "https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/f3c2f2cb-8fb1-40fd-8733-964247744c9a/csv?millesime=2025-01&withColumnName=true&withColumnDescription=false&withColumnUnit=false&DEP_CODE=eq:21&columns=DEPCOM,NBPIECE,PATRIMOINE,ORIGINE,FINAN_CODE,FINAN_LIBELLE,CONV,DPEENERGIE,QPV_CODE,TYPECONST_CODE"
+      page: https://www.statistiques.developpement-durable.gouv.fr/catalogue?page=dataset&datasetId=6390f7cb84f0679b04942fc2
+      fichier: rpls_logements.csv
+    geographie: communes du code officiel géographique de l'année du millésime, rattachées au code officiel de
+      l'année par la table de passage
+    precision: Parc déclaré par les bailleurs sociaux au 1er janvier, tous logements du fichier ouvert (le fichier ne
+      dit pas lesquels sont loués ou vacants) ; logements non conventionnés des sociétés d'économie mixte exclus par
+      le producteur ; situation en quartier prioritaire déclarée par le bailleur, non géolocalisée ; aucun loyer publié
+    donnees_personnelles: aucune (logements, sans occupant ni bailleur ; adresses non téléchargées)
+    verifie_le: 2026-11-21
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      code_commune: {nom: DEPCOM}
+      pieces: {nom: NBPIECE}
+      entree_patrimoine: {nom: PATRIMOINE}
+      origine: {nom: ORIGINE}
+      financement: {nom: FINAN_CODE}
+      financement_libelle: {nom: FINAN_LIBELLE}
+      conventionne: {nom: CONV}
+      dpe_energie: {nom: DPEENERGIE}
+      qpv: {nom: QPV_CODE}
+      type_construction: {nom: TYPECONST_CODE}
+
+  # Décès domiciliés par commune (demande de T du 20 novembre, priorité 1, question « La population évolue-t-elle ? »).
+  # Source proposée par le prototype, à valider par T. Fichier lu le 21 novembre 2026 : 12 564 lignes pour la Côte-d'Or
+  # (698 communes, années 2008 à 2025), aucune valeur vide ni secrète, zéros publiés ; somme des communes égale au
+  # département chaque année ; somme 2017-2022 égale aux décès de S025 pour chacune des 698 communes.
+  - id: S367
+    nom: Décès domiciliés par commune et par année (état civil)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      # Même structure que S028 (naissances) ; seul EC_MEASURE change (DTH).
+      jeu: DS_ETAT_CIVIL_DECES_COMMUNES
+    geographie: COG au 1er janvier 2026
+    precision: Décès enregistrés et domiciliés en France, au lieu de domicile du défunt (les décès survenus à l'étranger
+      n'y sont pas) ; nombres entiers, sans arrondi ni secret, une commune sans décès une année est à zéro ; ni âge, ni
+      cause, ni lieu du décès ; le fichier ne dit pas comment sont domiciliées les personnes qui vivaient en
+      établissement (maison de retraite, hôpital)
+    donnees_personnelles: aucune (nombres agrégés par commune)
+    verifie_le: 2026-11-25
+    mesures:
+      deces: {filtres: {EC_MEASURE: DTH}}
+
+  # Taux votés de la fiscalité directe locale (note des sources, piste « Les marges de fiscalité », forme A de la fiche
+  # S363). Source proposée par le prototype, à valider par T. Constat du 25 novembre 2026 : 3 490 lignes pour la Côte-d'Or
+  # (698 communes, 2021 à 2025, aucun doublon), taux communaux identiques au fichier REI de la DGFiP en 2023, 2024 et
+  # 2025 ; la somme des composantes redonne le taux global à 0,01 près pour les 3 490 lignes et les trois taxes. Un taux
+  # voté par intercommunalité, par taxe et par an. Aucune base ni aucun produit dans ce jeu.
+  - id: S363
+    nom: Taux votés de la fiscalité directe locale (taxes foncières, taxe d'habitation, ordures ménagères), par commune
+    producteur: Direction générale des Finances publiques (DGFiP)
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: url
+      # Export du portail de données de la DGFiP réduit au département et aux colonnes utiles, trié (donc reproductible).
+      page: https://data.economie.gouv.fr/explore/dataset/fiscalite-locale-des-particuliers/
+      url: "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/fiscalite-locale-des-particuliers/exports/csv?where=dep%3D%2221%22&select=exercice%2Cinsee_com%2Csirepci%2Coptepci%2Ce12vote%2Ce22%2Ce32vote%2Ce52%2Ce52a%2Ce52ggemapi%2Ctaux_global_tfb%2Cb12vote%2Cb22%2Cb32vote%2Cb52%2Cb52a%2Cb52ggemapi%2Cb12tafnb%2Cb32tafnb%2Ctaux_global_tfnb%2Ch12vote%2Ch22%2Ch32vote%2Ch52%2Ch52a%2Ch52ggemapi%2Ctaux_global_th%2Ctaux_plein_teom%2Cthsurtaxrstau&order_by=exercice%2Cinsee_com&delimiter=%3B"
+      fichier: dgfip_taux_fiscalite_particuliers.csv
+    geographie: communes au code officiel de l'exercice, rattachées au code officiel de l'année par la table de passage ;
+      intercommunalité par son SIREN
+    precision: Taux en pourcentage, sans base ni produit. Taux global (publié, arrondi) = commune, intercommunalité,
+      syndicats, taxe spéciale d'équipement, GEMAPI et, pour le foncier non bâti, taxe additionnelle ; chambres
+      consulaires exclues. Taux d'ordures ménagères = taux plein, hors zones à tarif spécifique et part incitative ; vide,
+      il n'est pas renseigné (redevance possible), jamais un zéro. Taxe d'habitation, résidences secondaires et logements
+      vacants. Pendant l'harmonisation qui suit une fusion, le taux présenté diffère de celui de l'avis d'imposition. Série
+      ouverte en 2021, année où la part départementale du foncier bâti est passée aux communes
+    donnees_personnelles: aucune (taux votés par des collectivités)
+    verifie_le: 2026-11-25
+    lecture:
+      options: {delim: ";"}
+    colonnes:
+      exercice: {nom: exercice}
+      code_commune: {nom: insee_com}
+      siren_epci: {nom: sirepci}
+      regime_fiscal: {nom: optepci}
+      taux_foncier_bati_commune: {nom: e12vote}
+      taux_foncier_bati_epci: {nom: e32vote}
+      taux_gemapi_foncier_bati: {nom: e52ggemapi}
+      taux_equipement_foncier_bati: {nom: e52}
+      taux_global_foncier_bati: {nom: taux_global_tfb}
+      taux_foncier_non_bati_commune: {nom: b12vote}
+      taux_foncier_non_bati_epci: {nom: b32vote}
+      taux_global_foncier_non_bati: {nom: taux_global_tfnb}
+      taux_habitation_commune: {nom: h12vote}
+      taux_habitation_epci: {nom: h32vote}
+      taux_global_habitation: {nom: taux_global_th}
+      taux_teom: {nom: taux_plein_teom}
+      taux_majoration_residences_secondaires: {nom: thsurtaxrstau}
+
+  # Lieu de résidence un an avant le recensement (demande de T du 20 novembre, priorité 1, question « La population
+  # évolue-t-elle ? »). Source proposée par le prototype, à valider par T. Fichier lu le 21 novembre 2026 : 35 598 lignes
+  # pour la Côte-d'Or (698 communes ; 2012, 2017 et 2023), aucune valeur vide ni secrète, somme des communes égale au
+  # département. L'origine détaillée n'existe que pour l'ensemble des 1 an ou plus ; l'âge, que pour « autre logement de la
+  # même commune » et « autre commune ».
+  - id: S368
+    nom: Recensement de la population 2023, migrations résidentielles (principaux indicateurs)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_RP_MIGRES_PRINC
+    geographie: COG au 1er janvier 2026
+    exploitation: principale
+    precision: Personnes de 1 an ou plus selon leur résidence au 1er janvier de l'année précédente (des personnes, pas des
+      déménagements) ; les départs ne sont pas dans ce fichier et les départs vers l'étranger ne sont pas connus du
+      recensement ; communes de moins de 10 000 habitants recensées en entier, échantillon d'environ 40 % au-delà ; valeurs
+      pondérées, avec décimales ; au département et à l'intercommunalité, « autre commune » compte aussi les déplacements
+      entre communes du territoire ; la période la plus ancienne n'est pas montrée (l'INSEE la dit imputée, à prendre avec
+      précaution, dans sa base des flux de même origine)
+    donnees_personnelles: aucune (effectifs agrégés)
+    verifie_le: 2026-11-25
+    mesures:
+      population_1_an_et_plus: {filtres: {RP_MEASURE: POP, AGE: Y_GE1, PREV_RES_AREA: _T}}
+      meme_logement: {filtres: {RP_MEASURE: POP, AGE: Y_GE1, PREV_RES_AREA: "11"}}
+      autre_commune: {filtres: {RP_MEASURE: POP, AGE: Y_GE1, PREV_RES_AREA: "20_30"}}
+
+  # Comptes propres des intercommunalités et du département (note des sources, palier 1 : fenêtre « Acteurs » et
+  # question « Quelles marges financières ? », priorité 1). Sources proposées par le prototype, à valider par T. Constat
+  # du 26 novembre 2026 sur le portail de l'OFGL : Licence Ouverte 2.0 affichée sur les deux jeux ; 19 groupements à
+  # fiscalité propre ont leur siège en Côte-d'Or (budget principal de 2018 à 2025, un seul SIREN chacun) ; le
+  # département a ses comptes de 2012 à 2025. Seul le département pilote est téléchargé.
+  - id: S369
+    nom: Comptes des groupements à fiscalité propre (agrégats OFGL)
+    producteur: OFGL, DGCL, DGFiP
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: ods
+      portail: https://data.ofgl.fr
+      jeu: ofgl-base-gfp
+      filtre_departement: "21"
+      restreindre_au_departement: true
+      # Budget principal seul, comme pour les communes (S151) : les budgets annexes (eau, assainissement, déchets…)
+      # sont téléchargés mais pas lus.
+      filtres: {type_de_budget: Budget principal}
+      champs:
+        exercice: {libelles: ["(?i)^exer$", "(?i)^exercice$"]}
+        siren_epci: {libelles: ["(?i)^epci_code$"]}
+        departement: {libelles: ["(?i)^dep_code$"]}
+        agregat: {libelles: ["(?i)^agregat$"]}
+        montant: {libelles: ["(?i)^montant$"]}
+    geographie: groupement par son SIREN de l'année du fichier (siège dans le département)
+    precision: Budget principal du groupement, en euros courants ; ses budgets annexes et ceux de ses communes membres
+      n'y sont pas
+    donnees_personnelles: aucune (comptes de collectivités)
+    verifie_le: 2026-11-26
+    agregats:
+      depenses_fonctionnement: {libelle: "Dépenses de fonctionnement"}
+      recettes_fonctionnement: {libelle: "Recettes de fonctionnement"}
+      epargne_brute: {libelle: "Epargne brute"}
+      encours_dette: {libelle: "Encours de dette"}
+
+  - id: S370
+    nom: Comptes des départements (agrégats OFGL)
+    producteur: OFGL, DGCL, DGFiP
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: ods
+      portail: https://data.ofgl.fr
+      jeu: ofgl-base-departements
+      filtre_departement: "21"
+      restreindre_au_departement: true
+      filtres: {type_de_budget: Budget principal}
+      champs:
+        exercice: {libelles: ["(?i)^exer$", "(?i)^exercice$"]}
+        departement: {libelles: ["(?i)^dep_code$"]}
+        agregat: {libelles: ["(?i)^agregat$"]}
+        montant: {libelles: ["(?i)^montant$"]}
+    geographie: département par son code officiel
+    precision: Budget principal du département, en euros courants ; ses budgets annexes n'y sont pas
+    donnees_personnelles: aucune (comptes de collectivités)
+    verifie_le: 2026-11-26
+    agregats:
+      depenses_fonctionnement: {libelle: "Dépenses de fonctionnement"}
+      recettes_fonctionnement: {libelle: "Recettes de fonctionnement"}
+      epargne_brute: {libelle: "Epargne brute"}
+      encours_dette: {libelle: "Encours de dette"}
+
+  # Vie économique des entreprises (demande de T du 15 novembre, lot 12 de `propositions/suite-et-anticipation.md` :
+  # « types de marché ») : la part des établissements et des salariés qui servent les personnes présentes sur le
+  # territoire (sphère présentielle) et celle qui produit pour d'autres marchés (sphère productive), classement de
+  # l'INSEE. Source proposée par le prototype, à valider par T. Constat du 26 novembre 2026 sur le catalogue Melodi : un
+  # seul millésime (2024), les 698 communes de la Côte-d'Or publiées, aucune valeur sous secret.
+  - id: S371
+    nom: Établissements employeurs et salariés selon la sphère de l'économie (Flores)
+    producteur: INSEE
+    licence: Licence Ouverte 2.0
+    acquisition:
+      mode: melodi
+      jeu: DS_FLORES_ECONOMIC_SPHERE
+      charger_seulement: {GEO_OBJECT: [COM, EPCI, DEP, FRANCE]}
+    geographie: COG au 1er janvier 2026
+    precision: Établissements employeurs dans l'année et actifs fin décembre, hors défense et particuliers employeurs ;
+      postes salariés présents la dernière semaine de décembre
+    donnees_personnelles: aucune (nombres par territoire)
+    verifie_le: 2026-11-26
+
+  # Procédures collectives (même demande de T, lot 12 : « procédures collectives en nombres seulement, sans nom, sauf
+  # décision de T », décision 23). Source proposée par le prototype, à valider par T. Constat du 26 novembre 2026 sur
+  # le portail de la DILA : 25 430 annonces de procédures collectives pour la Côte-d'Or, parues depuis le 6 janvier
+  # 2008 ; licence ouverte affichée sur data.gouv.fr (jeu « BODACC », « fr-lo »), avec l'avertissement de la DILA sur
+  # les données personnelles : seuls des nombres sont publiés.
+  - id: S372
+    nom: Annonces de procédures collectives du BODACC, département
+    producteur: DILA (BODACC), d'après les greffes des tribunaux
+    licence: Licence Ouverte
+    acquisition:
+      mode: bodacc
+      departement: "21"
+      famille: collective
+    geographie: entreprise rattachée à la commune de son siège par son numéro SIREN (répertoire SIRENE, S347)
+    precision: Une ligne par annonce ; le jugement est daté du jour où il est rendu, l'annonce paraît quelques semaines
+      plus tard
+    donnees_personnelles: numéro SIREN des entreprises, pour les rattacher à leur commune, jamais publié ; aucun nom,
+      aucune adresse, aucun texte de jugement
+    verifie_le: 2026-11-26

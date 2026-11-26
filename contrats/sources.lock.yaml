@@ -845,11 +845,11 @@ S346:
     url: https://www.hatvp.fr/livraison/opendata/liste.csv
   nom: Liste des déclarations publiées par la HATVP
 S347:
-  acquis_le: '2026-11-16T21:33:00Z'
+  acquis_le: '2026-11-18T10:57:39Z'
   fichiers:
   - fichier: S347/etablissements.csv
-    sha256: fb227bbd856957912d4e0336266342f5d3ff4ceae993d925a9394d912bed4b01
-    taille: 26948755
+    sha256: 54e172b54c7e48d124de163856a2e943fb94dc53c602d0719164526593cf2c39
+    taille: 30762488
     titre: 'Sirene : Fichier StockEtablissement - 01 novembre 2026 (format parquet)
       : 326116 lignes'
     url: https://static.data.gouv.fr/resources/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/20261103-101714/stock-stocketablissement-parquet.parquet
@@ -980,3 +980,141 @@ S355:
     url: https://transport.data.gouv.fr/api/datasets
   nom: Horaires des transports publics réguliers (arrêts et lignes) des réseaux qui
     desservent le département
+S356:
+  acquis_le: '2026-11-19T19:05:19Z'
+  fichiers:
+  - fichier: S356/routes.jsonl
+    sha256: 68069fa37d6bdfdc612b81b2db0bedaaacc2197f2648513ae7e3f496333b2d80
+    taille: 18589753
+    titre: export paginé
+    url: https://data.geopf.fr/wfs/ows
+  - fichier: S356/fer.jsonl
+    sha256: 23286ef5d8c969a4a71f4f751759e92059d44312bf54d2a2db50e35bc7f211d6
+    taille: 433523
+    titre: export paginé
+    url: https://data.geopf.fr/wfs/ows
+  - fichier: S356/cours.jsonl
+    sha256: e1c81441550d1e6ff723bd8dab94610e6f28202426155b274433e0b959afaad2
+    taille: 14808784
+    titre: export paginé
+    url: https://data.geopf.fr/wfs/ows
+  - fichier: S356/plans.jsonl
+    sha256: 970ed8e5024c7fbf4bea22af204ae8a2b11572d5c6dad38e52ab093a574279a7
+    taille: 1368408
+    titre: export paginé
+    url: https://data.geopf.fr/wfs/ows
+  - fichier: S356/zones.jsonl
+    sha256: 0406017c8fa19f288f058214528191f633350d421abf3a8643a0391edcfacaa2
+    taille: 4279160
+    titre: export paginé
+    url: https://data.geopf.fr/wfs/ows
+  - fichier: S356/habitat.jsonl
+    sha256: c3d38aaed802fdab991e717aedd317fee6bb228e8351e4828202bafda0eedbcc
+    taille: 4634822
+    titre: export paginé
+    url: https://data.geopf.fr/wfs/ows
+  nom: BD TOPO (réseau routier, voies ferrées, cours et plans d'eau, zones d'activité
+    ou d'intérêt, noms des quartiers et lieux-dits habités), emprise du département
+S357:
+  acquis_le: '2026-11-20T21:00:21Z'
+  fichiers:
+  - fichier: S357/blasons.csv
+    sha256: 9f57a3315b32ed9206f3beaeadf5578f4382b347efc578cb1f530598be975700
+    taille: 197829
+    titre: 446 blasons
+    url: https://query.wikidata.org/sparql
+  nom: Armoiries des communes (Wikidata, Wikimedia Commons)
+S358:
+  acquis_le: '2026-11-20T17:27:49Z'
+  fichiers:
+  - fichier: S358/urssaf_effectifs_commune_ape.csv
+    sha256: 3aefa57b58a142e719d37969912e7daa60c2c27c4aa0db7063e46ecd98d2f895
+    taille: 1910893
+    titre: ''
+    url: https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/etablissements-et-effectifs-salaries-au-niveau-commune-x-ape-last/exports/csv?where=code_departement%3D%2221%22&select=exclude%28region%29%2C%20exclude%28ancienne_region%29%2C%20exclude%28departement%29%2C%20exclude%28zone_d_emploi%29%2C%20exclude%28epci%29%2C%20exclude%28commune%29%2C%20exclude%28intitule_commune%29%2C%20exclude%28grand_secteur_d_activite%29%2C%20exclude%28ape%29%2C%20exclude%28secteur_na88%29%2C%20exclude%28code_region%29%2C%20exclude%28code_ancienne_region%29%2C%20exclude%28code_zone_d_emploi%29&delimiter=%3B
+  nom: Établissements employeurs et effectifs salariés du secteur privé, par commune
+    et activité (au 31 décembre)
+S359:
+  acquis_le: '2026-11-21T08:21:25Z'
+  fichiers:
+  - fichier: S359/dares_inscrits_france_travail_communes.csv
+    sha256: d139b5463c5175a1f72318c560b3bf2c33a79b5558dcc6b3f613a08c4b9c18dd
+    taille: 1615559
+    titre: ''
+    url: https://data.dares.travail-emploi.gouv.fr/api/explore/v2.1/catalog/datasets/dares_defm_communales-brutes/exports/csv?where=code_departement%3D%2221%22%20and%20date%20%21%3D%20%222015-T4%22&select=date%2Ccode_commune%2Ccategorie%2Csexe%2Ctranche_d_age%2Cnombre_de_demandeurs_d_emploi&delimiter=%3B
+  nom: Inscrits à France Travail en catégories A, B, C, par commune, sexe et tranche
+    d'âge (moyenne du 4e trimestre)
+S360:
+  acquis_le: '2026-11-21T09:43:21Z'
+  fichiers:
+  - fichier: S360/rpls_logements.csv
+    sha256: 5644953c3dfa3c5b6323ecc04b0a81086371052904ed9c6d018f9ddb70be11f0
+    taille: 2284839
+    titre: ''
+    url: https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/f3c2f2cb-8fb1-40fd-8733-964247744c9a/csv?millesime=2025-01&withColumnName=true&withColumnDescription=false&withColumnUnit=false&DEP_CODE=eq:21&columns=DEPCOM,NBPIECE,PATRIMOINE,ORIGINE,FINAN_CODE,FINAN_LIBELLE,CONV,DPEENERGIE,QPV_CODE,TYPECONST_CODE
+  nom: Logements des bailleurs sociaux, au logement (répertoire RPLS), au 1er janvier
+S363:
+  acquis_le: '2026-11-25T22:48:18Z'
+  fichiers:
+  - fichier: S363/dgfip_taux_fiscalite_particuliers.csv
+    sha256: a08035e3ae0db6d18af08fa238d1cb890031dbe0e8ad2e513e6c5f9fc6a73326
+    taille: 495907
+    titre: ''
+    url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/fiscalite-locale-des-particuliers/exports/csv?where=dep%3D%2221%22&select=exercice%2Cinsee_com%2Csirepci%2Coptepci%2Ce12vote%2Ce22%2Ce32vote%2Ce52%2Ce52a%2Ce52ggemapi%2Ctaux_global_tfb%2Cb12vote%2Cb22%2Cb32vote%2Cb52%2Cb52a%2Cb52ggemapi%2Cb12tafnb%2Cb32tafnb%2Ctaux_global_tfnb%2Ch12vote%2Ch22%2Ch32vote%2Ch52%2Ch52a%2Ch52ggemapi%2Ctaux_global_th%2Ctaux_plein_teom%2Cthsurtaxrstau&order_by=exercice%2Cinsee_com&delimiter=%3B
+  nom: Taux votés de la fiscalité directe locale (taxes foncières, taxe d'habitation,
+    ordures ménagères), par commune
+S367:
+  acquis_le: '2026-11-25T19:15:55Z'
+  fichiers:
+  - fichier: S367/DS_ETAT_CIVIL_DECES_COMMUNES_CSV_FR.zip
+    sha256: 81e1663305da0d7cd1c1ccb436deb9c6b91218e24d5b8f72dbad4bc675c6f956
+    taille: 3062956
+    titre: Nombre de décès annuels par commune
+    url: https://api.insee.fr/melodi/file/DS_ETAT_CIVIL_DECES_COMMUNES/DS_ETAT_CIVIL_DECES_COMMUNES_2025_CSV_FR
+  nom: Décès domiciliés par commune et par année (état civil)
+S368:
+  acquis_le: '2026-11-25T20:09:24Z'
+  fichiers:
+  - fichier: S368/DS_RP_MIGRES_PRINC_CSV_FR.zip
+    sha256: dc09e18d641aee9d1fe8cadea4d7ea38981608a2cda7c686f1fbf1c715a50d30
+    taille: 14680926
+    titre: Migrations résidentielles – Principaux indicateurs (dossier complet)
+    url: https://api.insee.fr/melodi/file/DS_RP_MIGRES_PRINC/DS_RP_MIGRES_PRINC_2023_CSV_FR
+  nom: Recensement de la population 2023, migrations résidentielles (principaux indicateurs)
+S369:
+  acquis_le: '2026-11-26T15:56:15Z'
+  fichiers:
+  - fichier: S369/ofgl-base-gfp.csv
+    sha256: 579cd4ccb703de6dd3dd923492d872599e3a92e534e1421dc590a86504e4d952
+    taille: 1434846
+    titre: ofgl-base-gfp
+    url: https://data.ofgl.fr/api/explore/v2.1/catalog/datasets/ofgl-base-gfp/exports/csv?delimiter=%3B&where=agregat%20IN%20%28%22D%C3%A9penses%20de%20fonctionnement%22%2C%20%22Recettes%20de%20fonctionnement%22%2C%20%22Epargne%20brute%22%2C%20%22Encours%20de%20dette%22%29%20AND%20dep_code%20%3D%20%2221%22
+  nom: Comptes des groupements à fiscalité propre (agrégats OFGL)
+S370:
+  acquis_le: '2026-11-26T15:56:16Z'
+  fichiers:
+  - fichier: S370/ofgl-base-departements.csv
+    sha256: 705ef24fee9c642112b14c3d2a8e4e0216422b79696c9f6a77efdc9ffa0686fa
+    taille: 66521
+    titre: ofgl-base-departements
+    url: https://data.ofgl.fr/api/explore/v2.1/catalog/datasets/ofgl-base-departements/exports/csv?delimiter=%3B&where=agregat%20IN%20%28%22D%C3%A9penses%20de%20fonctionnement%22%2C%20%22Recettes%20de%20fonctionnement%22%2C%20%22Epargne%20brute%22%2C%20%22Encours%20de%20dette%22%29%20AND%20dep_code%20%3D%20%2221%22
+  nom: Comptes des départements (agrégats OFGL)
+S371:
+  acquis_le: '2026-11-26T19:22:14Z'
+  fichiers:
+  - fichier: S371/DS_FLORES_ECONOMIC_SPHERE_CSV_FR.zip
+    sha256: 1f1fe9663cf6f18e01869c80a7983435a74874a72aee4ae7e2b8405f619f1d19
+    taille: 3636581
+    titre: Nombre d'établissements selon les sphères de l'économie
+    url: https://api.insee.fr/melodi/file/DS_FLORES_ECONOMIC_SPHERE/DS_FLORES_ECONOMIC_SPHERE_2024_CSV_FR
+  nom: Établissements employeurs et salariés selon la sphère de l'économie (Flores)
+S372:
+  acquis_le: '2026-11-26T19:22:18Z'
+  fichiers:
+  - fichier: S372/procedures_collectives.csv
+    sha256: ff73ebc72b4fb1b8e23939817a9b3c3fea918b6de90e8f5fd6647e3fc751dea4
+    taille: 3091863
+    titre: 'BODACC, procédures collectives du département : 25430 annonces parues
+      jusqu''au 2026-11-25'
+    url: https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/exports/csv?where=numerodepartement%3D%2221%22%20and%20familleavis%3D%22collective%22&select=id,dateparution,typeavis,registre,jugement
+  nom: Annonces de procédures collectives du BODACC, département

@@ -12,8 +12,10 @@ au verrou.
   est dans le département. L'archive nationale (400 Mo) est lue à distance : seul le fichier du département est tiré.
 
 Rien de personnel n'est lu (RG31). Côté SIRENE : jamais le nom, les prénoms, le sexe ou le pseudonyme d'une personne
-physique, ni les coordonnées d'un établissement ; l'enseigne et la dénomination d'un entrepreneur individuel, ou d'une
-unité dont la diffusion est restreinte, sont laissées vides (elles portent souvent le nom de la personne). Côté RNA :
+physique ; l'enseigne, la dénomination et la position (coordonnées Lambert-93 publiées par l'INSEE) d'un entrepreneur
+individuel, ou d'une unité dont la diffusion est restreinte, sont laissées vides : elles portent souvent le nom de la
+personne, ou l'adresse de son domicile. La position des établissements des personnes morales est gardée pour la carte
+tactique (décision de T du 18 novembre : géocodage des sièges et des établissements). Côté RNA :
 ni l'objet rédigé (texte libre), ni l'adresse de gestion, ni le déclarant, ni la civilité du dirigeant, ni les
 observations.
 
@@ -54,7 +56,10 @@ ETABLISSEMENT = {
     "caractereEmployeurEtablissement": "employeur", "trancheEffectifsEtablissement": "tranche_effectifs",
     "anneeEffectifsEtablissement": "annee_effectifs", "enseigne1Etablissement": "enseigne",
     "denominationUsuelleEtablissement": "denomination_usuelle",
+    "coordonneeLambertAbscisseEtablissement": "x_lambert", "coordonneeLambertOrdonneeEtablissement": "y_lambert",
 }
+# Colonnes d'un établissement gardées seulement pour une personne morale diffusée en entier (voir plus haut).
+MASQUEES = ("enseigne", "denomination_usuelle", "x_lambert", "y_lambert")
 UNITE_LEGALE = {
     "siren": "siren", "statutDiffusionUniteLegale": "diffusion_ul", "etatAdministratifUniteLegale": "etat_ul",
     "categorieJuridiqueUniteLegale": "categorie_juridique", "denominationUniteLegale": "denomination",
@@ -94,15 +99,15 @@ def extraire_sirene(con, etablissements: str | Path, unites_legales: str | Path,
     colonnes de `ETABLISSEMENT` et `UNITE_LEGALE`. Le nom d'usage d'un entrepreneur individuel, ou d'une unité à
     diffusion restreinte, n'est pas gardé."""
     e_cols = ", ".join(f'CAST("{k}" AS VARCHAR) AS {v}' for k, v in ETABLISSEMENT.items()
-                       if v not in ("siege", "enseigne", "denomination_usuelle"))
+                       if v != "siege" and v not in MASQUEES)
+    bruts = ", ".join(f'CAST("{k}" AS VARCHAR) AS {v}_brute' for k, v in ETABLISSEMENT.items() if v in MASQUEES)
     # La catégorie juridique est un entier dans le fichier parquet : remise sur quatre chiffres, comme la nomenclature.
     u_cols = ", ".join(f'lpad(CAST("{k}" AS VARCHAR), 4, \'0\') AS {v}' if v == "categorie_juridique"
                        else f'CAST("{k}" AS VARCHAR) AS {v}' for k, v in UNITE_LEGALE.items()
                        if v not in ("denomination", "sigle"))
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE sirene_et AS
-        SELECT {e_cols}, CASE WHEN "etablissementSiege" THEN 'O' ELSE 'N' END AS siege,
-               "enseigne1Etablissement" AS enseigne_brute, "denominationUsuelleEtablissement" AS denomination_usuelle_brute
+        SELECT {e_cols}, CASE WHEN "etablissementSiege" THEN 'O' ELSE 'N' END AS siege, {bruts}
         FROM read_parquet({_source(etablissements)})
         WHERE "codeCommuneEtablissement" LIKE '{departement}%'""")
     con.execute(f"""
@@ -119,7 +124,7 @@ def extraire_sirene(con, etablissements: str | Path, unites_legales: str | Path,
                           for v in UNITE_LEGALE.values())}
         FROM sirene_ul u""").fetchall()
     etablissements_ = con.execute(f"""
-        SELECT {", ".join(f"e.{v}" if v not in ("enseigne", "denomination_usuelle") else
+        SELECT {", ".join(f"e.{v}" if v not in MASQUEES else
                           f"CASE WHEN {nommable_ul} AND e.diffusion = 'O' THEN e.{v}_brute END"
                           for v in ETABLISSEMENT.values())}
         FROM sirene_et e LEFT JOIN sirene_ul u USING (siren)""").fetchall()

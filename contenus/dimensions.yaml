@@ -7,7 +7,8 @@
 # `themes` : les thèmes des fiches rangés dans cette dimension, qui sert aussi de famille dans le sommaire des
 # fiches (chaque thème une fois, test).
 # Chaque couche est désignée par son identifiant publié (`cartes/couches/<id>.json`) ; un test vérifie qu'elle existe.
-# Séries (axe du temps) : reprises des vues détaillées (`theme`, `vue`), une série nommée ou la somme des catégories.
+# Séries (axe du temps) : reprises des vues détaillées (`theme`, `vue`), une série nommée ou la somme des catégories ;
+# `unite` : unité de la série quand elle diffère de celle de la vue.
 # `carte: true` : la série se cartographie en taux d'évolution annuel moyen ; réservé aux effectifs assez grands et
 # réguliers (population, emplois, logements, consommation), pour qu'une petite commune ne paraisse pas bouleversée par
 # deux naissances de plus.
@@ -52,7 +53,9 @@ dimensions:
       - {theme: demographie, vue: categories_sociales}
     series:
       - {id: population, theme: demographie, vue: population, carte: true}
-      - {id: naissances, theme: demographie, vue: naissances}
+      - {id: naissances, theme: demographie, vue: naissances, serie: Naissances domiciliées, unite: naissances}
+      - {id: deces, theme: demographie, vue: naissances, serie: Décès domiciliés, unite: décès}
+      - {id: solde-naturel, theme: demographie, vue: solde_naturel, serie: Solde naturel, unite: personnes}
 
   - id: cohesion
     themes: [Revenus et social, Éducation, Sécurité]
@@ -94,10 +97,25 @@ dimensions:
       - {theme: emploi-et-economie, vue: activite}
       - {theme: emploi-et-economie, vue: lieu_travail}
       - {theme: emploi-et-economie, vue: taille}
+      # Sphères de l'économie (Flores, S371), ajoutée le 26 novembre : proposition du prototype, à valider par T. La
+      # sphère productive est le complément à 100 : une couche suffit.
+      - {theme: emploi-et-economie, vue: spheres, sauf: [Sphère productive]}
     series:
       - {id: emplois, theme: emploi-et-economie, vue: emplois, serie: Emplois sur place, carte: true}
       - {id: actifs, theme: emploi-et-economie, vue: emplois, serie: Actifs occupés résidents, carte: true}
       - {id: creations, theme: emploi-et-economie, vue: creations, somme: true}
+      # Urssaf (S358), ajoutées le 20 novembre (suite) : proposition du prototype, à valider par T.
+      - {id: salaries-prives, theme: emploi-et-economie, vue: salaries_prives, carte: true}
+      - {id: etablissements-employeurs, theme: emploi-et-economie, vue: etablissements_employeurs}
+      # Dares et France Travail (S359), ajoutée le 21 novembre : proposition du prototype, à valider par T. Pas d'aplat
+      # d'évolution : les nombres arrondis au multiple de 5 faussent l'évolution des petites communes (seuil à décider).
+      - {id: demandeurs-emploi, theme: emploi-et-economie, vue: demandeurs_emploi}
+      # Répertoire SIRENE (S347), ajoutées le 26 novembre : proposition du prototype, à valider par T.
+      - {id: etablissements-ouverts, theme: emploi-et-economie, vue: ouvertures_fermetures, serie: Établissements ouverts}
+      - {id: etablissements-fermes, theme: emploi-et-economie, vue: ouvertures_fermetures, serie: Établissements fermés}
+      # Procédures collectives (BODACC, S372), ajoutée le 26 novembre : proposition du prototype, à valider par T.
+      - {id: procedures-collectives, theme: emploi-et-economie, vue: procedures_collectives,
+         serie: Procédures collectives ouvertes}
 
   - id: logement
     nom: Logement et habitat
@@ -180,9 +198,15 @@ dimensions:
       - participation-au-premier-tour-des-elections-municipales
       - nuance-du-conseil-municipal
       - subventions-d-investissement-de-l-etat-recues-par-habitant
+      - taux-communal-de-taxe-fonciere-sur-le-bati
+      - evolution-du-taux-communal-de-taxe-fonciere-sur-le-bati
+      - taux-intercommunal-de-taxe-fonciere-sur-le-bati
     symboles: []
     series:
       - {id: depenses-fonctionnement, theme: finances-locales, vue: fonctionnement, serie: Dépenses de fonctionnement}
       - {id: epargne-brute, theme: finances-locales, vue: fonctionnement, serie: Épargne brute}
-      - {id: encours-dette, theme: finances-locales, vue: dette}
+      - {id: encours-dette, theme: finances-locales, vue: dette, serie: Encours de dette}
       - {id: subventions, theme: finances-locales, vue: subventions, somme: true}
+      # Taux votés (S363) : proposition à valider par T.
+      - {id: taux-foncier-bati-commune, theme: finances-locales, vue: taux_foncier_bati, serie: Taux voté par la commune, titre: "Taxe foncière sur le bâti, taux communal"}
+      - {id: taux-foncier-bati-intercommunalite, theme: finances-locales, vue: taux_foncier_bati, serie: "Taux voté par l'intercommunalité", titre: "Taxe foncière sur le bâti, taux intercommunal"}

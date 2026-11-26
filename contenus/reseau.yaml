@@ -1,0 +1,362 @@
+# Fenêtre « Acteurs » (demande de T du 20 novembre 2026) : typologie des relations entre acteurs, degrés de certitude,
+# profondeurs de lecture et circuits de décision. Proposition du prototype, à valider par T ; les circuits sont à faire
+# relire par un juriste avant toute publication hors du prototype.
+#
+# Une relation relie deux acteurs : qui (`de`) fait quoi (`type`) envers qui (`vers`). Elle n'est publiée qu'avec sa
+# source (un identifiant de contrats/sources.yaml, ou « droit » avec l'article qui la fonde) et son degré de certitude.
+# Rien n'est deviné : une relation qu'aucune source ne montre n'est pas tracée, elle est dite manquante.
+# Le module proto/reseau.py tire les relations des chaînes d'acteurs (proto/politiques.py) ; un test vérifie que chaque
+# type, famille, certitude et rôle cité ici existe.
+
+# Familles de relations : ce que la relation dit du pouvoir de l'un sur l'autre. Le trait de chaque famille est propre
+# (plein, tireté, pointillé…) : la couleur n'est jamais seule à dire la famille.
+familles:
+  gouvernance:
+    libelle: Gouvernance
+    question: Qui siège où, qui préside, qui représente qui.
+    trait: plein
+  fonctionnelle:
+    libelle: Compétence
+    question: Qui exerce une compétence, pour quel territoire.
+    trait: double
+  hierarchique:
+    libelle: Hiérarchie
+    question: Qui relève de l'autorité de qui. Entre collectivités, il n'y en a pas.
+    trait: fleche
+  controle:
+    libelle: Contrôle
+    question: Qui vérifie la légalité des actes, les budgets et les comptes.
+    trait: tirete
+  financiere:
+    libelle: Argent
+    question: Qui verse ou perçoit de l'argent, et à quel titre.
+    trait: pointille
+  contractuelle:
+    libelle: Contrat
+    question: Qui a confié un service ou passé un marché à qui.
+    trait: mixte
+  terrain:
+    libelle: Présence
+    question: Qui a un service, un guichet ou un établissement sur le territoire.
+    trait: fin
+
+# Types de relation. `libelle` se lit « {de} {libelle} {vers} ».
+types:
+  membre:
+    famille: gouvernance
+    libelle: est membre de
+  preside:
+    famille: gouvernance
+    libelle: préside
+  rend_compte:
+    famille: gouvernance
+    libelle: rend compte chaque année à
+  exerce_pour:
+    famille: fonctionnelle
+    libelle: exerce une compétence pour
+  competences_propres:
+    famille: fonctionnelle
+    libelle: exerce ses compétences propres, sans tutelle, sur
+  delegue:
+    famille: hierarchique
+    libelle: peut déléguer une partie de ses fonctions à
+  controle_legalite:
+    famille: controle
+    libelle: contrôle la légalité des actes et le budget de
+  controle_comptes:
+    famille: controle
+    libelle: contrôle les comptes et la gestion de
+  comptable:
+    famille: controle
+    libelle: tient les comptes et paie les dépenses de
+  subventionne:
+    famille: financiere
+    libelle: a subventionné des projets de
+  percoit:
+    famille: financiere
+    libelle: perçoit une ressource sur le territoire de
+  exploite:
+    famille: contractuelle
+    libelle: exploite un réseau pour
+  present:
+    famille: terrain
+    libelle: a un service ou un établissement sur le territoire de
+
+# Degrés de certitude d'une relation, du plus sûr au moins sûr. Chacun dit d'où vient la relation, jamais une note.
+certitudes:
+  registre:
+    libelle: Inscrite dans un registre officiel
+    explication: Le répertoire ou le registre d'une administration la publie (groupements, élus, annuaire, établissements, subventions).
+  droit:
+    libelle: Prévue par la loi
+    explication: L'article cité l'établit pour tout territoire de ce type ; ce n'est pas une observation de celui-ci.
+  declare:
+    libelle: Déclarée par l'organisme
+    explication: L'organisme la déclare lui-même dans le fichier qu'il publie ; le contrat qui la fonde n'est pas publié.
+  deduit:
+    libelle: Déduite par une règle du prototype
+    explication: Tirée de plusieurs registres par une règle écrite, à valider ; la source ne la dit pas telle quelle.
+  incertain:
+    libelle: Incertaine
+    explication: Le registre ne permet pas de trancher (syndicat à la carte, syndicats emboîtés) ; les deux possibilités restent montrées.
+
+# Profondeurs de lecture de la fenêtre « Acteurs ».
+profondeurs:
+  direct:
+    libelle: Liens directs
+    explication: Les structures dont le territoire est membre, celles qui le contrôlent, qui exercent sur lui, et ses élus.
+  cles:
+    libelle: Acteurs clés
+    explication: Pour une politique, les acteurs qui l'exercent, la décident, la financent, la contrôlent et la mettent en œuvre, y compris par l'intermédiaire d'un autre groupement.
+  chemin:
+    libelle: Chemin institutionnel
+    explication: Du territoire à un acteur choisi, maillon par maillon, chaque maillon avec sa source.
+
+# Ce qu'il faudrait verser pour établir les relations que les registres nationaux ne publient pas (types de
+# contenus/documents_locaux.yaml). Montré comme manquant, jamais comblé.
+manques:
+  - famille: hierarchique
+    texte: Délégations du maire ou du président à ses adjoints ou vice-présidents, et du conseil à l'exécutif.
+    pieces: [arrete_delegation]
+  - famille: gouvernance
+    texte: Délégués désignés par chaque membre dans les syndicats, et commissions.
+    pieces: [deliberation_designation, proces_verbal]
+  - famille: fonctionnelle
+    texte: Compétences transférées membre par membre aux syndicats à la carte.
+    pieces: [statuts]
+  - famille: contractuelle
+    texte: Délégations de service public, concessions et conventions avec les opérateurs.
+    pieces: [convention, marche_public]
+  - famille: hierarchique
+    texte: Organisation des services de la collectivité.
+    pieces: [organigramme]
+
+# Circuits de décision : la suite des actes qu'une décision exige, qui les prend, ce qui peut l'arrêter.
+# - `echelles` : commune, epci (le département n'est pas encore saisi : ses articles sont propres) ;
+# - `politiques` : celles dont le circuit relève (absent : toutes) ;
+# - `porteur` (facultatif) : la politique dont la structure compétente porte le circuit, ou `auto` pour la politique
+#   lue dans la fenêtre (sinon le territoire lui-même) ;
+# - étape : `qui` (rôle, voir `roles`), `fait`, `nature`, `delai`, `fondement`, `bloque` (ce qui peut arrêter le
+#   circuit à cette étape), `note`, `seuil` (une règle qui change avec la population : `population`, ou
+#   `commune`/`epci` pour un seuil propre à l'échelle, `dessous`, `dessus`).
+# Articles cités sans lien : les adresses Légifrance sont à ajouter (API de Légifrance, section 5 d'ATTENTES).
+roles:
+  assemblee: L'assemblée du territoire (conseil municipal, conseil communautaire)
+  executif: Son exécutif (maire, président)
+  porteur: L'assemblée de la structure compétente
+  communes: Les conseils municipaux des communes membres
+  epci: L'intercommunalité à fiscalité propre
+  prefecture: Le préfet
+  crc: La chambre régionale des comptes
+  comptable: Le comptable public
+  ta: Le tribunal administratif
+  ppa: "Les personnes publiques associées : l'État, la région, le département, les chambres consulaires…"
+  public: Le public
+  commission: Une commission
+  operateur: L'opérateur choisi
+
+natures:
+  initiative: Initiative
+  consultation: Avis
+  deliberation: Vote
+  publicite: Publicité
+  controle: Contrôle
+  decision: Décision
+  recours: Recours
+  execution: Exécution
+
+circuits:
+  - id: deliberation
+    titre: Une délibération de l'assemblée
+    echelles: [commune, epci]
+    etapes:
+      - qui: executif
+        nature: initiative
+        fait: Fixe l'ordre du jour et convoque l'assemblée.
+        fondement: articles L. 2121-10 à L. 2121-12 du code général des collectivités territoriales (article L. 5211-1 pour un groupement)
+        seuil:
+          population: 3500
+          dessous: La convocation part trois jours francs au moins avant la séance.
+          dessus: La convocation part cinq jours francs au moins avant la séance, avec une note explicative de synthèse.
+      - qui: assemblee
+        nature: deliberation
+        fait: Débat et vote en séance publique, à la majorité des suffrages exprimés.
+        fondement: articles L. 2121-17, L. 2121-18 et L. 2121-20 du code général des collectivités territoriales
+        bloque: Sans le quorum (la majorité des membres en exercice), l'assemblée est convoquée de nouveau, trois jours au moins plus tard, et délibère alors sans condition de quorum.
+      - qui: executif
+        nature: publicite
+        fait: Publie l'acte et le transmet au préfet ; il devient exécutoire.
+        fondement: articles L. 2131-1 et L. 2131-2 du code général des collectivités territoriales
+      - qui: prefecture
+        nature: controle
+        fait: Contrôle la légalité de l'acte transmis.
+        delai: deux mois après la transmission pour le déférer au tribunal administratif
+        fondement: article L. 2131-6 du code général des collectivités territoriales
+        bloque: Le préfet peut déférer l'acte au tribunal administratif et demander sa suspension.
+      - qui: ta
+        nature: recours
+        fait: Juge le déféré du préfet et les recours des tiers, formés dans les deux mois qui suivent la publication.
+        fondement: article L. 2131-6 du code général des collectivités territoriales ; article R. 421-1 du code de justice administrative
+        bloque: Une annulation fait disparaître l'acte.
+
+  - id: budget
+    titre: Le budget
+    echelles: [commune, epci]
+    etapes:
+      - qui: executif
+        nature: initiative
+        fait: Présente un rapport sur les orientations budgétaires, les engagements pluriannuels et la dette ; l'assemblée en débat.
+        fondement: article L. 2312-1 du code général des collectivités territoriales (article L. 5211-36 pour un groupement)
+        seuil:
+          population: 3500
+          dessous: Ce débat n'est pas obligatoire pour une commune de moins de 3 500 habitants.
+          dessus: Ce débat a lieu dans les deux mois qui précèdent l'examen du budget.
+      - qui: assemblee
+        nature: deliberation
+        fait: Vote le budget primitif.
+        delai: avant le 15 avril de l'exercice (le 30 avril l'année du renouvellement de l'assemblée)
+        fondement: article L. 1612-2 du code général des collectivités territoriales
+        bloque: Sans vote dans le délai, le préfet saisit la chambre régionale des comptes, qui propose un budget dans le mois ; le préfet le règle et le rend exécutoire.
+      - qui: executif
+        nature: publicite
+        fait: Transmet le budget au préfet.
+        delai: au plus tard quinze jours après le délai limite fixé pour son adoption
+        fondement: article L. 1612-8 du code général des collectivités territoriales
+      - qui: prefecture
+        nature: controle
+        fait: "Contrôle le budget : vote dans le délai, équilibre réel, inscription des dépenses obligatoires."
+        fondement: articles L. 1612-5 et L. 1612-15 du code général des collectivités territoriales
+        bloque: Un budget qui n'est pas en équilibre réel est soumis à la chambre régionale des comptes, qui propose des mesures de redressement ; faute d'une nouvelle délibération suffisante dans le mois, le préfet règle le budget.
+      - qui: crc
+        nature: controle
+        fait: Rend un avis quand le préfet la saisit ; contrôle aussi les comptes et la gestion.
+        fondement: articles L. 1612-2 à L. 1612-15 du code général des collectivités territoriales ; articles L. 211-1 et suivants du code des juridictions financières
+      - qui: comptable
+        nature: execution
+        fait: Paie les dépenses ordonnancées et recouvre les recettes ; il ne juge pas de leur opportunité.
+        fondement: article L. 1617-2 du code général des collectivités territoriales
+      - qui: assemblee
+        nature: deliberation
+        fait: Arrête les comptes de l'exercice.
+        delai: avant le 30 juin de l'année suivante
+        fondement: article L. 1612-12 du code général des collectivités territoriales
+
+  - id: transfert
+    titre: Transférer une compétence à l'intercommunalité
+    echelles: [commune, epci]
+    etapes:
+      - qui: epci
+        nature: initiative
+        fait: Le conseil communautaire, ou des conseils municipaux, proposent le transfert.
+        fondement: article L. 5211-17 du code général des collectivités territoriales
+      - qui: communes
+        nature: deliberation
+        fait: Chaque conseil municipal se prononce dans les trois mois qui suivent la notification ; sans réponse, son avis est réputé favorable.
+        fondement: article L. 5211-17 du code général des collectivités territoriales
+        bloque: Le transfert exige la majorité qualifiée requise pour créer l'intercommunalité (deux tiers des conseils municipaux représentant plus de la moitié de la population, ou l'inverse) ; une minorité de communes peut donc l'empêcher.
+      - qui: prefecture
+        nature: decision
+        fait: Prononce le transfert par arrêté.
+        fondement: article L. 5211-17 du code général des collectivités territoriales
+      - qui: epci
+        nature: execution
+        fait: Exerce la compétence ; les biens et les contrats qui servent à l'exercer lui sont mis à disposition.
+        fondement: articles L. 5211-17 et L. 1321-1 du code général des collectivités territoriales
+
+  - id: plu
+    titre: Élaborer ou réviser le plan local d'urbanisme
+    echelles: [commune, epci]
+    politiques: [urbanisme]
+    porteur: urbanisme
+    etapes:
+      - qui: porteur
+        nature: initiative
+        fait: Prescrit l'élaboration par délibération, avec les objectifs poursuivis et les modalités de la concertation.
+        fondement: articles L. 153-11 et L. 103-3 du code de l'urbanisme
+      - qui: public
+        nature: consultation
+        fait: Les habitants et les associations sont concertés pendant toute l'élaboration.
+        fondement: article L. 103-2 du code de l'urbanisme
+      - qui: porteur
+        nature: deliberation
+        fait: Débat sur les orientations du projet d'aménagement et de développement durables, deux mois au moins avant l'arrêt du projet.
+        fondement: article L. 153-12 du code de l'urbanisme
+      - qui: porteur
+        nature: deliberation
+        fait: Arrête le projet et tire le bilan de la concertation.
+        fondement: article L. 153-14 du code de l'urbanisme
+      - qui: ppa
+        nature: consultation
+        fait: Donnent leur avis dans les trois mois ; sans réponse, il est réputé favorable.
+        fondement: articles L. 132-7 et L. 153-16 du code de l'urbanisme
+      - qui: public
+        nature: consultation
+        fait: Enquête publique, conduite par un commissaire enquêteur désigné par le tribunal administratif, qui rend un rapport.
+        fondement: article L. 153-19 du code de l'urbanisme ; article L. 123-4 du code de l'environnement
+      - qui: porteur
+        nature: deliberation
+        fait: Approuve le plan, modifié s'il y a lieu pour tenir compte des avis et de l'enquête.
+        fondement: article L. 153-21 du code de l'urbanisme
+      - qui: prefecture
+        nature: controle
+        fait: Contrôle la légalité du plan, exécutoire après sa publication et sa transmission.
+        fondement: articles L. 153-23 et suivants du code de l'urbanisme ; article L. 2131-6 du code général des collectivités territoriales
+        bloque: Le préfet peut déférer le plan au tribunal administratif.
+
+  - id: delegation
+    titre: Confier un service public à un opérateur (délégation de service public)
+    echelles: [commune, epci]
+    politiques: [eau, dechets, mobilite]
+    porteur: auto
+    etapes:
+      - qui: commission
+        nature: consultation
+        fait: La commission consultative des services publics locaux donne son avis sur le principe de la délégation.
+        fondement: article L. 1413-1 du code général des collectivités territoriales
+        seuil:
+          commune: 10000
+          epci: 50000
+          dessous: Cette commission n'est obligatoire qu'au-delà de 10 000 habitants pour une commune, de 50 000 pour un groupement.
+          dessus: Cette commission est obligatoire ici.
+      - qui: porteur
+        nature: deliberation
+        fait: Se prononce sur le principe de la délégation, au vu d'un rapport sur les prestations attendues.
+        fondement: article L. 1411-4 du code général des collectivités territoriales
+      - qui: executif
+        nature: publicite
+        fait: Publie l'avis de concession et met les candidats en concurrence.
+        fondement: article L. 1411-1 du code général des collectivités territoriales ; code de la commande publique, troisième partie
+      - qui: commission
+        nature: controle
+        fait: Une commission élue ouvre les plis, dresse la liste des candidats admis et analyse leurs offres.
+        fondement: article L. 1411-5 du code général des collectivités territoriales
+      - qui: porteur
+        nature: deliberation
+        fait: Approuve le choix du délégataire et le contrat, deux mois au moins après la saisine de la commission.
+        fondement: article L. 1411-7 du code général des collectivités territoriales
+      - qui: prefecture
+        nature: controle
+        fait: Contrôle la légalité du contrat et de la délibération.
+        fondement: article L. 2131-2 du code général des collectivités territoriales
+      - qui: operateur
+        nature: execution
+        fait: Exploite le service et remet chaque année un rapport à la collectivité délégante.
+        fondement: article L. 1411-3 du code général des collectivités territoriales ; article L. 3131-5 du code de la commande publique
+
+  - id: detr
+    titre: Obtenir une subvention d'investissement de l'État (DETR)
+    echelles: [commune, epci]
+    etapes:
+      - qui: commission
+        nature: consultation
+        fait: La commission départementale des élus fixe chaque année les catégories d'opérations prioritaires et les taux de subvention.
+        fondement: article L. 2334-37 du code général des collectivités territoriales
+      - qui: executif
+        nature: initiative
+        fait: Dépose le dossier en préfecture, avec le plan de financement de l'opération.
+        fondement: articles L. 2334-32 et suivants du code général des collectivités territoriales
+      - qui: prefecture
+        nature: decision
+        fait: Arrête la liste des opérations retenues et le montant de chaque subvention.
+        fondement: article L. 2334-37 du code général des collectivités territoriales
+        note: La commission donne aussi son avis sur les projets dont la subvention dépasse 100 000 euros.

@@ -176,6 +176,26 @@ def test_sans_groupement_competent_la_region_exerce_la_mobilite(chaine):
     assert "L. 1231-1" in premier["fondement"]
 
 
+def test_competence_obligatoire_non_declaree_portee_de_plein_droit_par_l_intercommunalite(chaine):
+    # Le registre ne déclare le développement économique ni pour la métropole ni pour le Montbardois : la loi le confie
+    # à toute intercommunalité à fiscalité propre (décision de T du 18 novembre, défaut du registre BANATIC).
+    m = politique(fichier_acteurs("intercommunalites", MONTBARDOIS), "economie")
+    premier = m["chaine"]["competent"][0]
+    assert premier["acteur"] == f"g:{MONTBARDOIS}" and premier["source"] == "droit"
+    assert premier["fondement"].startswith("article L. 5214-16")
+    assert "toute communauté de communes" in premier["texte"]
+    assert "aucun groupement" not in m["resume"] and "de plein droit" in m["resume"]
+    assert any(e.get("acteur") == f"g:{MONTBARDOIS}" for e in m["chaine"]["decide"])
+    assert f"g:{MONTBARDOIS}" in m["carte"]["pivots"]
+    metro = politique(fichier_acteurs("intercommunalites", METROPOLE), "economie")["chaine"]["competent"][0]
+    assert metro["acteur"] == f"g:{METROPOLE}" and "L. 5217-2" in metro["fondement"]
+    commune = politique(fichier_acteurs("communes", "21425"), "economie")["chaine"]["competent"][0]
+    assert commune["acteur"] == f"g:{MONTBARDOIS}" and commune["liens"][0].startswith("La commune en est membre")
+    # Une compétence que la loi ne rend pas obligatoire garde sa propre règle : la région exerce la mobilité.
+    assert politique(fichier_acteurs("intercommunalites", MONTBARDOIS), "mobilite")["chaine"]["competent"][0][
+        "acteur"] == "region"
+
+
 def test_syndicat_dont_l_intercommunalite_est_membre_couvre_ses_communes(chaine):
     x = fichier_acteurs("communes", "21425")
     riviere = next(e for e in politique(x, "rivieres")["chaine"]["competent"] if e.get("acteur") == "g:200099992")
@@ -264,3 +284,16 @@ def test_schema_des_liens_d_une_commune_et_d_une_intercommunalite(chaine):
     assert epci["groupements"][0]["sieges"] == 5
     # Le département n'a pas de schéma : il n'appartient à aucun groupement de ce registre.
     assert fichier_acteurs("departements", "21")["liens"] is None
+
+
+def test_blasons_des_communes_avec_auteur_et_licence_servis_par_le_site(chaine):
+    """Le blason de Dijon est copié dans le site et cité avec son auteur et sa licence ; une commune hors du
+    département n'est pas publiée ; aucun blason ni logo pour les autres acteurs."""
+    b = lire("acteurs/commun.json")["blasons"]
+    assert b["source"] == "S357"
+    assert set(b["mentions"]) == {"21231"}
+    auteur, i, page = b["mentions"]["21231"]
+    assert auteur == "Ana Exemple" and b["licences"][i][0] == "CC BY-SA 4.0" and page == "Blason_X.svg"
+    assert (CONFIG.sorties / "site" / "blasons" / "21231.png").exists()
+    assert not (CONFIG.sorties / "site" / "blasons" / "75056.png").exists()
+    assert "S357" in lire("acteurs/commun.json")["sources"]

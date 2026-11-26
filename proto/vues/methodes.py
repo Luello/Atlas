@@ -58,9 +58,39 @@ METHODES_VUES = {
     "relais": ["Colonnes de la DREES qui ne comptent que les médecins de 65, 62 ou 60 ans ou moins, dernière feuille."],
     "fonctionnement": [
         "Agrégats de l'OFGL, budget principal seul (choix provisoire), en euros courants.",
-        "Intercommunalité et département : somme des budgets communaux.",
+        "Intercommunalité et département : leur propre budget principal (comptes des groupements à fiscalité propre et "
+        "des départements de l'OFGL) ; sans ces comptes, la somme des budgets communaux, dite comme telle.",
     ],
-    "dette": ["Agrégat « Encours de dette » de l'OFGL, budget principal seul (choix provisoire)."],
+    "fonctionnement_communes": [
+        "Budgets principaux des communes du territoire (OFGL), additionnés exercice par exercice ; non calculable "
+        "l'année où le compte d'une commune manque.",
+    ],
+    "dette": ["Agrégat « Encours de dette » de l'OFGL, budget principal seul (choix provisoire), en fin d'exercice."],
+    "moyens": [
+        "Agrégats de l'OFGL, budget principal seul, en milliers d'euros, au dernier exercice de la structure dont c'est "
+        "la page ; une colonne par structure : commune, intercommunalité, département.",
+        "« Additionnées » : somme des budgets d'un même niveau, non calculable si l'un manque. Aucune somme ne mêle deux "
+        "niveaux.",
+    ],
+    "taux_foncier_bati": [
+        "Taux votés de la taxe foncière sur les propriétés bâties, tels que la DGFiP les publie, pour la commune et pour "
+        "l'intercommunalité dont elle est membre cette année-là.",
+        "Aucun taux n'est additionné ni moyenné d'un territoire à l'autre. Une commune formée de plusieurs anciennes "
+        "communes n'a pas de taux l'année où le fichier en donne plusieurs.",
+    ],
+    "taux_par_collectivite": [
+        "Composantes du taux global publiées par la DGFiP, dernière année du fichier ; leur somme redonne le taux global "
+        "publié, à l'arrondi près.",
+        "Flèches : écart en points avec la première année du fichier ; aucun écart n'est calculé depuis un taux nul.",
+    ],
+    "taux_intercommunaux": [
+        "Taux votés par l'intercommunalité, lus sur ses communes, qui portent toutes le même.",
+        "Flèches : écart en points avec l'année précédente.",
+    ],
+    "decisions_taux": [
+        "Taux voté par chaque commune comparé à celui de l'année précédente : plus haut, plus bas, le même. Aucun seuil : "
+        "le moindre écart compte.",
+    ],
     "subventions": [
         "Projets du fichier de la DGCL rattachés au code commune actuel, additionnés par dispositif et par année."
     ],
@@ -92,11 +122,103 @@ METHODES_VUES |= {
         "Nouvelles entreprises (unités légales) par secteur et par année (Sirene) ; plus de cinq secteurs : "
         "les moins fournis sont regroupés dans le graphique, le tableau garde tout."
     ],
+    "salaries_prives": [
+        "Somme des effectifs salariés au 31 décembre des établissements employeurs du secteur privé de chaque commune "
+        "du territoire, toutes activités (Urssaf) ; une activité absente d'une commune compte pour zéro.",
+        "Lieu de travail, pas de résidence : à rapprocher des emplois au lieu de travail du recensement, qui comptent "
+        "aussi les non-salariés et les agents publics.",
+    ],
+    "etablissements_employeurs": [
+        "Comptes employeurs ayant déclaré des salaires au dernier mois de l'année (en général un par établissement)."
+    ],
+    "salaries_secteurs": [
+        "Écart entre les effectifs salariés de la dernière année publiée et ceux d'une année de repère, par grand "
+        "secteur (nomenclature d'activités en 17 postes, rattachée au code d'activité de chaque établissement).",
+        "Le détail n'est publié qu'à partir du seuil de diffusion des répartitions.",
+    ],
+    "ouvertures_fermetures": [
+        "Établissements du répertoire SIRENE dont la commune est dans le territoire, comptés l'année de leur date de "
+        "création (ouverts) et, s'ils sont fermés, l'année où commence leur dernière période au répertoire (fermés).",
+        "Années complètes seulement, depuis l'entrée en vigueur de la nomenclature d'activités actuelle ; la "
+        "différence entre ouverts et fermés est la variation du nombre d'établissements en activité.",
+    ],
+    "ouvertures_secteurs": [
+        "Ouvertures et fermetures des cinq dernières années complètes, par grand secteur (nomenclature d'activités en "
+        "10 postes, rattachée au code d'activité de chaque établissement).",
+        "Le détail n'est publié qu'à partir du seuil de diffusion des répartitions.",
+    ],
+    "spheres": [
+        "Postes salariés présents la dernière semaine de décembre dans les établissements employeurs du territoire, "
+        "répartis par l'INSEE entre la sphère présentielle et la sphère productive (fichier Flores), comparés au "
+        "département et à la France.",
+        "Un seul millésime est publié dans le catalogue de l'INSEE : pas encore d'évolution. L'INSEE recommande de lire "
+        "les petits effectifs avec prudence, et de regrouper les communes ou les secteurs.",
+    ],
+    "procedures_collectives": [
+        "Jugements d'ouverture de sauvegarde, de redressement et de liquidation judiciaire publiés au BODACC, comptés "
+        "l'année du jugement et rattachés à la commune du siège de l'entreprise par son numéro SIREN (répertoire "
+        "SIRENE) ; une annonce rectifiée ou publiée deux fois ne compte qu'une fois.",
+        "Années complètes seulement, depuis la première année du fichier ouvert de la DILA ; nombres seulement, sans "
+        "aucun nom.",
+    ],
+    "procedures_secteurs": [
+        "Procédures ouvertes des cinq dernières années complètes, par nature et par grand secteur (nomenclature "
+        "d'activités en 10 postes, d'après l'activité du siège de l'entreprise).",
+        "Le détail n'est publié qu'à partir du seuil de diffusion des répartitions.",
+    ],
+    "demandeurs_emploi": [
+        "Somme, sur les communes du territoire, des inscrits à France Travail en catégories A, B, C en moyenne sur le "
+        "trimestre, tel que la Dares le publie pour chaque commune (nombres bruts, arrondis au multiple de 5).",
+        "Lieu de résidence de l'inscrit. Aucun taux : le fichier ne donne pas de population de référence.",
+    ],
+    "parc_social": [
+        "Logements du répertoire des bailleurs sociaux dans les communes du territoire, comptés un à un ; la "
+        "situation en quartier prioritaire est celle que déclare le bailleur.",
+    ],
+    "parc_social_pieces": ["Logements selon leur nombre de pièces principales ; cinq et plus regroupés."],
+    "parc_social_financement": [
+        "Logements selon le financement de leur construction ou de leur achat, dans l'ordre des codes du "
+        "producteur, libellés du producteur (sans leur équivalent outre-mer).",
+    ],
+    "parc_social_dpe": ["Logements selon l'étiquette énergie de leur dernier diagnostic déclaré ; sans "
+                        "étiquette, ils ne sont pas comptés."],
+    "parc_social_entrees": [
+        "Logements présents au 1er janvier selon l'année de leur entrée dans le patrimoine du bailleur, sur dix ans, "
+        "et la façon dont ils y sont entrés (construction, achat avec ou sans travaux, achat sur plan).",
+    ],
+    "demandeurs_ages": [
+        "Écart entre les inscrits de la dernière année publiée et ceux d'une année de repère, même trimestre, par "
+        "tranche d'âge du producteur (moins de 25 ans, 25 à 49 ans, 50 ans et plus).",
+        "Le détail n'est publié qu'à partir du seuil de diffusion des répartitions.",
+    ],
 }
 for _cle in ("statut", "pieces", "anciennete", "chauffage", "emmenagement", "voitures"):
     METHODES_VUES[_cle] = ["Résidences principales ; " + DECOUPE, RP]
 METHODES_VUES |= {
-    "naissances": ["Naissances vivantes de mères domiciliées dans le territoire, par année (état civil)."],
+    "naissances": ["Naissances vivantes de mères domiciliées dans le territoire et décès de personnes domiciliées dans "
+                   "le territoire, par année (état civil)."],
+    "solde_naturel": [
+        "Naissances moins décès de chaque année, au lieu de domicile de la mère et du défunt (état civil).",
+        "Le solde migratoire annuel n'est pas calculé : les populations légales de deux années voisines ne se comparent "
+        "pas (recensement, au moins cinq ans) ; il est publié par période, entre deux recensements.",
+    ],
+    "residence_anterieure": [
+        "Recensement, exploitation principale : habitants d'un an ou plus selon leur résidence au 1er janvier de l'année "
+        "précédente, catégories de l'INSEE ; « autre région de France » réunit la métropole et les départements "
+        "d'outre-mer.",
+        "Pour une intercommunalité ou un département, une « autre commune » peut être une commune du territoire ; le "
+        "département est lu par ceux qui vivaient hors de ses limites.",
+        "La période comparée est la dernière publiée à six ans ou plus, comme le conseille l'INSEE ; elle n'est dite que si "
+        "les deux effectifs atteignent le seuil de prudence.",
+        "L'origine n'est détaillée qu'à partir du seuil de diffusion des répartitions (habitants qui vivaient dans un autre "
+        "logement).",
+        RP,
+    ],
+    "arrivants_ages": [
+        "Recensement, exploitation principale : habitants qui vivaient dans une autre commune au 1er janvier de l'année "
+        "précédente, par tranche d'âge de l'INSEE.",
+        RP,
+    ],
     "personnes_seules": [
         "Personnes vivant seules dans une résidence principale, par tranche d'âge ; le fichier n'a pas de total.",
         RP,

@@ -55,9 +55,14 @@ from .vues.economie import (  # noqa: F401  (réexport : l'ancien module rassemb
     _part_agricole,
     _une_valeur,
     vues_agriculture,
+    vues_demandeurs,
     vues_emploi,
     vues_flux,
     vues_numerique,
+    vues_ouvertures,
+    vues_procedures,
+    vues_salaries,
+    vues_spheres,
     vues_tourisme,
 )
 from .vues.environnement import (  # noqa: F401  (réexport : l'ancien module rassemblait tout)
@@ -83,11 +88,14 @@ from .vues.habitat import (  # noqa: F401  (réexport : l'ancien module rassembl
     vues_friches,
     vues_logement,
     vues_logement_social,
+    vues_parc_social,
 )
 from .vues.institutions import (  # noqa: F401  (réexport : l'ancien module rassemblait tout)
     AGREGATS,
+    TAXES,
     vues_contexte,
     vues_finances,
+    vues_taux,
 )
 from .vues.methodes import (  # noqa: F401  (réexport : l'ancien module rassemblait tout)
     DECOUPE,
@@ -108,7 +116,9 @@ from .vues.societe import (  # noqa: F401  (réexport : l'ancien module rassembl
     vues_demographie_menages,
     vues_ecoles,
     vues_education,
+    vues_etat_civil,
     vues_ircom,
+    vues_migrations,
     vues_revenus,
     vues_sante,
     vues_securite,
@@ -135,11 +145,16 @@ CONSTRUCTEURS = {
 }
 # Vues ajoutées à un thème déjà construit, et vues déplacées d'un thème à l'autre (par identifiant).
 COMPLEMENTS = {
-    "Démographie": lambda con, p: _fusion(vues_demographie_menages(con, p), vues_categories_sociales(con, p),
-                                          vues_soldes(con, p), anticiper.populations_legales(con, p), vues_quartiers(con, p),
+    "Démographie": lambda con, p: _fusion(vues_etat_civil(con, p), vues_soldes(con, p), vues_migrations(con, p),
+                                          vues_demographie_menages(con, p), vues_categories_sociales(con, p),
+                                          anticiper.populations_legales(con, p), vues_quartiers(con, p),
                                           anticiper.vues(con, p)),
-    "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_construction(con, p)),
-    "Emploi et économie": lambda con, p: _fusion(vues_flux(con, p), vues_tourisme(con, p), vues_agriculture(con, p)),
+    "Logement": lambda con, p: _fusion(vues_logement_social(con, p), vues_parc_social(con, p),
+                                       vues_construction(con, p)),
+    "Emploi et économie": lambda con, p: _fusion(vues_salaries(con, p), vues_spheres(con, p),
+                                                 vues_demandeurs(con, p), vues_ouvertures(con, p),
+                                                 vues_procedures(con, p), vues_flux(con, p), vues_tourisme(con, p),
+                                                 vues_agriculture(con, p)),
     "Santé": vues_soignants,
     "Éducation": vues_ecoles,
     "Revenus et social": vues_ircom,

@@ -24,6 +24,7 @@ from functools import cache
 
 import yaml
 
+from . import reseau
 from .config import CONFIG
 from .fichiers import lire_texte
 from .finances import Balances
@@ -50,7 +51,7 @@ ANNUAIRE_ENTREPRISES = "https://annuaire-entreprises.data.gouv.fr/entreprise"
 LISTE_ACTIVITES = 2  # dernières activités d'influence citées par organisation
 EXEMPLES = 3  # groupements nommés dans la phrase de synthèse
 # Acteurs identiques pour tous les territoires du département : publiés une fois, dans le fichier commun.
-COMMUNS = {"departement", "region", "prefecture", "crc", "paierie", "drfip"}
+COMMUNS = {"departement", "region", "prefecture", "crc", "paierie", "drfip", "ta"}
 
 
 def registre(cfg=CONFIG) -> dict:
@@ -212,6 +213,30 @@ class Registres:
             elif s in self.groupes and s not in chemin and s != siren:
                 codes |= self.communes_couvertes(s, chemin | {siren})
         return frozenset(codes)
+
+    @cache  # noqa: B019 — un objet par publication
+    def groupements_dans(self, siren: str, chemin: frozenset = frozenset()) -> frozenset[str]:
+        """Groupements membres d'un groupement, directement ou par d'autres groupements membres."""
+        dans: set[str] = set()
+        for m in self.membres.get(siren, []):
+            s = m["siren_membre"]
+            if s in self.groupes and s not in chemin and s != siren:
+                dans |= {s} | self.groupements_dans(s, chemin | {siren})
+        return frozenset(dans)
+
+    def a_la_carte(self, siren: str) -> bool:
+        return (self.groupes[siren].get("syndicat_a_la_carte") or "").upper() == "OUI"
+
+    def epci_fp_de(self, commune: str) -> str | None:
+        """Intercommunalité à fiscalité propre dont la commune est membre directement, d'après le registre."""
+        if not hasattr(self, "_epci_fp"):
+            self._epci_fp: dict[str, str] = {}
+            for s in sorted(self.groupes):
+                if self.groupes[s]["nature_juridique"] in FISCALITE_PROPRE:
+                    for m in self.membres.get(s, []):
+                        if m["siren_membre"] in self.commune_de:
+                            self._epci_fp.setdefault(self.commune_de[m["siren_membre"]], s)
+        return self._epci_fp.get(commune)
 
     def par_quel_membre(self, siren: str, commune: str) -> list[str]:
         """Comment une commune appartient à un groupement : directement, ou par les groupements membres qui la couvrent."""
@@ -400,6 +425,12 @@ class Chaines:
             motifs[k] = re.compile(r"\b(" + "|".join(re.escape(m) for m in mots) + r")\b") if mots else None
         self.motifs = motifs
         self.communs: dict[str, dict] = {}
+        self.reseau_reg = reseau.registre(cfg)
+        self.a_la_carte = {f"g:{s}" for s in self.r.groupes if self.r.a_la_carte(s)}
+        self.projets_par_siren: dict[str, list[dict]] = defaultdict(list)
+        for x in self.r.projets:
+            if x.get("beneficiaire_siren"):
+                self.projets_par_siren[str(x["beneficiaire_siren"]).strip()].append(x)
 
     def _retenir(self, a: dict, acteurs: dict) -> str:
         """Un acteur cité : dans le fichier du territoire, ou dans le fichier commun s'il vaut pour tout le département."""
@@ -465,6 +496,10 @@ class Chaines:
             return {"id": "paierie", "nom": s["nom"] if s else "Paierie départementale",
                     "nature": "Comptable public (DGFiP)", "tout": True, "contact": s["contact"] if s else {},
                     "sources": ["S344"] if s else []}
+        if cle == "ta":
+            s = self.r.service("ta")
+            return {"id": "ta", "nom": s["nom"] if s else "Tribunal administratif", "nature": "Juridiction administrative",
+                    "tout": True, "contact": s["contact"] if s else {}, "sources": ["S344"] if s else []}
         if cle == "drfip":
             s = self.r.service("dr_fip") or self.r.service("dd_fip")
             return {"id": "drfip", "nom": s["nom"] if s else "Direction des finances publiques",
@@ -612,6 +647,17 @@ class Chaines:
         autres = [x for x in porteurs if pivot not in x[2]]
         couvertes = set().union(*(x[1] for x in pivots)) if pivots else set()
         sans = sorted(ensemble_t - couvertes)
+        # Compétence obligatoire des intercommunalités à fiscalité propre que le registre ne déclare pas : la loi la
+        # confie à l'intercommunalité dont la commune est membre (décision de T du 18 novembre).
+        par_la_loi: list[tuple[str, set]] = []
+        if sans and pol.get("obligatoire_epci"):
+            loi: dict[str, set] = defaultdict(set)
+            for c in sans:
+                s = r.epci_fp_de(c)
+                if s and r.groupes[s]["nature_juridique"] in pol["obligatoire_epci"]:
+                    loi[s].add(c)
+            par_la_loi = [(s, loi[s]) for s in sorted(loi, key=lambda x: (r.groupes[x]["nom"], x))]
+            sans = sorted(set(sans) - set().union(*loi.values())) if loi else sans
 
         def element_groupement(s: str, ici: set, exercees: list[str], est_pivot: bool) -> dict:
             a = retenir(self._acteur_groupement(s))
@@ -645,6 +691,16 @@ class Chaines:
 
         for s, ici, exercees in pivots:
             chaine["competent"].append(element_groupement(s, ici, exercees, True))
+        for s, ici in par_la_loi:
+            e = element_groupement(s, ici, [], True)
+            nj = r.groupes[s]["nature_juridique"]
+            e.update({"texte": f"Porte de plein droit la compétence « {pol['pivot_court']} » "
+                               f"{_texte_couverture(len(ici), total, t.type)} : la loi la confie à toute "
+                               f"{NATURES[nj][0].lower() + NATURES[nj][1:]}, même si le registre des groupements ne "
+                               f"la déclare pas pour elle.",
+                      "fondement": pol["obligatoire_epci"][nj], "source": "droit", "sources": ["S342"],
+                      "competences": []})
+            chaine["competent"].append(e)
         defaut = pol.get("sans_groupement")
         porteurs_defaut: list[str] = []
         if sans and defaut:
@@ -663,7 +719,7 @@ class Chaines:
                 texte += f" Cas de {_pluriel(len(sans), 'commune')} sur {formater(total)}."
             chaine["competent"].append({"acteur": cible, "texte": texte, "fondement": defaut["fondement"],
                                         "source": "droit", "communes": sans if t.type != "commune" else None})
-        elif sans and not pivots:
+        elif sans and not pivots and not par_la_loi:
             chaine["competent"].append({"texte": f"Aucun groupement de ce territoire ne déclare la compétence « "
                                                  f"{pol['pivot_court']} » dans le registre des groupements.",
                                         "source": "S342"})
@@ -674,7 +730,7 @@ class Chaines:
                                         "fondement": x["fondement"], "source": "droit"})
 
         # ------------------------------------------------ décide
-        decideurs = [s for s, _, _ in pivots]
+        decideurs = [s for s, _, _ in pivots] + [s for s, _ in par_la_loi if s not in {p[0] for p in pivots}]
         syndicats_resumes = 0
         for s in decideurs:
             g = r.groupes[s]
@@ -820,10 +876,40 @@ class Chaines:
                                            "fondement": x["fondement"], "source": "droit"})
 
         del chaine["influence"]  # la même pour tout le département : dans le fichier commun
+        carte = {"pivots": [f"g:{s}" for s, _, _ in pivots] + [f"g:{s}" for s, _ in par_la_loi]
+                 + (porteurs_defaut if sans else [])}
+        if t.type == "commune":
+            carte |= self._exercice([s for s, _, _ in pivots] + [s for s, _ in par_la_loi], [s for s, _ in par_la_loi],
+                                    porteurs_defaut if sans else [])
         return {"id": ident, "titre": pol["titre"], "pivot": pol["pivot_court"],
-                "resume": self._resume(t, pol, pivots, sans, defaut, total),
-                "chaine": chaine,
-                "carte": {"pivots": [f"g:{s}" for s, _, _ in pivots] + (porteurs_defaut if sans else [])}}
+                "resume": self._resume(t, pol, pivots, sans, defaut, total, par_la_loi),
+                "chaine": chaine, "carte": carte}
+
+    def _exercice(self, porteurs: list[str], par_la_loi: list[str], defaut: list[str]) -> dict:
+        """Qui exerce la compétence pivot sur une commune, pour la carte « qui tient la compétence » (demande de T du
+        20 novembre). Règle du prototype, à valider par T : quand une intercommunalité à fiscalité propre qui la déclare
+        est membre d'un syndicat qui la déclare aussi, c'est le syndicat qui l'exerce sur ses communes (elle s'y
+        substitue à ses communes membres). Entre deux syndicats emboîtés, ou avec un syndicat à la carte, le registre
+        ne dit pas qui fait quoi : les deux restent, et la carte le dit. Plusieurs structures peuvent rester (par
+        exemple des syndicats de bassin qui se partagent une intercommunalité) : la carte le dit, sans en choisir une."""
+        r = self.r
+        dans = {a: sorted(b for b in porteurs if b != a and a in r.groupements_dans(b)) for a in porteurs}
+        # Seule une intercommunalité à fiscalité propre se substitue à ses communes dans un syndicat ; un syndicat
+        # membre d'un autre peut ne lui avoir confié qu'une part (la production, pas la distribution) : les deux restent.
+        fp = {a for a in porteurs if r.groupes[a]["nature_juridique"] in FISCALITE_PROPRE}
+        confiee = {a: [b for b in dans[a] if not r.a_la_carte(b)] if a in fp else [] for a in porteurs}
+        exercent = [a for a in porteurs if not confiee[a]]
+        x = {"exercent": [f"g:{s}" for s in exercent] + list(defaut),
+             "loi": [f"g:{s}" for s in par_la_loi] + list(defaut)}
+        transferts = [[f"g:{a}", f"g:{b}"] for a in porteurs for b in confiee[a]]
+        if transferts:
+            x["transferts"] = transferts
+        emboites = [[f"g:{a}", f"g:{b}"] for a in porteurs for b in dans[a] if b not in confiee[a]]
+        if emboites:
+            x["emboites"] = emboites
+        if any(dans[a] and any(r.a_la_carte(b) for b in dans[a]) for a in porteurs):
+            x["incertain"] = True
+        return x
 
     def _reseaux(self, t, communes: list[str]) -> list[dict]:
         """Réseaux de transport public qui ont des arrêts sur le territoire, d'après les horaires publiés : lignes,
@@ -847,7 +933,8 @@ class Chaines:
                 gares = tp.gares_en_mots(res, communes)
                 sortie.append({"source": "S355", "periode": tp.annees([res]), "note": tp.note([res]), "texte": (
                     f"{tp.nom(res)} : {_pluriel(len(gares), 'gare ou arrêt', 'gares ou arrêts')} sur ce territoire "
-                    f"({_liste([g for g, _ in gares])})."), "liens": [f"{g} : {d}." for g, d in gares] + liens})
+                    f"({_liste([g for g, _ in gares])})."), "liens": [f"{g} : {d}." for g, d in gares] + liens,
+                    "reseau": tp.nom(res), "aom": r["aom"] or None})
                 continue
             desservies = tp.desservies(res, communes)
             lignes = set().union(*(tp.ici[c][res]["lignes"] for c in desservies))
@@ -859,7 +946,8 @@ class Chaines:
             if tr := tp.transporteurs(res, lignes):
                 liens.insert(1 if r["aom"] else 0, f"Transporteur nommé dans les horaires : {_liste(tr)}.")
             sortie.append({"source": "S355", "periode": tp.annees([res]), "texte": texte, "liens": liens,
-                           "note": tp.note([res])})
+                           "note": tp.note([res]), "reseau": tp.nom(res), "aom": r["aom"] or None,
+                           "transporteurs": list(tr or [])})
         return sortie
 
     def _versements(self, t, communes: list[str], retenir) -> list[dict]:
@@ -988,6 +1076,7 @@ class Chaines:
                 "a_verser": {role: [k for k, d in self.docs["types"].items() if role in d["roles"]]
                              for role in roles},
                 "influence": influence, "acteurs": dict(sorted(self.communs.items())),
+                "reseau": reseau.definitions(self.reseau_reg),
                 "periode_projets": self.r.periode_projets}
 
     def _assemblee(self, cle: str) -> dict:
@@ -1012,13 +1101,20 @@ class Chaines:
                     "personnes": [p] if p else [], "source": "S343"}
         return {"acteur": cle, "texte": "", "source": None}
 
-    def _resume(self, t, pol, pivots, sans, defaut, total) -> str:
+    def _resume(self, t, pol, pivots, sans, defaut, total, par_la_loi=()) -> str:
         """Phrase de synthèse (RG30) : qui porte la compétence pivot, et sur quelle part du territoire."""
         nom = pol["pivot_court"]
         noms = [self.r.groupes[s]["nom"] for s, _, _ in pivots]
-        if len(pivots) == 1 and not sans:
+        if len(pivots) == 1 and not sans and not par_la_loi:
             return f"{noms[0]} porte la compétence « {nom} » {_texte_couverture(total, total, t.type)}."
         morceaux = []
+        if par_la_loi:
+            loi = [self.r.groupes[s]["nom"] for s, _ in par_la_loi]
+            cites = _liste(loi[:EXEMPLES] + ([f"{formater(len(loi) - EXEMPLES)} autres"] if len(loi) > EXEMPLES
+                                            else []))
+            morceaux.append(f"{cites} {'portent' if len(loi) > 1 else 'porte'} de plein droit la compétence « {nom} », "
+                            f"que la loi confie à toute intercommunalité à fiscalité propre, même si le registre des "
+                            f"groupements ne la déclare pas")
         if pivots:
             cites = _liste(noms[:EXEMPLES] + ([f"{formater(len(noms) - EXEMPLES)} autres"] if len(noms) > EXEMPLES
                                               else []))
@@ -1118,8 +1214,33 @@ class Chaines:
                             if e.get("source") and e["source"] != "droit"})
         if liens:
             sources = sorted(set(sources) | {"S342", "S302"} | {s for a in acteurs.values() for s in a.get("sources", [])})
-        return {"territoire": {"type": t.type, "code": t.code, "nom": t.nom},
-                "politiques": politiques, "acteurs": acteurs, "sources": sources, "liens": liens}
+        x = {"territoire": {"type": t.type, "code": t.code, "nom": t.nom},
+             "politiques": politiques, "acteurs": acteurs, "sources": sources, "liens": liens}
+        # Fenêtre « Acteurs » : relations typées et circuits de décision (contenus/reseau.yaml).
+        ta = self._retenir(self._acteur_collectivite("ta"), acteurs) if self.r.service("ta") else None
+        x["reseau"] = reseau.construire(x, self.reseau_reg, a_la_carte=self.a_la_carte,
+                                        subventions=self._subventions_par_acteur(t, liens), ta=ta)
+        if any(r["source"] == "S209" for r in x["reseau"]["relations"]):
+            x["sources"] = sorted(set(x["sources"]) | {"S209"})
+        return x
+
+    def _subventions_par_acteur(self, t, liens: dict | None) -> dict:
+        """Projets aidés par l'État (DETR, DSIL) dont le territoire ou un de ses groupements est bénéficiaire."""
+        ids = []
+        if t.type == "commune" and self.r.siren_de.get(t.code):
+            ids.append((f"c:{t.code}", self.r.siren_de[t.code]))
+        elif t.type == "epci":
+            ids.append((f"g:{t.code}", t.code))
+        ids += [(g["acteur"], g["acteur"][2:]) for g in (liens or {}).get("groupements") or []]
+        sortie = {}
+        for a, siren in ids:
+            projets = self.projets_par_siren.get(siren) or []
+            if projets:
+                annees = sorted({str(p["exercice"]) for p in projets if p.get("exercice")})
+                sortie[a] = {"nombre": len(projets),
+                             "dispositifs": sorted({p["dispositif"] for p in projets if p.get("dispositif")}),
+                             "periode": (annees[0] if len(annees) == 1 else f"{annees[0]}-{annees[-1]}") if annees else None}
+        return sortie
 
 
 def chaines_politiques(con, p, cfg=CONFIG) -> tuple[dict, dict | None]:

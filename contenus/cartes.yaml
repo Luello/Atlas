@@ -63,3 +63,10 @@ categories:
     productif: {libelle: "Agriculture, industrie, construction", couleur: "#2c6db0", activites: [AZ, C1, C2, C3, C4, C5, DE, FZ]}
     marchand: {libelle: "Commerce, transports, services marchands", couleur: "#c0612b", activites: [GZ, HZ, IZ, JZ, KZ, LZ, MN, RU]}
     public: {libelle: "Administration, enseignement, santé, action sociale", couleur: "#3f8f5a", activites: [OQ]}
+  # Taux communal de taxe foncière sur le bâti (S363), dernière année face à la première : deux sens et un gris neutre,
+  # mêmes couleurs que les barres « relevés, abaissés, inchangés » du thème. Trio vérifié deux à deux (écart d'au moins
+  # 17 pour chaque vision des couleurs). Proposition à valider par T.
+  evolution_taux:
+    releve: {libelle: Taux relevé, couleur: "#2f5d8c"}
+    abaisse: {libelle: Taux abaissé, couleur: "#c9962e"}
+    inchange: {libelle: Même taux, couleur: "#d8d4c8"}

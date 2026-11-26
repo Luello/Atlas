@@ -1,0 +1,90 @@
+# Carte tactique de l'onglet « Territoire » (demandes de T des 17 et 18 novembre ; réponses du 18 novembre) : une
+# problématique (« planche ») posée sur la carte, lue en six registres reliés entre eux. La plateforme rapproche,
+# l'agent conclut : aucune note, aucun classement, aucune prévision, aucune recommandation. Chaque élément porte sa
+# source ; ce qui manque est dit « à charger », jamais deviné.
+#
+# Les registres répondent aux besoins des agents recensés le 16 novembre (propositions/postes-besoins-fonctions.md) :
+# lire vite son territoire, savoir qui fait quoi, connaître ce qui s'impose, trouver les moyens, voir ce qui est
+# engagé, anticiper. Brouillon du prototype, à valider par T.
+registres:
+  - {id: territoire, nom: Le territoire, question: "Qu'y a-t-il ici ?", besoin: "Lire vite son territoire"}
+  - {id: acteurs, nom: Les acteurs, question: "Qui fait quoi ?", besoin: "Savoir qui est compétent, décide, finance, contrôle, et qui appeler"}
+  - {id: regles, nom: Les règles, question: "Qu'est-ce qui s'impose ?", besoin: "Connaître le droit, les documents et les risques qui encadrent l'action"}
+  - {id: moyens, nom: Les moyens, question: "Avec quel argent, quels dispositifs ?", besoin: "Trouver les ressources : budgets, taxes, programmes"}
+  - {id: projets, nom: Les projets, question: "Qu'est-ce qui est engagé ?", besoin: "Voir les projets aidés et les marchés en cours"}
+  - {id: calendrier, nom: Le calendrier, question: "Quand ?", besoin: "Anticiper : mandats, conventions, fins de marchés"}
+
+# Rôles des acteurs : les clés des chaînes publiées (contenus/politiques.yaml).
+roles:
+  competent: Exerce la compétence
+  decide: Délibère
+  met_en_oeuvre: Met en œuvre
+  finance: Finance
+  controle: Contrôle
+
+echelles:
+  departement: Département
+  epci: Intercommunalité
+  commune: Commune
+
+planches:
+  economie:
+    titre: Accueillir une activité économique
+    questions:
+      departement: Qui porte le développement économique, et où se trouvent les emplois ?
+      epci: Quelles dynamiques et quelles complémentarités entre les communes ?
+      commune: Quels atouts, quelles contraintes, quelles marges de manœuvre ici ?
+    # Politique dont la chaîne d'acteurs est lue en entier ; les autres, pour les rôles indiqués.
+    politique: economie
+    politiques:
+      economie: [competent, decide, met_en_oeuvre, finance, controle]
+      urbanisme: [competent, decide]
+      eau: [competent]
+      energie: [competent]
+      mobilite: [competent]
+    # Lignes de l'état des lieux des fiches, par registre : source, et un mot de la ligne quand la source en a plusieurs.
+    lignes:
+      territoire: [[S027], [S026], [S042], [S347], [S049], [S316], [S077, consommés], [S079], [S355], [S148]]
+      regles: [[S077, cohérence], [S117], [S116]]
+      moyens: [[S353], [S151, recettes], [S354], [S309, Petites villes]]
+      projets: [[S209], [S352]]
+    lieux: [etablissement, gare, friche, risque]
+    a_charger:
+      - registre: regles
+        texte: Zonage du plan local d'urbanisme et servitudes d'utilité publique.
+        source: Géoportail de l'urbanisme
+      - registre: regles
+        texte: Contours des zones inondables et des plans de prévention des risques.
+        source: Géorisques
+      - registre: territoire
+        texte: Inventaire des zones d'activité économique (article L. 318-8-2 du code de l'urbanisme) et position des friches.
+        source: inventaires des intercommunalités ; Cartofriches
+      - registre: moyens
+        texte: Zonages qui ouvrent des droits (France Ruralités Revitalisation, opérations de revitalisation de territoire).
+        source: Zonages de l'ANCT
+  mobilite:
+    titre: Mobilité et desserte
+    questions:
+      departement: Qui organise quoi, et quelles grandes dessertes relient le territoire ?
+      epci: Comment les communes sont-elles reliées entre elles et aux pôles d'emploi ?
+      commune: Par quoi la commune est-elle desservie, et qui en décide ?
+    politique: mobilite
+    politiques:
+      mobilite: [competent, decide, met_en_oeuvre, finance, controle]
+      urbanisme: [competent]
+    lignes:
+      territoire: [[S355], [S026], [S027], [S085, Équipements], [S312]]
+      regles: [[S077, cohérence]]
+      moyens: [[S354], [S353], [S309, France services]]
+      projets: [[S209], [S352]]
+    lieux: [gare, arret]
+    a_charger:
+      - registre: territoire
+        texte: Aménagements cyclables et aires de covoiturage.
+        source: Base nationale des aménagements cyclables ; base nationale des lieux de covoiturage
+      - registre: territoire
+        texte: Trafic sur les routes nationales et départementales.
+        source: comptages routiers de l'État et du département
+      - registre: regles
+        texte: Plan de mobilité et zones à faibles émissions, quand ils existent.
+        source: documents locaux

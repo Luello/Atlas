@@ -13,6 +13,7 @@ from ..indicateurs import nombre
 from .base import (
     Portee,
     _a_colonnes,
+    _millesime_url,
     _num,
     _par_commune,
     _vers_communes,
@@ -418,6 +419,139 @@ def vues_logement_social(con, p: Portee) -> dict:
                           "periode": m.group(1) if m else None, "notes": [], "lecture": None,
                           "lignes": [{"libelle": a, "valeur_texte": fait_sru(b)} for a, b in faits
                                      if b and str(b).strip()]}]
+    return sortie
+
+
+PIECES_RPLS = [("1", "1 pièce"), ("2", "2 pièces"), ("3", "3 pièces"), ("4", "4 pièces"), ("5", "5 pièces et plus")]
+ORIGINES_RPLS = [("1", "Construits par le bailleur"), ("2", "Achetés, avec travaux"), ("3", "Achetés, sans travaux"),
+                 ("4", "Achetés sur plan (VEFA)")]  # codes du dictionnaire du producteur, dans leur ordre
+ETIQUETTES_DPE = list("ABCDEFG")
+CHAMP_RPLS = (
+    "Logements déclarés par les bailleurs sociaux au 1er janvier, loués ou non (le fichier ouvert ne le dit pas) ; "
+    "les logements non conventionnés des sociétés d'économie mixte n'y sont pas. Ce n'est pas l'inventaire de la loi "
+    "SRU, qui compte autrement (foyers, logements conventionnés de particuliers)."
+)
+
+
+def _financement_rpls(code: str, libelle: str) -> str:
+    """Libellé du producteur, sans l'équivalent outre-mer (« PLUS/LLS dans les DOM » → « PLUS ») ; majuscule
+    initiale."""
+    lib = re.sub(r"\s*/\s*[^/]*dans les DOM\s*$", "", str(libelle or code).strip()) or str(code)
+    return lib[:1].upper() + lib[1:]
+
+
+def vues_parc_social(con, p: Portee) -> dict:
+    """Répertoire des logements des bailleurs sociaux (S360), logement par logement, au 1er janvier du millésime :
+    combien, où (quartiers prioritaires), de quelle taille, de quel financement (une idée du niveau de loyer, que le
+    fichier ne publie pas), de quelle étiquette énergie, et entrés quand dans le parc.
+
+    Une commune absente du fichier n'a pas de vue (rien n'est déduit). Les répartitions suivent la règle de
+    diffusion : sous le seuil, le détail n'est pas publié. Catégories dans l'ordre des codes du producteur."""
+    if not _a_colonnes(con, "brut_S360", "DEPCOM", "NBPIECE", "FINAN_CODE", "DPEENERGIE", "QPV_CODE", "PATRIMOINE"):
+        return {}
+    annee = _millesime_url("S360")
+    au = f"au 1er janvier {annee}" if annee else "au 1er janvier du millésime"
+    lignes = _vers_communes(con, _par_commune(
+        con, "SELECT DEPCOM, NBPIECE, PATRIMOINE, ORIGINE, FINAN_CODE, FINAN_LIBELLE, CONV, DPEENERGIE, QPV_CODE, "
+             "TYPECONST_CODE FROM brut_S360"))
+    financements: dict[str, str] = {}
+    for ls in lignes.values():
+        for r in ls:
+            if r[3] is not None:  # (pièces, entrée, origine, code de financement, libellé, …)
+                financements.setdefault(str(r[3]).strip(), _financement_rpls(r[3], r[4]))
+    ordre_fin = sorted(financements, key=lambda c: (len(c), c))
+    entrees = [int(annee) - 10 + i for i in range(10)] if annee else []
+
+    def compter(codes: list[str]) -> dict | None:
+        # Échelles ordonnées (pièces, étiquettes) : un zéro est montré, il dit quelque chose ; le financement,
+        # nominal, ne garde que les catégories présentes.
+        c = {"total": 0, "qpv": 0, "conv": 0, "maisons": 0, "etudiants": 0,
+             "pieces": {k: 0 for k, _ in PIECES_RPLS}, "fin": {}, "dpe": dict.fromkeys(ETIQUETTES_DPE, 0),
+             "dpe_inconnu": 0, "entrees": {}}
+        for code in codes:
+            for pieces, patri, origine, fin, _, conv, dpe, qpv, typ in lignes.get(code, []):
+                c["total"] += 1
+                c["qpv"] += str(qpv).strip() == "1"
+                c["conv"] += str(conv).strip() == "1"
+                c["maisons"] += str(typ).strip() == "I"
+                c["etudiants"] += str(typ).strip() == "E"
+                n = _num(pieces)
+                if n:
+                    k = str(min(int(n), 5))
+                    c["pieces"][k] = c["pieces"].get(k, 0) + 1
+                if fin is not None:
+                    k = str(fin).strip()
+                    c["fin"][k] = c["fin"].get(k, 0) + 1
+                e = str(dpe or "").strip().upper()
+                if e in ETIQUETTES_DPE:
+                    c["dpe"][e] = c["dpe"].get(e, 0) + 1
+                else:
+                    c["dpe_inconnu"] += 1
+                a = _num(patri)
+                if a and int(a) in entrees:
+                    o = str(origine).strip() if str(origine).strip() in dict(ORIGINES_RPLS) else "0"
+                    c["entrees"].setdefault(o, [0] * len(entrees))[entrees.index(int(a))] += 1
+        return c if c["total"] else None
+
+    dep = compter(p.communes_de(p.departement))
+    sortie: dict = {}
+    for t in p.tous:
+        c = compter(p.communes_de(t))
+        if not c:
+            continue
+        tot = c["total"]
+
+        def part(n: int, tot: int = tot) -> str:
+            return f"{formater(n)} ({formater(100 * n / tot, 1)} %)"
+
+        faits = [("Logements des bailleurs sociaux", formater(tot)),
+                 ("dont en quartier prioritaire (déclaré par le bailleur)", part(c["qpv"])),
+                 ("dont conventionnés (ouvrant droit à l'APL)", part(c["conv"])),
+                 ("dont maisons individuelles", part(c["maisons"]))]
+        if c["etudiants"]:
+            faits.append(("dont logements étudiants", part(c["etudiants"])))
+        vues = [{"id": "parc_social", "type": "faits", "titre": "Parc des bailleurs sociaux", "source": "S360",
+                 "periode": annee,
+                 "lecture": f"{formater(tot)} logements des bailleurs sociaux {au}"
+                            + (f", dont {formater(c['qpv'])} en quartier prioritaire." if c["qpv"] else "."),
+                 "notes": [CHAMP_RPLS],
+                 "lignes": [{"libelle": a, "valeur_texte": b} for a, b in faits]}]
+        def ref(cle: str, t=t) -> list:
+            return [] if t.type == "departement" or not dep else [(p.departement.nom, dep[cle])]
+
+        vues.append(repartition("parc_social_pieces", "Logements sociaux selon le nombre de pièces", "S360", annee,
+                                PIECES_RPLS, c["pieces"], ref("pieces"), unite="logements", recensement=False))
+        cats_fin = [(k, financements[k]) for k in ordre_fin]
+        v = repartition("parc_social_financement", "Logements sociaux selon leur financement initial", "S360", annee,
+                        cats_fin, c["fin"], ref("fin"), unite="logements", recensement=False)
+        if v["type"] == "repartition":
+            v["notes"] = ["Financement d'origine, dans l'ordre des codes du producteur : des prêts actuels (PLAI pour "
+                          "les ménages les plus modestes, PLUS, PLS) aux financements d'avant leur création (HBM, "
+                          "HLM/O). Il donne une idée du niveau de loyer, que le fichier ne publie pas.", *v["notes"]]
+        vues.append(v)
+        v = repartition("parc_social_dpe", "Logements sociaux selon leur étiquette énergie", "S360", annee,
+                        [(e, f"Étiquette {e}") for e in ETIQUETTES_DPE], c["dpe"], ref("dpe"),
+                        unite="logements", recensement=False)
+        if v["type"] == "repartition":
+            v["notes"] = ["Dernier diagnostic de performance énergétique déclaré par le bailleur ; ceux établis avant "
+                          "la réforme du diagnostic ne se comparent pas tout à fait aux récents."
+                          + (f" {formater(c['dpe_inconnu'])} logements sans étiquette déclarée ne sont pas comptés."
+                             if c["dpe_inconnu"] else ""), *v["notes"]]
+        vues.append(v)
+        if entrees and c["entrees"]:
+            cats = [(lib, c["entrees"].get(k, [0] * len(entrees))) for k, lib in [*ORIGINES_RPLS,
+                                                                                 ("0", "Origine non renseignée")]]
+            n = sum(sum(v) for _, v in cats)
+            construits = sum(c["entrees"].get("1", []))
+            vues.append(empilees(
+                "parc_social_entrees", "Logements sociaux entrés dans le parc, par année", "S360", "logements",
+                [str(a) for a in entrees], cats,
+                f"{formater(n)} des logements présents {au} sont entrés dans le parc depuis {entrees[0]}, dont "
+                f"{formater(construits)} construits par le bailleur.",
+                ["Année d'entrée dans le patrimoine du bailleur. Seuls les logements encore présents au 1er janvier "
+                 "sont comptés : ceux vendus ou démolis depuis n'y figurent pas, et un logement vendu d'un bailleur à "
+                 "un autre peut compter à la date de cette vente.", CHAMP_RPLS]))
+        sortie[t.cle] = vues
     return sortie
 
 

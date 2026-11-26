@@ -1,0 +1,344 @@
+# Acteurs et lieux posés sur la carte, par grand thème : proposition du prototype, à valider par T (demande du
+# 18 novembre au soir : « les points d'intérêt doivent être liés à la thématique ; rien ne doit être proposé au hasard,
+# sans pouvoir être justifié et approfondi »).
+#
+# Chaque lieu porte trois codes visuels, chacun pour une seule question :
+#   - la FORME (silhouette en volume) dit ce qu'est le lieu : un hôtel de ville, un guichet, une usine, une gare… ;
+#   - la COULEUR DU TOIT dit qui est derrière : une collectivité, l'État, la protection sociale, un employeur… ;
+#   - le SOCLE dit jusqu'où il agit : rien pour la commune, une marche par échelon (intercommunalité ou bassin,
+#     arrondissement ou département, région).
+# La taille d'un lieu ne dit rien : toutes les maquettes ont la même emprise (aucun classement, RG20).
+#
+# Un lieu entre dans un thème parce que sa mission répond à la question de ce thème (« mission » ci-dessous, écrite
+# d'après le nom officiel du service et sa fiche sur Service-public.fr). Un type absent de cette liste n'est pas
+# posé sur la carte.
+
+statut: proposition, à valider par T
+
+familles:
+  collectivite:
+    nom: Collectivités et groupements
+    detail: Des élus, un budget, des compétences fixées par la loi.
+  etat:
+    nom: Services de l'État
+    detail: Préfecture, directions et unités de l'État, finances publiques.
+  justice:
+    nom: Justice et accès au droit
+    detail: Juridictions et lieux d'information sur le droit.
+  securite:
+    nom: Sécurité publique
+    detail: Gendarmerie, police nationale et police municipale.
+  social:
+    nom: Protection sociale et accès aux droits
+    detail: Caisses de sécurité sociale, action sociale, guichets d'accompagnement.
+  emploi:
+    nom: Emploi, formation et insertion
+    detail: Service public de l'emploi, insertion des jeunes, formation des adultes.
+  professions:
+    nom: Chambres et organismes professionnels
+    detail: Chambres consulaires et organismes qui représentent ou accompagnent une profession.
+  employeur_prive:
+    nom: Employeurs privés
+    detail: Établissements employeurs d'entreprises, hors économie sociale et solidaire.
+  employeur_public:
+    nom: Employeurs publics
+    detail: Établissements employeurs de personnes morales de droit public (catégorie juridique 7 du répertoire SIRENE).
+  employeur_ess:
+    nom: Employeurs de l'économie sociale et solidaire
+    detail: Établissements employeurs d'unités que le répertoire SIRENE rattache à l'économie sociale et solidaire.
+  transport:
+    nom: Gares
+    detail: Gares voyageurs desservies selon les horaires publiés.
+
+formes:
+  mairie: Hôtel de ville
+  siege: Siège d'une collectivité
+  prefecture: Préfecture ou sous-préfecture
+  administration: Bureau d'une administration
+  guichet: Guichet d'accueil du public
+  justice: Juridiction
+  securite: Caserne ou commissariat
+  chambre: Chambre ou organisme professionnel
+  ferme: Exploitation agricole
+  usine: Industrie, énergie, eau
+  atelier: Construction
+  commerce: Commerce, hébergement, restauration
+  entrepot: Transport et entreposage
+  bureau: Bureaux et services
+  ecole: Enseignement
+  soin: Santé et action sociale
+  gare: Gare
+
+ressorts:
+  commune: {nom: La commune, socle: 0}
+  bassin: {nom: Quelques communes autour du lieu, socle: 1}
+  epci: {nom: L'intercommunalité, socle: 1}
+  arrondissement: {nom: L'arrondissement, socle: 2}
+  departement: {nom: Le département, socle: 2}
+  # Une juridiction dont le ressort réunit plusieurs départements, sans être la région (tribunal administratif).
+  departements: {nom: Plusieurs départements, socle: 3}
+  region: {nom: La région, socle: 3}
+
+themes:
+  population: Où l'on déclare les naissances et les décès, où se prépare le recensement, où se suivent la petite enfance et l'autonomie.
+  cohesion: Où trouver une aide, un accompagnement, un accès aux droits.
+  economie: Qui emploie, qui accompagne les entreprises et les demandeurs d'emploi.
+  logement: Qui conseille et finance la rénovation et l'amélioration de l'habitat.
+  services: Où accomplir ses démarches, où se rendre pour sa sécurité, d'où partir en train.
+  environnement: Qui veille sur l'environnement, l'énergie et le patrimoine.
+  institutions: Où siègent les collectivités, l'État, ses comptables et ses juridictions.
+
+# Types de l'annuaire de l'administration (Service-public.fr), par leur code.
+types:
+  mairie:
+    {famille: collectivite, forme: mairie, ressort: commune, themes: [institutions, population, services],
+     mission: "Siège de la commune : conseil municipal, état civil, élections ; elle prépare le recensement de la population avec l'INSEE."}
+  epci:
+    {famille: collectivite, forme: siege, ressort: epci, themes: [institutions, economie, environnement],
+     mission: "Siège de l'intercommunalité : conseil communautaire et services qui exercent les compétences que les communes lui ont confiées."}
+  cg:
+    {famille: collectivite, forme: siege, ressort: departement, themes: [institutions, cohesion],
+     mission: "Siège du Département : conseil départemental, action sociale, routes départementales, collèges."}
+  cr:
+    {famille: collectivite, forme: siege, ressort: region, themes: [institutions, economie],
+     mission: "Siège de la Région : conseil régional, développement économique, transports régionaux, lycées, formation professionnelle."}
+  ccas:
+    {famille: collectivite, forme: guichet, ressort: commune, themes: [cohesion],
+     mission: "Centre communal d'action sociale : action sociale de la commune, aide et accompagnement des personnes en difficulté."}
+  police_municipale:
+    {famille: securite, forme: securite, ressort: commune, themes: [services],
+     mission: "Police municipale : agents de la commune, sous l'autorité du maire."}
+  prefecture:
+    {famille: etat, forme: prefecture, ressort: departement, themes: [institutions],
+     mission: "Préfecture du département : représentation de l'État, contrôle de légalité des actes des collectivités."}
+  prefecture_region:
+    {famille: etat, forme: prefecture, ressort: region, themes: [institutions],
+     mission: "Préfecture de région : coordination des services de l'État dans la région."}
+  sous_pref:
+    {famille: etat, forme: prefecture, ressort: arrondissement, themes: [institutions, services],
+     mission: "Sous-préfecture : représentation de l'État dans l'arrondissement."}
+  point_accueil_numerique:
+    {famille: etat, forme: guichet, ressort: arrondissement, themes: [services],
+     mission: "Point d'accueil numérique : aide aux démarches en ligne (titres, permis, cartes grises)."}
+  dr_fip:
+    {famille: etat, forme: administration, ressort: region, themes: [institutions],
+     mission: "Direction régionale des finances publiques : gestion fiscale, comptabilité publique, conseil aux collectivités."}
+  tresorerie:
+    {famille: etat, forme: administration, ressort: bassin, themes: [institutions],
+     mission: "Service de gestion comptable : comptable public des collectivités, qui paie leurs dépenses et recouvre leurs recettes."}
+  paierie_departementale:
+    {famille: etat, forme: administration, ressort: departement, themes: [institutions],
+     mission: "Paierie départementale : comptable public du Département."}
+  sip:
+    {famille: etat, forme: guichet, ressort: bassin, themes: [services],
+     mission: "Service des impôts des particuliers : impôt sur le revenu, taxes des particuliers."}
+  sie:
+    {famille: etat, forme: administration, ressort: bassin, themes: [economie],
+     mission: "Service des impôts des entreprises : déclarations et paiements fiscaux des entreprises."}
+  ddets:
+    {famille: etat, forme: administration, ressort: departement, themes: [economie, cohesion],
+     mission: "Direction départementale de l'emploi, du travail et des solidarités : politiques de l'emploi, du travail et de l'insertion."}
+  dreal_ut:
+    {famille: etat, forme: administration, ressort: departement, themes: [environnement, logement],
+     mission: "Unité départementale de la DREAL : environnement, installations classées, aménagement et logement."}
+  draf:
+    {famille: etat, forme: administration, ressort: region, themes: [economie, environnement],
+     mission: "Direction régionale de l'alimentation, de l'agriculture et de la forêt."}
+  sdac:
+    {famille: etat, forme: administration, ressort: departement, themes: [environnement],
+     mission: "Unité départementale de l'architecture et du patrimoine : avis sur les travaux aux abords des monuments historiques."}
+  service_navigation:
+    {famille: etat, forme: administration, ressort: region, themes: [environnement],
+     mission: "Voies navigables de France : gestion des canaux et rivières navigables."}
+  asn:
+    {famille: etat, forme: administration, ressort: region, themes: [environnement],
+     mission: "Autorité de sûreté nucléaire et de radioprotection : contrôle de la sûreté nucléaire et de la radioprotection."}
+  ademe:
+    {famille: etat, forme: administration, ressort: region, themes: [environnement, logement],
+     mission: "Agence de la transition écologique : énergie, déchets, économie circulaire, rénovation."}
+  ars:
+    {famille: etat, forme: administration, ressort: region, themes: [services],
+     mission: "Agence régionale de santé : organisation de l'offre de soins et de la santé publique."}
+  ars_antenne:
+    {famille: etat, forme: administration, ressort: departement, themes: [services],
+     mission: "Délégation départementale de l'agence régionale de santé."}
+  inspection_academique:
+    {famille: etat, forme: administration, ressort: departement, themes: [services, population],
+     mission: "Services départementaux de l'Éducation nationale : écoles et collèges du département."}
+  anah:
+    {famille: etat, forme: guichet, ressort: departement, themes: [logement],
+     mission: "Agence nationale de l'habitat : aides à la rénovation et à l'amélioration des logements."}
+  bureau_de_douane:
+    {famille: etat, forme: administration, ressort: bassin, themes: [economie],
+     mission: "Bureau de douane : formalités des entreprises, dont la viticulture."}
+  drddi:
+    {famille: etat, forme: administration, ressort: region, themes: [economie],
+     mission: "Direction régionale des douanes."}
+  bdf:
+    {famille: etat, forme: guichet, ressort: departement, themes: [economie, cohesion],
+     mission: "Banque de France : accueil des particuliers (surendettement) et des entreprises."}
+  ta:
+    {famille: justice, forme: justice, ressort: departements, themes: [institutions],
+     mission: "Tribunal administratif : juge des litiges avec les administrations, dont les collectivités. Celui de Dijon juge pour la Côte-d'Or, la Nièvre, la Saône-et-Loire et l'Yonne (code de justice administrative, article R. 221-3)."}
+  ti:
+    {famille: justice, forme: justice, ressort: bassin, themes: [institutions, services],
+     mission: "Tribunal de proximité : litiges civils du quotidien."}
+  te:
+    {famille: justice, forme: justice, ressort: departement, themes: [cohesion],
+     mission: "Tribunal pour enfants."}
+  mjd:
+    {famille: justice, forme: guichet, ressort: bassin, themes: [cohesion, services],
+     mission: "Maison de justice et du droit : information juridique gratuite, médiation, accès au droit."}
+  point_justice:
+    {famille: justice, forme: guichet, ressort: bassin, themes: [cohesion],
+     mission: "Point-justice : information juridique gratuite et orientation."}
+  bav:
+    {famille: justice, forme: guichet, ressort: departement, themes: [cohesion],
+     mission: "Bureau d'aide aux victimes."}
+  gendarmerie:
+    {famille: securite, forme: securite, ressort: bassin, themes: [services],
+     mission: "Brigade de gendarmerie : sécurité publique des communes de sa circonscription."}
+  commissariat_police:
+    {famille: securite, forme: securite, ressort: bassin, themes: [services],
+     mission: "Commissariat de police nationale."}
+  gendarmerie_departementale:
+    {famille: securite, forme: securite, ressort: departement, themes: [services],
+     mission: "Groupement de gendarmerie départementale."}
+  france_services:
+    {famille: social, forme: guichet, ressort: bassin, themes: [services, cohesion],
+     mission: "France services : un accueil qui aide aux démarches de plusieurs organismes (Caf, Assurance maladie, Finances publiques, France Travail…)."}
+  caf:
+    {famille: social, forme: guichet, ressort: departement, themes: [cohesion, logement],
+     mission: "Caisse d'allocations familiales : prestations familiales, aides au logement, revenu de solidarité active."}
+  cpam:
+    {famille: social, forme: guichet, ressort: departement, themes: [cohesion, services],
+     mission: "Caisse primaire d'assurance maladie : remboursement des soins, droits à l'assurance maladie."}
+  msa:
+    {famille: social, forme: guichet, ressort: departement, themes: [cohesion],
+     mission: "Mutualité sociale agricole : protection sociale des exploitants et salariés agricoles."}
+  mds:
+    {famille: social, forme: guichet, ressort: bassin, themes: [cohesion],
+     mission: "Espace solidarités du Département : action sociale, protection de l'enfance, insertion."}
+  pmi:
+    {famille: social, forme: guichet, ressort: bassin, themes: [population, cohesion],
+     mission: "Protection maternelle et infantile : suivi des futures mères et des jeunes enfants."}
+  mda:
+    {famille: social, forme: guichet, ressort: departement, themes: [population, cohesion],
+     mission: "Maison départementale de l'autonomie : accueil des personnes âgées et des personnes handicapées."}
+  pif:
+    {famille: social, forme: guichet, ressort: bassin, themes: [cohesion],
+     mission: "Point info famille : information des familles."}
+  pcb:
+    {famille: social, forme: guichet, ressort: bassin, themes: [cohesion],
+     mission: "Point conseil budget : conseil gratuit aux ménages en difficulté financière."}
+  fr_renov:
+    {famille: social, forme: guichet, ressort: bassin, themes: [logement],
+     mission: "Espace conseil France Rénov' : conseil gratuit sur la rénovation énergétique du logement."}
+  caue:
+    {famille: professions, forme: chambre, ressort: departement, themes: [logement, environnement],
+     mission: "Conseil d'architecture, d'urbanisme et de l'environnement : conseil gratuit aux particuliers et aux collectivités."}
+  crous:
+    {famille: social, forme: guichet, ressort: region, themes: [cohesion, logement],
+     mission: "Centre régional des œuvres universitaires et scolaires : logement, restauration et bourses des étudiants."}
+  cij:
+    {famille: emploi, forme: guichet, ressort: bassin, themes: [cohesion],
+     mission: "Info Jeunes : information des jeunes (études, emploi, logement, santé)."}
+  cio:
+    {famille: emploi, forme: guichet, ressort: bassin, themes: [services],
+     mission: "Centre d'information et d'orientation de l'Éducation nationale."}
+  france_travail:
+    {famille: emploi, forme: guichet, ressort: bassin, themes: [economie, cohesion],
+     mission: "France Travail : inscription et accompagnement des demandeurs d'emploi, recrutements des entreprises."}
+  mission_locale:
+    {famille: emploi, forme: guichet, ressort: bassin, themes: [economie, cohesion],
+     mission: "Mission locale : insertion professionnelle et sociale des jeunes de 16 à 25 ans."}
+  maison_emploi:
+    {famille: emploi, forme: guichet, ressort: bassin, themes: [economie],
+     mission: "Maison de l'emploi et de la formation."}
+  greta:
+    {famille: emploi, forme: ecole, ressort: departement, themes: [economie],
+     mission: "Greta : formation continue des adultes, par l'Éducation nationale."}
+  afpa:
+    {famille: emploi, forme: ecole, ressort: region, themes: [economie],
+     mission: "Agence nationale pour la formation professionnelle des adultes."}
+  agefiph:
+    {famille: emploi, forme: guichet, ressort: region, themes: [economie, cohesion],
+     mission: "Association de gestion du fonds pour l'insertion professionnelle des personnes handicapées."}
+  cci:
+    {famille: professions, forme: chambre, ressort: departement, themes: [economie],
+     mission: "Chambre de commerce et d'industrie : représentation et accompagnement des entreprises du commerce, de l'industrie et des services."}
+  chambre_metier_reg:
+    {famille: professions, forme: chambre, ressort: region, themes: [economie],
+     mission: "Chambre de métiers et de l'artisanat : représentation et accompagnement des artisans."}
+  chambre_agriculture:
+    {famille: professions, forme: chambre, ressort: region, themes: [economie, environnement],
+     mission: "Chambre d'agriculture : représentation et accompagnement des exploitants agricoles."}
+  safer:
+    {famille: professions, forme: chambre, ressort: region, themes: [economie, environnement],
+     mission: "Société d'aménagement foncier et d'établissement rural : marché des terres agricoles, droit de préemption rural."}
+  artisanat_reg:
+    {famille: professions, forme: chambre, ressort: region, themes: [economie],
+     mission: "Organisation professionnelle des artisans et petites entreprises du bâtiment."}
+  cdg:
+    {famille: collectivite, forme: administration, ressort: departement, themes: [institutions],
+     mission: "Centre de gestion de la fonction publique territoriale : recrutement et carrière des agents des collectivités."}
+  ad:
+    {famille: collectivite, forme: administration, ressort: departement, themes: [institutions, environnement],
+     mission: "Archives départementales : conservation et communication des archives publiques."}
+  bibli:
+    {famille: collectivite, forme: administration, ressort: departement, themes: [services],
+     mission: "Médiathèque départementale : appui aux bibliothèques des communes."}
+
+# Lieux qui ne viennent pas de l'annuaire.
+employeurs:
+  source: S347
+  themes: [economie]
+  mission: "Établissement qui emploie des salariés sur place : il fait l'emploi du territoire et en montre l'activité. Seules les personnes morales sont nommées (répertoire SIRENE) ; les entrepreneurs individuels ne sont jamais montrés."
+  # Trois paliers d'affichage, selon la tranche d'effectif du répertoire (jamais devinée) : de loin (département,
+  # intercommunalités), les établissements d'au moins 50 salariés (tranches « 21 » et au-delà) ; à l'échelle des
+  # communes, ceux d'au moins 10 salariés (« 11 » et au-delà) ; à l'échelle des rues, tous les établissements employeurs.
+  tranche_de_loin: "21"
+  tranche_communes: "11"
+  # Un employeur entre aussi dans le thème dont son activité relève (code NAF, par préfixe) ou que sa catégorie
+  # juridique désigne : un hôpital est un lieu de soins, une crèche un lieu de la petite enfance, un bailleur social
+  # un acteur du logement.
+  themes_par_activite:
+    "35": [environnement]
+    "36": [environnement]
+    "37": [environnement]
+    "38": [environnement]
+    "39": [environnement]
+    "49.1": [services]
+    "49.3": [services]
+    "85": [services]
+    "86": [services]
+    "87": [cohesion]
+    "88": [cohesion]
+    "88.91": [population, cohesion]
+  themes_par_categorie:
+    "5546": [logement]
+    "5547": [logement]
+    "5646": [logement]
+    "5647": [logement]
+    "7371": [logement]
+  # Forme selon la section de la NAF rév. 2 (divisions 01 à 99).
+  sections:
+    ferme: [A]
+    usine: [B, C, D, E]
+    atelier: [F]
+    commerce: [G, I]
+    entrepot: [H]
+    bureau: [J, K, L, M, N, R, S, T, U]
+    soin: [Q]
+    ecole: [P]
+    administration: [O]
+gares:
+  source: S355
+  themes: [services]
+  famille: transport
+  forme: gare
+  ressort: bassin
+  mission: "Gare voyageurs, d'après les horaires publiés sur transport.data.gouv.fr."
+patrimoine:
+  themes: [environnement]
+  mission: "Monument historique ou musée de France (bases Mérimée et Muséofile du ministère de la Culture). Autour d'un monument historique, les travaux sont encadrés dans ses abords : à défaut de périmètre délimité, les immeubles visibles depuis le monument ou en même temps que lui, à moins de 500 mètres (code du patrimoine, article L. 621-30). Une contrainte de l'aménagement et du cadre de vie."

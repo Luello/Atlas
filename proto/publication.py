@@ -21,15 +21,20 @@ from . import anomalies as detecteurs
 from . import (
     anticiper,
     approfondissement,
+    blasons,
     calques,
+    carte_acteurs,
     cartographie,
+    competences,
     enjeux,
     etat_des_lieux,
     methode,
     nuances,
     patrimoine,
     photos,
+    plan,
     politiques,
+    sous_themes,
 )
 from .acquisition import charger_contrats, lire_verrou
 from .chargement import colonnes, existe
@@ -83,21 +88,33 @@ def sources_publiees(contrats: dict, verrou: dict, familles: dict[str, str] | No
     return sortie
 
 
-def publier_acteurs(con, sortie: Path, portee, sources: dict, prov: dict, slugs: dict) -> dict:
+def publier_acteurs(con, sortie: Path, portee, sources: dict, prov: dict, slugs: dict,
+                    verrou: dict | None = None) -> dict:
     """Politiques lues par acteur : un fichier par territoire, demandé à l'ouverture de l'onglet « Acteurs », et un
     fichier commun (rôles, organisations, collectivités et services de l'État), demandé une fois."""
     territoires, commun = politiques.chaines_politiques(con, portee)
     if not commun:
         return {"territoires": 0}
     dossiers = {"commune": "communes", "epci": "intercommunalites", "departement": "departements"}
+    # Blasons des communes (Wikimedia Commons), chacun avec son auteur et sa licence ; ni blason ni logo pour les
+    # autres acteurs (droits vérifiés : propositions/blasons-et-logos.md).
+    armoiries = blasons.publier(sortie, [t.code for t in portee.communes])
     utilisees = sorted({s for x in territoires.values() for s in x["sources"]} | {"S345"}
-                       | {s for a in commun["acteurs"].values() for s in a.get("sources", [])})
+                       | {s for a in commun["acteurs"].values() for s in a.get("sources", [])}
+                       | ({armoiries["source"]} if armoiries else set()))
+    # Actualité de chaque source (fenêtre « Acteurs ») : date de la dernière acquisition, lue dans le verrou.
     commun["sources"] = {s: {"producteur": sources[s]["producteur"], "nom": sources[s]["nom"],
-                             "famille": prov["de"].get(s)} for s in utilisees if s in sources}
+                             "famille": prov["de"].get(s), "licence": sources[s].get("licence"),
+                             "acquis_le": ((verrou or {}).get(s, {}).get("acquis_le") or "")[:10] or None}
+                         for s in utilisees if s in sources}
     commun["familles"] = prov["familles"]
+    if armoiries:
+        commun["blasons"] = armoiries
     ecrire(sortie / "acteurs" / "commun.json", commun)
     for (type_, code), x in territoires.items():
         ecrire(sortie / "acteurs" / dossiers[type_] / f"{slugs[type_, code]}.json", x)
+    # Mode « qui tient la compétence » de la carte d'accueil : qui exerce chaque compétence, commune par commune.
+    competences.publier(con, sortie, ecrire, territoires, commun["acteurs"], politiques.registre())
     return {"territoires": len(territoires)}
 
 
@@ -114,7 +131,8 @@ def page_du_jeu(acq: dict) -> str | None:
         return f"{acq['portail'].rstrip('/')}/datasets/{jeu}"
     if mode == "npm":
         return f"https://www.npmjs.com/package/{acq['paquet']}"
-    return acq.get("url")
+    # Une adresse d'export (filtrée, colonnes choisies) n'est pas une page à lire : le contrat peut nommer la page.
+    return acq.get("page") or acq.get("url")
 
 
 def fiches_sources(contrats: dict, verrou: dict, defs: dict, catalogue: list[dict],
@@ -134,6 +152,9 @@ def fiches_sources(contrats: dict, verrou: dict, defs: dict, catalogue: list[dic
         sortie[c["id"]] = {
             "id": c["id"], "nom": c["nom"], "producteur": c["producteur"], "licence": c["licence"],
             "geographie": c.get("geographie"), "secret": c.get("secret"),
+            # Limites et ruptures du producteur, et ce que le prototype écarte (année incohérente) :
+            # les notes des vues y renvoient.
+            "precision": c.get("precision"),
             "verifiee": not c.get("a_verifier") and bool(c.get("verifie_le")),
             "verifie_le": str(c["verifie_le"]) if c.get("verifie_le") else None,
             "page": page_du_jeu(c.get("acquisition", {})),
@@ -494,6 +515,8 @@ def serie_de_vue(v: dict, regle: dict) -> tuple[list, list] | None:
         if s is None:
             return None
         return [p[0] for p in s["points"]], [p[1] for p in s["points"]]
+    if v.get("type") == "barres_annuelles":
+        return v["annees"], v["valeurs"]
     if v.get("type") == "empilees" and regle.get("somme"):
         annees = [int(a) if str(a).isdigit() else a for a in v["periodes"]]
         sommes = []
@@ -518,11 +541,11 @@ def publier_series(sortie: Path, modele: dict, vues: dict, sources: dict) -> dic
                 trouvee = serie_de_vue(v, regle)
                 if trouvee:
                     par_territoire[code] = dict(zip(*trouvee, strict=True))
-                    titre, unite, source = v["titre"], v.get("unite"), v.get("source")
+                    titre, unite, source = v["titre"], regle.get("unite", v.get("unite")), v.get("source")
             if not par_territoire:
                 continue
             annees = sorted({a for s in par_territoire.values() for a in s})
-            nom = regle.get("serie") if isinstance(regle.get("serie"), str) else titre
+            nom = regle.get("titre") or (regle.get("serie") if isinstance(regle.get("serie"), str) else titre)
             publiees[regle["id"]] = {"id": regle["id"], "titre": nom, "unite": unite, "carte": bool(regle.get("carte")),
                                      "source": sources.get(source, {}).get("producteur"),
                                      "periode": f"{annees[0]}-{annees[-1]}"}
@@ -722,6 +745,86 @@ def couches_du_territoire(con, noms: dict, epci_de: dict, sources: dict, reglage
             f"Moins de {seuil} salariés : pas de premier secteur, comme pour les indicateurs."]
         sortie.append(cou)
     return sortie
+
+
+def couches_des_taux(con, noms: dict, epci_de: dict, sources: dict, reglage: dict, rampe_du_theme: dict) -> list[dict]:
+    """Taxe foncière sur le bâti (S363) : le taux voté par chaque commune, son évolution depuis la première année du
+    fichier, et le taux voté par l'intercommunalité. Un taux ne s'additionne pas : seule la couche intercommunale a une
+    valeur à l'échelle des intercommunalités, la leur ; aucune n'en a pour le département."""
+    from .vues.institutions import lire_taux, part_du_taux, taux_des_epci, texte_taux
+
+    taux = lire_taux(con)
+    annees = sorted({a for par_annee in taux.values() for a in par_annee})
+    familles = (reglage.get("categories") or {}).get("evolution_taux")
+    if not annees or "S363" not in sources or not familles:
+        return []
+    premiere, derniere = annees[0], annees[-1]
+    theme, source = "Finances locales", sources["S363"]["producteur"]
+    rampe = rampe_du_theme.get(theme)
+    classes = ("Cinq classes à effectifs voisins, établies sur les communes du département. Couche hors du registre des "
+               "indicateurs : à valider.")
+    base = ("Le taux s'applique à la valeur cadastrale de chaque bien, que la carte ne montre pas : deux taux égaux ne font "
+            "pas le même impôt.")
+
+    def lu(code: str, annee: int, part: str) -> tuple[float | None, str]:
+        par_annee = taux.get(code, {})
+        if annee not in par_annee:
+            return None, "hors_couverture"
+        if par_annee[annee] is None:
+            return None, "Non calculable (communes fusionnées)"
+        v = part_du_taux(par_annee[annee], "bati", part)
+        return (None, "pas_encore_disponible") if v is None else (v, "zero" if v == 0 else "valeur")
+
+    def decimales_du_producteur(cou: dict) -> dict:
+        for x in cou["valeurs"].values():
+            if "v" in x:
+                x["t"] = texte_taux(x["v"])
+        return cou
+
+    titre = "Taux communal de taxe foncière sur le bâti"
+    communal = decimales_du_producteur(cartographie.couche(
+        slug(titre), titre, theme, "%", source, str(derniere), 2, {c: lu(c, derniere, "commune") for c in noms},
+        rampe=rampe))
+    communal["methode"] = ["Taux voté par la commune, tel que la DGFiP le publie. " + base,
+                           "Pas de valeur pour une intercommunalité ni pour le département : un taux ne s'additionne pas.",
+                           classes]
+    lignes = {}
+    for c in noms:
+        (v0, e0), (v1, e1) = lu(c, premiere, "commune"), lu(c, derniere, "commune")
+        if v0 is None or v1 is None:
+            etat = e1 if v1 is None else e0
+            lignes[c] = cartographie.MOTS_ETAT.get(etat, etat)
+        elif v1 == v0:
+            lignes[c] = ("inchange", f"Même taux qu'en {premiere} : {texte_taux(v1)} %")
+        else:
+            lignes[c] = ("releve" if v1 > v0 else "abaisse",
+                         f"{'Relevé' if v1 > v0 else 'Abaissé'} : {texte_taux(v1)} % en {derniere}, contre "
+                         f"{texte_taux(v0)} % en {premiere}")
+    titre = "Évolution du taux communal de taxe foncière sur le bâti"
+    evolution = cartographie.couche_categories(slug(titre), titre, theme, source, f"{premiere}-{derniere}", lignes,
+                                               familles, list(familles), "--taux-")
+    evolution["methode"] = [
+        "Taux voté par la commune la dernière année du fichier, comparé à celui de la première : plus haut, plus bas ou le "
+        "même. Aucun seuil : le moindre écart compte, et un taux revenu à son niveau de départ compte comme le même.",
+        "La première année est celle où la part départementale de la taxe est passée aux communes : un taux plus ancien ne "
+        "se compare pas."]
+    titre = "Taux intercommunal de taxe foncière sur le bâti"
+    intercommunal = decimales_du_producteur(cartographie.couche(
+        slug(titre), titre, theme, "%", source, str(derniere), 2, {c: lu(c, derniere, "epci") for c in noms},
+        rampe=rampe))
+    propres = taux_des_epci(taux)
+    lignes_epci = {}
+    for e in sorted({x for x in epci_de.values() if x}):
+        v = propres.get(e, {}).get(derniere, {}).get("bati")
+        lignes_epci[e] = (None, "pas_encore_disponible") if v is None else (v, "zero" if v == 0 else "valeur")
+    if any(etat in ("valeur", "zero") for _, etat in lignes_epci.values()):
+        sous = decimales_du_producteur(cartographie.couche(slug(titre), titre, theme, "%", "", None, 2, lignes_epci,
+                                                           rampe=rampe))
+        intercommunal["epci"] = {k: sous[k] for k in ("classes", "etats", "valeurs", "maximum")}
+    intercommunal["methode"] = [
+        "Taux voté par l'intercommunalité dont la commune est membre, le même pour toutes ses communes ; il s'ajoute au "
+        "taux communal. " + base, classes]
+    return [communal, evolution, intercommunal]
 
 
 def famille_de_producteur(par_producteur: dict[str, str], producteur: str | None) -> str | None:
@@ -1111,6 +1214,7 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
     if existe(con, "brut_S333") or existe(con, "brut_S334"):
         couches.append(couche_nuances(con, communes, sources))
     couches += couches_du_territoire(con, noms, epci_de, sources, reglage, rampe_du_theme)
+    couches += couches_des_taux(con, noms, epci_de, sources, reglage, rampe_du_theme)
     couches += couches_des_registres(con, noms, epci_de, sources, rampe_du_theme, denominateurs["habitants"])
     couches += couches_des_repartitions(vues or {}, cle_departement, list(noms), sorted({e for e in epci_de.values() if e}),
                                         sources, rampe_du_theme)
@@ -1136,6 +1240,8 @@ def publier_cartes(con, sortie: Path, defs: dict, communes: list[dict], catalogu
                  cartographie.apercu(petit, None, jetons, "Le département et ses intercommunalités"))
     # Calques géographiques (relief, occupation du sol, habitants au carreau), posés par leur emprise en Lambert-93.
     calques.publier_calques(con, sortie, cartographie.cadre(contours), charger_contrats(), sources, ecrire)
+    # Plan sous la commune (axes, voies ferrées, eau, zones d'activité ou d'intérêt), sur le même fond.
+    plan.publier_plan(sortie, cartographie.cadre(contours), cartographie.LARGEUR, sources, ecrire)
     return {c["c"]: {"x": round(c["x"] / fond["largeur"] * 100, 1), "y": round(c["y"] / fond["hauteur"] * 100, 1)}
             for c in communes_fond}
 
@@ -1338,9 +1444,13 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     tissu = etat_des_lieux.TissuLocal(con, dep)
     noms_communes = {c["code"]: c["nom"] for c in communes}
     lieux = publier_lieux(con, sortie, dep, sources, verrou)
+    # Acteurs et lieux de chaque grand thème, posés sur la carte (demande de T du 18 novembre au soir).
+    carte_acteurs.publier(con, sortie, dep, sources, verrou, ecrire)
     scen = anticiper.scenarios(con, dep)
     publier_analyse(sortie, cfg, vues, sources,
                     anticiper.resume(scen, anticiper.ages(con, noms["departement"][dep]), noms["departement"][dep]))
+    # Questions de chaque grand thème (demande de T du 19 novembre) : après les couches, les séries et les lieux.
+    sous_themes.publier(sortie, ecrire)
 
     # Communes voisines (F-TRO-06), par ordre alphabétique ; celles d'un autre département sont nommées sans lien.
     voisines: dict[str, list[dict]] = {}
@@ -1545,7 +1655,11 @@ def publier(con: duckdb.DuckDBPyConnection, cfg=CONFIG) -> dict:
     slugs = {("commune", c["code"]): c["slug"] for c in communes}
     slugs |= {("epci", e): noms["epci"][e]["slug"] for e in epci_codes}
     slugs[("departement", dep)] = dep_slug
-    publier_acteurs(con, sortie, portee_vues, sources, prov, slugs)
+    publier_acteurs(con, sortie, portee_vues, sources, prov, slugs, verrou)
+    # Carte tactique de l'onglet « Territoire » : lue dans les fiches et les chaînes d'acteurs qu'on vient d'écrire.
+    from .tactique import publier_tactique
+
+    publier_tactique(con, sortie, slugs, contrats, cfg)
     ecrire(sortie / "meta.json", {
         "departement": {"code": dep, "nom": noms["departement"].get(dep)},
         "provenances": prov["familles"],

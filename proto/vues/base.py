@@ -182,8 +182,10 @@ def repartition(
     total: float | None = None,
     unite: str = "logements",
     recensement: bool = True,
+    sans_barre: tuple[str, ...] = (),
 ) -> dict:
-    """Répartition en parts, comparée aux références. Sous 20 cas, rien n'est publié (RG16)."""
+    """Répartition en parts, comparée aux références. Sous 20 cas, rien n'est publié (RG16). Une catégorie `sans_barre`
+    compte dans le total et dans les parts, sans avoir sa ligne (elle est dite dans le texte)."""
     somme = total if total is not None else sum(v for k, _ in cats if (v := valeurs.get(k)) is not None)
     if somme < CONFIG.denominateur_non_diffusion:
         return vue_absente(
@@ -196,7 +198,7 @@ def repartition(
     lignes, indicatifs = [], 0
     for cle, libelle in cats:
         v = valeurs.get(cle)
-        if v is None:
+        if v is None or cle in sans_barre:
             continue
         ligne = {
             "libelle": libelle,
@@ -288,12 +290,14 @@ def empilees(
     source: str,
     unite: str,
     periodes: list[str],
-    cats: list[tuple[str, list[float]]],
+    cats: list[tuple],
     lecture: str,
     notes: list[str] | None = None,
     decimales: int = 0,
 ) -> dict:
-    cats = [(n, v) for n, v in cats if any(x for x in v)]
+    """Barres empilées. `cats` : (libellé, une valeur par période), et au besoin le rang de sa couleur, pour qu'une
+    catégorie garde la sienne sur toutes les fiches, même quand une autre, toute à zéro, n'y figure pas."""
+    cats = [c for c in cats if any(x for x in c[1])]
     return {
         "id": ident,
         "type": "empilees",
@@ -306,9 +310,46 @@ def empilees(
         "periodes": periodes,
         "categories": [
             {"libelle": n, "valeurs": [round(x, 3) for x in v], "textes": [formater(x, decimales) for x in v]}
-            for n, v in cats
+            | ({"teinte": teinte[0]} if teinte else {})
+            for n, v, *teinte in cats
         ],
-        "totaux": [formater(sum(v[i] for _, v in cats), decimales) for i in range(len(periodes))],
+        "totaux": [formater(sum(c[1][i] for c in cats), decimales) for i in range(len(periodes))],
+    }
+
+
+def barres_annuelles(
+    ident: str,
+    titre: str,
+    source: str,
+    unite: str,
+    mesure: str,
+    points: list[tuple[int, float | None]],
+    details: list[tuple[str, list[float | None]]],
+    lecture: str,
+    plus: str,
+    moins: str,
+    notes: list[str] | None = None,
+    decimales: int = 0,
+) -> dict:
+    """Un solde par année, au-dessus ou au-dessous de zéro. `details` : ce qui compose le solde, sur les mêmes années ;
+    `plus` et `moins` : le sens de chaque côté, écrit dans la légende (la couleur ne le porte jamais seule)."""
+    annees = [a for a, _ in points]
+    return {
+        "id": ident,
+        "type": "barres_annuelles",
+        "titre": titre,
+        "source": source,
+        "unite": unite,
+        "mesure": mesure,
+        "lecture": lecture,
+        "notes": notes or [],
+        "periode": f"{annees[0]}-{annees[-1]}" if annees else None,
+        "annees": annees,
+        "valeurs": [None if v is None else round(v, 3) for _, v in points],
+        "textes": [formater(v, decimales, True) for _, v in points],
+        "details": [{"nom": n, "textes": [formater(v, decimales) for v in vals]} for n, vals in details],
+        "plus": plus,
+        "moins": moins,
     }
 
 
@@ -403,9 +444,10 @@ def _vers_communes(con, lignes: dict) -> dict:
 
 
 def _millesime_url(sid: str) -> str | None:
-    """Millésime écrit dans l'adresse du jeu (« …-en-2020-… »), lu au verrou : aucune date en dur."""
+    """Millésime écrit dans l'adresse du jeu (« …-en-2020-… », ou « millesime=2025-01 » de l'API DiDo du SDES), lu
+    au verrou : aucune date en dur."""
     for f in lire_verrou().get(sid, {}).get("fichiers", []):
-        m = re.search(r"-en-(\d{4})(?:-|/)", f.get("url", ""))
+        m = re.search(r"-en-(\d{4})(?:-|/)|[?&]millesime=(\d{4})-", f.get("url", ""))
         if m:
-            return m.group(1)
+            return m.group(1) or m.group(2)
     return None
