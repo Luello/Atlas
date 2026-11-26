@@ -1,5 +1,4 @@
 <script>
-	import PagePortrait from '#lib/composants/PagePortrait.svelte';
 	import SalleDesCartes from '#lib/composants/SalleDesCartes.svelte';
 	let { data } = $props();
 	const t = $derived(data.territoire);
@@ -11,4 +10,3 @@
 </svelte:head>
 
 <SalleDesCartes {t} d={data.d} />
-<PagePortrait {t} d={data.d} />

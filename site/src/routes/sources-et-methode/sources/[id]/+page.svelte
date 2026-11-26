@@ -27,6 +27,7 @@
 		<dt>Licence</dt><dd>{s.licence}</dd>
 		{#if s.geographie}<dt>Géographie</dt><dd>{s.geographie}</dd>{/if}
 		{#if s.secret}<dt>Secret</dt><dd>{s.secret}</dd>{/if}
+		{#if s.precision}<dt>Limites et ruptures</dt><dd>{s.precision}</dd>{/if}
 		<dt>Téléchargée le</dt><dd>{s.acquis_le ? dateLongue(s.acquis_le) : 'pas encore téléchargée'}</dd>
 		<dt>Contrat vérifié</dt><dd>{s.verifiee ? `oui, le ${dateLongue(s.verifie_le)}, sur le fichier réel` : 'non : ses chiffres restent « pas encore disponibles »'}</dd>
 		{#if s.page}<dt>Chez le diffuseur</dt><dd><a href={s.page} rel="external noopener">{s.page}</a></dd>{/if}

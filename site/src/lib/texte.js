@@ -1,17 +1,27 @@
-/** Nombre à la française : espace fine insécable entre milliers, virgule décimale. */
+/** Nombre à la française : espace fine insécable entre milliers, virgule décimale, vrai signe moins (comme la chaîne). */
 export function formaterNombre(n, decimales = 0) {
 	if (n === null || n === undefined) return '';
 	return new Intl.NumberFormat('fr-FR', {
 		minimumFractionDigits: decimales,
 		maximumFractionDigits: decimales
-	}).format(n);
+	})
+		.format(n)
+		.replace('-', '−');
 }
 
-/** Graduation d'axe : courte et lisible, en millions au-delà du million. */
+/** Évolution d'une série en pourcentage : seulement pour les effectifs assez grands et réguliers (séries « carte » du
+ *  registre des dimensions) partis d'une valeur positive. Ailleurs les deux valeurs se lisent seules : un petit nombre
+ *  double ou s'annule d'une année à l'autre, et un solde qui change de signe n'a pas de pourcentage. */
+export function evolutionEnPourcent(serie, debut, fin) {
+	return serie?.carte && debut > 0 ? (100 * (fin - debut)) / debut : null;
+}
+
+/** Graduation d'axe : courte et lisible, en millions au-delà du million ; vrai signe moins, comme les valeurs. */
 export function formaterAxe(v) {
 	const a = Math.abs(v);
-	if (a >= 1e6) return `${formaterNombre(v / 1e6, a % 1e6 ? 1 : 0)} M`;
-	return formaterNombre(v, a > 0 && a < 10 && !Number.isInteger(v) ? 1 : 0);
+	const signe = v < 0 ? '−' : '';
+	if (a >= 1e6) return `${signe}${formaterNombre(a / 1e6, a % 1e6 ? 1 : 0)} M`;
+	return signe + formaterNombre(a, a > 0 && a < 10 && !Number.isInteger(v) ? 1 : 0);
 }
 
 /** Graduations rondes entre min et max. */

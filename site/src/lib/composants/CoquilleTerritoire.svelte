@@ -8,7 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { lienCentreTheme, lienComparaison, lienComparer, lienFiche, lienProduire, lienSources, lienTerritoire, lienTheme } from '../liens.js';
+	import { lienCentreTheme, lienComparaison, lienComparer, lienFiche, lienProduire, lienSources, lienTerritoire, lienTheme, lienThemes } from '../liens.js';
 	import { dateLongue } from '../texte.js';
 	import FilAriane from './FilAriane.svelte';
 
@@ -19,7 +19,7 @@
 	const route = $derived(page.route.id ?? '');
 	const estPortrait = $derived(route.endsWith('[slug]'));
 	const espace = $derived(
-		route.endsWith('[theme]') ? 'themes' : route.endsWith('/comparaison') ? 'comparer'
+		route.endsWith('[theme]') || route.endsWith('/themes') ? 'themes' : route.endsWith('/comparaison') ? 'comparer'
 			: route.endsWith('/fiche') || route.endsWith('/sources') || route.includes('/produire') ? 'produire' : 'portrait'
 	);
 	// Familles de thèmes, dans l'ordre des dimensions d'analyse ; un thème sans famille reste à la fin.
@@ -36,6 +36,7 @@
 	const depSlug = $derived(t.fil.find((e) => e.niveau === 'departement')?.slug ?? null);
 	function memeRubrique(niveau, slug) {
 		if (!slug) return undefined; // pas de fiche à cette échelle : l'échelle n'est pas proposée
+		if (route.endsWith('/themes')) return lienThemes(niveau, slug);
 		if (espace === 'themes') return lienTheme(niveau, slug, page.params.theme);
 		if (route.endsWith('/fiche')) return lienFiche(niveau, slug);
 		if (route.endsWith('/sources')) return lienSources(niveau, slug);
@@ -79,17 +80,17 @@
 			<p class="at-cartouche__meta">
 				<span><b class="num">{c.population_texte}</b> habitants</span>
 				{#if t.type === 'commune'}
-					<span>Code officiel <b class="num">{t.code}</b></span>
-					{#if c.codes_postaux?.length}<span>{c.codes_postaux.length > 1 ? 'Codes postaux' : 'Code postal'} <b class="num">{c.codes_postaux.join(', ')}</b></span>{/if}
+					<span class="terr__accessoire">Code officiel <b class="num">{t.code}</b></span>
+					{#if c.codes_postaux?.length}<span class="terr__accessoire">{c.codes_postaux.length > 1 ? 'Codes postaux' : 'Code postal'} <b class="num">{c.codes_postaux.join(', ')}</b></span>{/if}
 					{#if t.epci}<span><a href={lienTerritoire('epci', t.epci.slug)}>{t.epci.nom}</a></span>{/if}
-					{#if c.niveau_densite}<span>{c.niveau_densite}</span>{/if}
+					{#if c.niveau_densite}<span class="terr__accessoire">{c.niveau_densite}</span>{/if}
 				{:else if t.type === 'departement'}
 					<span><b class="num">{c.nb_communes}</b> communes</span>
 					<span><b class="num">{c.nb_epci}</b> intercommunalités</span>
-					<span>Code <b class="num">{t.code}</b></span>
+					<span class="terr__accessoire">Code <b class="num">{t.code}</b></span>
 				{:else}
 					<span><b class="num">{c.nb_communes}</b> communes</span>
-					<span>SIREN <b class="num">{t.code}</b></span>
+					<span class="terr__accessoire">SIREN <b class="num">{t.code}</b></span>
 				{/if}
 			</p>
 			{#if estPortrait && c.anciennes?.length}
@@ -111,16 +112,17 @@
 
 	<div class="terr__corps">
 		<nav class="terr__nav" aria-label="Rubriques de {t.nom}">
-			<div class="terr__onglets" bind:this={ruban} role="list">
-				<a role="listitem" href={accueil} aria-current={espace === 'portrait' ? 'page' : undefined}>Carte</a>
-				<a role="listitem" href={lienTheme(t.type, t.slug, (familles[0]?.themes[0] ?? {}).slug)} aria-current={espace === 'themes' ? 'page' : undefined}>Thèmes</a>
-				<a role="listitem" href={t.type === 'commune' ? lienComparaison(t.slug) : lienComparer([t.code])} aria-current={espace === 'comparer' ? 'page' : undefined}>Comparer</a>
-				<a role="listitem" href={lienProduire(t.type, t.slug)} aria-current={espace === 'produire' ? 'page' : undefined}>Produire</a>
+			<div class="terr__onglets" bind:this={ruban}>
+				<a href={accueil} aria-current={espace === 'portrait' ? 'page' : undefined}>Carte</a>
+				<a href={lienThemes(t.type, t.slug)} aria-current={espace === 'themes' ? 'page' : undefined}>Thèmes</a>
+				<a href={t.type === 'commune' ? lienComparaison(t.slug) : lienComparer([t.code])} aria-current={espace === 'comparer' ? 'page' : undefined}>Comparer</a>
+				<a href={lienProduire(t.type, t.slug)} aria-current={espace === 'produire' ? 'page' : undefined}>Produire</a>
 			</div>
 			{#if espace === 'themes'}
 				<label class="terr__choix-theme">
 					<span class="sr-only">Thème</span>
-					<select value={page.params.theme} onchange={(ev) => goto(lienTheme(t.type, t.slug, ev.currentTarget.value))}>
+					<select value={page.params.theme ?? ''} onchange={(ev) => ev.currentTarget.value && goto(lienTheme(t.type, t.slug, ev.currentTarget.value))}>
+						{#if !page.params.theme}<option value="">Choisir un thème</option>{/if}
 						{#each familles as f (f.nom)}
 							<optgroup label={f.nom}>{#each f.themes as x (x.slug)}<option value={x.slug}>{x.theme}</option>{/each}</optgroup>
 						{/each}
@@ -128,8 +130,9 @@
 				</label>
 			{/if}
 			<div class="at-sommaire terr__plan">
-				<a href={accueil} aria-current={estPortrait ? 'page' : undefined}>Carte et portrait</a>
+				<a href={accueil} aria-current={estPortrait ? 'page' : undefined}>Carte</a>
 				<p class="terr__groupe">Thèmes</p>
+				<a href={lienThemes(t.type, t.slug)} aria-current={route.endsWith('/themes') ? 'page' : undefined}>Vue d'ensemble</a>
 				{#each familles as f (f.nom)}
 					<p class="terr__famille">{f.nom}</p>
 					{#each f.themes as x (x.slug)}

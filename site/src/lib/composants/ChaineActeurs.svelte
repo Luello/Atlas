@@ -8,14 +8,16 @@
 	// seulement (RG31) ; initiales au lieu de photos ; lien vers la page de l'élu à la HATVP, jamais le contenu.
 	import Provenance from './Provenance.svelte';
 
-	let { x, commun, lien, montrer, perimetre = null } = $props();
+	// `seules` : les politiques d'une question de la carte (registre des questions) ; la chaîne s'ouvre sur la première.
+	let { x, commun, lien, montrer, perimetre = null, seules = null } = $props();
 
 	const departement = $derived(x.territoire?.type === 'departement');
 	const ROLES = $derived(
 		commun.roles.filter((r) => r.id !== 'controle' && (r.id !== 'influence' || departement)).map((r) => [r.id, r])
 	);
 	let choisie = $state(null);
-	const pol = $derived(x.politiques.find((p) => p.id === choisie) ?? x.politiques[0]);
+	const offertes = $derived(seules?.length ? x.politiques.filter((p) => seules.includes(p.id)) : x.politiques);
+	const pol = $derived(offertes.find((p) => p.id === choisie) ?? offertes[0] ?? x.politiques[0]);
 	const definition = $derived(commun.politiques[pol.id]);
 	const acteur = (id) => (id ? (x.acteurs[id] ?? commun.acteurs[id] ?? null) : null);
 	const tous = (role) => (role === 'influence' ? (commun.influence[pol.id] ?? []) : (pol.chaine[role] ?? []));
@@ -39,16 +41,50 @@
 	const premierRole = (type) => ROLES.find(([id]) => (commun.a_verser[id] ?? []).includes(type))?.[0];
 	const pieces = (role) => (pol.pieces ?? []).filter((p) => premierRole(p.type) === role);
 	const telephone = (n) => `tel:${n.replace(/[^\d+]/g, '')}`;
+	// En bref : qui détient la compétence, qui délibère, combien chacun dépense, qui agit sur le territoire. Les noms et
+	// les montants sont ceux de la chaîne détaillée plus bas, rien de plus.
+	const noms = (liste) => [...new Set(liste.flatMap((e) => [e.acteur, ...(e.acteurs ?? [])]).map((id) => acteur(id)?.nom).filter(Boolean))];
+	const montant = (e) => {
+		const m = /:\s*(.+?)\s*\(/.exec(e.texte ?? '');
+		return m ? `${m[1]}${e.periode ? ` en ${e.periode}` : ''}` : e.texte;
+	};
+	const bref = $derived([
+		{ id: 'competent', titre: 'Compétence', lignes: noms(elements('competent')) },
+		{ id: 'decide', titre: 'Décision', lignes: elements('decide').flatMap((e) => (e.personnes?.length ? e.personnes.map((p) => `${acteur(e.acteur)?.nom ?? ''} · ${p.fonction}`) : [acteur(e.acteur)?.nom].filter(Boolean))) },
+		{ id: 'finance', titre: 'Dépenses', lignes: elements('finance').filter((e) => e.acteur && acteur(e.acteur)).map((e) => `${acteur(e.acteur).nom} : ${montant(e)}`) },
+		{ id: 'met_en_oeuvre', titre: 'Sur le terrain', lignes: noms(elements('met_en_oeuvre')) }
+	].filter((r) => r.lignes.length));
 </script>
 
 <div class="chaine">
-	<label class="chaine__politiques">
-		<span>Politique publique</span>
-		<select value={pol.id} onchange={(ev) => (choisie = ev.currentTarget.value)}>
-			{#each x.politiques as p (p.id)}<option value={p.id}>{p.titre}</option>{/each}
-		</select>
-	</label>
+	{#if offertes.length > 1}
+		<div class="chaine__choix" role="group" aria-label="Politique publique">
+			{#each offertes as p (p.id)}<button type="button" aria-pressed={p.id === pol.id} onclick={() => (choisie = p.id)}>{p.titre}</button>{/each}
+		</div>
+	{:else if !seules?.length}
+		<label class="chaine__politiques">
+			<span>Politique publique</span>
+			<select value={pol.id} onchange={(ev) => (choisie = ev.currentTarget.value)}>
+				{#each x.politiques as p (p.id)}<option value={p.id}>{p.titre}</option>{/each}
+			</select>
+		</label>
+	{:else}
+		<p class="chaine__pol">{pol.titre}</p>
+	{/if}
 	<p class="chaine__resume">{pol.resume}</p>
+	{#if bref.length}
+		<dl class="chaine__bref" aria-label="En bref">
+			{#each bref as r (r.id)}
+				<div>
+					<dt><a href="#role-{r.id}">{r.titre}</a></dt>
+					<dd>
+						{#each r.lignes.slice(0, 5) as l, i (i)}<span>{l}</span>{/each}
+						{#if r.lignes.length > 5}<span class="chaine__bref-reste">et {r.lignes.length - 5} autre{r.lignes.length - 5 > 1 ? 's' : ''}</span>{/if}
+					</dd>
+				</div>
+			{/each}
+		</dl>
+	{/if}
 
 	<ol class="chaine__fil" aria-label="Rôles dans la politique">
 		{#each ROLES as [id, r] (id)}
@@ -184,6 +220,72 @@
 </div>
 
 <style>
+	.chaine__choix {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 0 0 10px;
+	}
+	.chaine__choix button {
+		font: inherit;
+		font-size: 12.5px;
+		padding: 4px 10px;
+		border: 1px solid var(--filet);
+		border-radius: 999px;
+		background: var(--surface);
+		color: var(--encre-2);
+		cursor: pointer;
+	}
+	.chaine__choix button[aria-pressed='true'] {
+		background: var(--encre);
+		border-color: var(--encre);
+		color: var(--surface);
+	}
+	.chaine__pol {
+		margin: 0 0 4px;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--encre-3);
+	}
+	.chaine__bref {
+		margin: 0 0 18px;
+		padding: 12px 14px;
+		border: 1px solid var(--filet);
+		border-radius: 8px;
+		background: var(--surface-sourde);
+		display: grid;
+		gap: 10px;
+	}
+	.chaine__bref > div {
+		display: grid;
+		grid-template-columns: 96px 1fr;
+		gap: 10px;
+	}
+	.chaine__bref dt {
+		margin: 0;
+		font-size: 11.5px;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+	.chaine__bref dt a {
+		color: var(--encre-3);
+		text-decoration: none;
+	}
+	.chaine__bref dd {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		font-size: 13.5px;
+		line-height: 1.35;
+	}
+	.chaine__bref-reste {
+		color: var(--encre-3);
+		font-size: 12.5px;
+	}
 	.chaine__politiques {
 		display: flex;
 		flex-direction: column;

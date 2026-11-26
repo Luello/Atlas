@@ -18,6 +18,13 @@ export function lienTheme(niveau, slug, theme) {
 	return resolve('/intercommunalites/[slug]/[theme]', { slug, theme }) + '/';
 }
 
+/** Vue d'ensemble des thèmes d'un territoire (ce qui distingue, thèmes à approfondir, ce que la fiche ne dit pas). */
+export function lienThemes(niveau, slug) {
+	if (niveau === 'commune') return resolve('/communes/[slug]/themes', { slug }) + '/';
+	if (niveau === 'departement') return resolve('/departements/[slug]/themes', { slug }) + '/';
+	return resolve('/intercommunalites/[slug]/themes', { slug }) + '/';
+}
+
 export function lienComparaison(slug) {
 	return resolve('/communes/[slug]/comparaison', { slug }) + '/';
 }

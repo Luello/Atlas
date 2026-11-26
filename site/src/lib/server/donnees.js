@@ -48,13 +48,33 @@ export const lireFichierCalque = (nom) => readFileSync(resolve(DOSSIER, `cartes/
 export const listerFichiersCalques = () =>
 	existsSync(resolve(DOSSIER, 'cartes/calques')) ? readdirSync(resolve(DOSSIER, 'cartes/calques')).sort() : [];
 export const lirePhoto = (ref) => readFileSync(resolve(DOSSIER, `photos/${ref}.jpg`));
+export const lireBlason = (code) => readFileSync(resolve(DOSSIER, `blasons/${code}.png`));
+export const listerBlasons = () =>
+	existsSync(resolve(DOSSIER, 'blasons')) ? readdirSync(resolve(DOSSIER, 'blasons')).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)) : [];
 export const listerPhotos = () =>
 	existsSync(resolve(DOSSIER, 'photos')) ? readdirSync(resolve(DOSSIER, 'photos')).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];
 // Politiques lues par acteur : absentes tant que le registre des groupements n'est pas chargé.
 export const existeActeurs = (dossier, slug) => existsSync(resolve(DOSSIER, `acteurs/${dossier}/${slug}.json`));
 export const lireActeurs = (dossier, slug) => lire(`acteurs/${dossier}/${slug}.json`);
+// Carte tactique d'un territoire (onglet « Territoire ») : planches, acteurs placés, lieux, liens et calendrier.
+export const existeTactique = (dossier, slug) => existsSync(resolve(DOSSIER, `tactique/${dossier}/${slug}.json`));
+export const lireTactique = (dossier, slug) => lire(`tactique/${dossier}/${slug}.json`);
 export const lireActeursCommun = () =>
 	existsSync(resolve(DOSSIER, 'acteurs/commun.json')) ? lire('acteurs/commun.json') : null;
+// Acteurs et lieux de chaque grand thème posés sur la carte d'accueil (registre contenus/acteurs-carte.yaml) :
+// positions des organismes et des gares, employeurs par thème, fiches détaillées par commune.
+export const lireActeursCarte = () => (existsSync(resolve(DOSSIER, 'cartes/acteurs.json')) ? lire('cartes/acteurs.json') : null);
+export const lireEmployeursCarte = (theme) => lire(`cartes/employeurs/${theme}.json`);
+export const lireDetailActeurs = (cle) => lire(`cartes/acteurs/${cle}.json`);
+// Plan sous la commune (BD TOPO) : découpage et nomenclatures, grands axes, carreaux de 10 km ; absent sans la source.
+export const lirePlan = () => (existsSync(resolve(DOSSIER, 'cartes/plan.json')) ? lire('cartes/plan.json') : null);
+export const lireMorceauPlan = (cle) => lire(`cartes/plan/${cle}.json`);
+// Questions de chaque grand thème (registre contenus/sous-themes.yaml), publiées avec la carte.
+export const lireQuestions = () => (existsSync(resolve(DOSSIER, 'cartes/questions.json')) ? lireUneFois('cartes/questions.json') : null);
+// Qui exerce chaque compétence, commune par commune (mode « qui tient la compétence » de la carte d'accueil).
+export const existeCompetences = () => existsSync(resolve(DOSSIER, 'cartes/competences.json'));
+export const lireCompetences = () => (existeCompetences() ? lireUneFois('cartes/competences.json') : null);
+export const lireSerieCarte = (id) => (existsSync(resolve(DOSSIER, `series/${id}.json`)) ? lireUneFois(`series/${id}.json`) : null);
 export const lireApercu = (nom) => readFileSync(resolve(DOSSIER, `cartes/apercus/${nom}.svg`), 'utf-8');
 export const listerApercus = () =>
 	readdirSync(resolve(DOSSIER, 'cartes/apercus'))

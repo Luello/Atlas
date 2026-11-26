@@ -11,7 +11,7 @@
 	import '../styles/analyser.css';
 	import { lienApercu, lienComparer, lienIndicateur, lienTerritoire } from '../liens.js';
 	import { COURTS } from '../provenance.js';
-	import { dateLongue, formaterNombre, normaliser } from '../texte.js';
+	import { dateLongue, evolutionEnPourcent, formaterNombre, normaliser } from '../texte.js';
 	import Provenance from './Provenance.svelte';
 
 	let { analyse, definitions, glossaire, departement, miseAJour, dimensions, familles = {} } = $props();
@@ -203,8 +203,9 @@
 		});
 		const i0 = v.findIndex((n) => typeof n === 'number');
 		const i1 = v.findLastIndex((n) => typeof n === 'number');
-		const variation = v[i0] ? ((v[i1] - v[i0]) / Math.abs(v[i0])) * 100 : null;
-		return { d, debut: [s.annees[i0], v[i0]], fin: [s.annees[i1], v[i1]], variation };
+		// Une série qui passe par zéro montre sa ligne de zéro : au-dessus ou au-dessous se lit sans les nombres.
+		const zero = min < 0 && max > 0 ? y(0) : null;
+		return { d, zero, debut: [s.annees[i0], v[i0]], fin: [s.annees[i1], v[i1]], variation: evolutionEnPourcent(s, v[i0], v[i1]) };
 	}
 
 	// Médiane écrite avec la précision des valeurs de la couche (« 27 110 », « 14,0 »).
@@ -587,8 +588,8 @@
 							<li>
 								<span>{s.titre} <small class="legende">({s.unite})</small></span>
 								{#if t}
-									<svg viewBox="0 0 120 28" width="120" height="28" role="img" aria-label="{s.titre} : {nombre(t.debut[1])} en {t.debut[0]}, {nombre(t.fin[1])} en {t.fin[0]}"><path d={t.d} /></svg>
-									<small class="num">{nombre(t.debut[1])} en {t.debut[0]} → {nombre(t.fin[1])} en {t.fin[0]}{#if t.variation !== null && Math.abs(t.debut[1]) >= 1}&nbsp;({signe(t.variation)} %){/if}</small>
+									<svg viewBox="0 0 120 28" width="120" height="28" role="img" aria-label="{s.titre} : {nombre(t.debut[1])} en {t.debut[0]}, {nombre(t.fin[1])} en {t.fin[0]}">{#if t.zero !== null}<line x1="0" x2="120" y1={t.zero} y2={t.zero} />{/if}<path d={t.d} /></svg>
+									<small class="num">{nombre(t.debut[1])} en {t.debut[0]} → {nombre(t.fin[1])} en {t.fin[0]}{#if t.variation !== null}&nbsp;({signe(t.variation)} %){/if}</small>
 								{:else}
 									<small class="legende">{series[s.id] ? 'pas de série pour ce territoire' : '…'}</small>
 								{/if}

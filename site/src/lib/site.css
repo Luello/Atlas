@@ -472,6 +472,16 @@ html {
 	align-items: flex-start;
 	gap: 10px;
 }
+/* Sur un petit écran, un mot long du titre (« monoparentales ») ne pousse pas le repère de fiabilité hors de la page. */
+@media (max-width: 480px) {
+	.at-indic__outils {
+		flex: none;
+		max-width: 160px;
+	}
+	.at-indic__outils .at-badge {
+		white-space: normal;
+	}
+}
 .methode__bouton {
 	flex: none;
 	position: relative;
@@ -740,6 +750,10 @@ html {
 	min-width: 2px;
 	background: var(--donnees-seq-4);
 	border-radius: 0 3px 3px 0;
+}
+/* Un zéro n'a pas de barre : la largeur minimale ne sert qu'aux petites valeurs. */
+.barres__valeur-g.nulle {
+	min-width: 0;
 }
 .barres__valeur-g.prudent {
 	background: repeating-linear-gradient(135deg, var(--donnees-seq-3) 0 4px, var(--donnees-seq-2) 4px 7px);
@@ -2024,7 +2038,7 @@ html {
 	display: flex;
 	align-items: center;
 	min-height: 44px;
-	padding: 0 14px;
+	padding: 0 12px;
 	color: var(--encre-2);
 	font-weight: 600;
 	text-decoration: none;
@@ -2033,8 +2047,115 @@ html {
 	color: var(--encre);
 	box-shadow: inset 0 -2px 0 var(--terre);
 }
+/* La page « Carte » tient dans l'écran : la carte et ses boutons, rien dessous, ni pied de page (demande de T du
+   19 novembre). Le portrait qui suivait la carte est dans l'onglet « Thèmes ». */
+.at-page:has(.terr--carte) {
+	height: 100vh;
+	height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+}
+.at-page:has(.terr--carte) .at-pied {
+	display: none;
+}
+.at-page:has(.terr--carte) main {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+}
+.at-page:has(.terr--carte) .at-conteneur {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	max-width: none;
+	padding: 0 16px;
+}
+.at-page:has(.terr--carte) .at-entete__in {
+	max-width: none;
+	flex-wrap: nowrap;
+	padding: 6px 16px;
+}
+.at-page:has(.terr--carte) .at-nav {
+	flex: 1 1 auto;
+	flex-wrap: nowrap;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.at-page:has(.terr--carte) .at-nav a {
+	white-space: nowrap;
+}
+.at-page:has(.terr--carte) .at-marque__porteur {
+	display: none;
+}
+.at-page:has(.terr--carte) .at-entete__in > :last-child {
+	flex: 0 1 300px;
+	min-width: 180px;
+}
+/* Nom, onglets et échelle sur une seule ligne ; le fil d'Ariane est déjà sur la carte. */
+.terr--carte {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-rows: auto auto minmax(0, 1fr);
+	column-gap: 24px;
+	padding-top: 4px;
+}
+.terr--carte > nav:has(> .at-ariane),
+.terr--carte .terr__accessoire,
+.terr--carte .terr__maj,
+.terr--carte .terr__identite > .legende {
+	display: none;
+}
+.terr--carte .terr__depuis {
+	grid-row: 1;
+	grid-column: 1 / -1;
+}
+.terr--carte .terr__corps {
+	display: contents;
+}
+.terr--carte .terr__tete {
+	grid-row: 2;
+	grid-column: 1;
+	gap: 16px;
+}
+.terr--carte .terr__nav {
+	grid-row: 2;
+	grid-column: 2;
+	align-self: end;
+}
 .terr--carte .terr__contenu {
-	padding-top: 16px;
+	grid-row: 3;
+	grid-column: 1 / -1;
+}
+.terr--carte .terr__tete {
+	align-items: center;
+	padding: 2px 0 0;
+	border-bottom: 0;
+}
+.terr--carte .terr__droite {
+	display: flex;
+	align-items: center;
+}
+.terr--carte .terr__tete .surtitre {
+	display: none;
+}
+.terr--carte .terr__identite {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 16px;
+}
+.terr--carte .terr__nom {
+	font-size: 26px;
+	line-height: 30px;
+	margin: 0 !important;
+}
+.terr--carte .terr__contenu {
+	flex: 1;
+	min-height: 0;
+	padding: 8px 0 12px;
 }
 
 /* Provenance d'une donnée (demande de T du 16 novembre) : une marque typographique devant chaque source, sans couleur

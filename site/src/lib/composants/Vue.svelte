@@ -1,5 +1,7 @@
 <script>
+	import BarresAnnuelles from './graphiques/BarresAnnuelles.svelte';
 	import Courbe from './graphiques/Courbe.svelte';
+	import Ecarts from './graphiques/Ecarts.svelte';
 	import Empilees from './graphiques/Empilees.svelte';
 	import Intervalles from './graphiques/Intervalles.svelte';
 	import Liste from './graphiques/Liste.svelte';
@@ -18,7 +20,8 @@
 		secret: 'Secret statistique',
 		non_diffuse_maille: 'Non diffusé à cette échelle',
 		hors_couverture: 'Hors du champ de la source',
-		zero: 'Aucun cas recensé'
+		zero: 'Aucun cas recensé',
+		pas_encore_disponible: 'Pas encore disponible'
 	};
 	const source = $derived(sources?.[vue.source]);
 	const periode = $derived(vue.periode?.replace('-', ' à '));
@@ -29,7 +32,7 @@
 			: null
 	);
 	// Image d'un graphique (F-REU-05) : seulement pour les graphiques, calculée au clic.
-	const AVEC_IMAGE = ['courbe', 'empilees', 'repartition'];
+	const AVEC_IMAGE = ['courbe', 'empilees', 'repartition', 'barres_annuelles'];
 	let zone = $state();
 	function exporter(format) {
 		const image = imageVue(vue, zone, {
@@ -56,8 +59,9 @@
 		{#if vue.lecture}<p class="vue__lecture">{vue.lecture}</p>{/if}
 		{#if AVEC_IMAGE.includes(vue.type)}
 			<div bind:this={zone}>
-				{#if vue.type === 'courbe'}<Courbe {vue} />{:else if vue.type === 'empilees'}<Empilees {vue} />{:else}<Repartition {vue} />{/if}
+				{#if vue.type === 'courbe'}<Courbe {vue} />{:else if vue.type === 'empilees'}<Empilees {vue} />{:else if vue.type === 'barres_annuelles'}<BarresAnnuelles {vue} />{:else}<Repartition {vue} />{/if}
 			</div>
+		{:else if vue.type === 'ecarts'}<Ecarts {vue} />
 		{:else if vue.type === 'intervalles'}<Intervalles {vue} />
 		{:else if vue.type === 'liste'}<Liste {vue} />
 		{:else if vue.type === 'projets'}<Projets {vue} />

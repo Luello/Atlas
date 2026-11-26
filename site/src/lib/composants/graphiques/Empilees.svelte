@@ -3,16 +3,19 @@
 	import { COULEURS, plier } from './palette.js';
 	import Tableau from './Tableau.svelte';
 
-	let { vue } = $props();
+	// `compact` : dans « L'essentiel ». Une catégorie peut porter le rang de sa couleur (`teinte`) : elle la garde sur toutes
+	// les fiches, même quand une autre, toute à zéro, n'y figure pas.
+	let { vue, compact = false } = $props();
 	let largeur = $state(640);
 	let survol = $state(null);
-	const H = 240;
-	const M = { h: 12, d: 8, b: 26, g: 52 };
+	const H = $derived(compact ? 132 : 240);
+	const M = $derived(compact ? { h: 10, d: 4, b: 22, g: 40 } : { h: 12, d: 8, b: 26, g: 52 });
+	const teinte = (c, i) => COULEURS[c.teinte ?? i] ?? COULEURS[i];
 
 	const cats = $derived(plier(vue.categories));
 	const n = $derived(vue.periodes.length);
 	const totaux = $derived(vue.periodes.map((_, i) => cats.reduce((s, c) => s + c.valeurs[i], 0)));
-	const graduationsY = $derived(graduations(0, Math.max(...totaux)));
+	const graduationsY = $derived(graduations(0, Math.max(...totaux), compact ? 3 : 4));
 	const yMax = $derived(graduationsY[graduationsY.length - 1]);
 	const y = (v) => H - M.b - (v / (yMax || 1)) * (H - M.h - M.b);
 	const pasX = $derived((largeur - M.g - M.d) / n);
@@ -36,7 +39,7 @@
 
 <ul class="legende-g" aria-hidden="true">
 	{#each cats as c, i (c.libelle)}
-		<li><span class="case" style:background={COULEURS[i]}></span>{c.libelle}</li>
+		<li><span class="case" style:background={teinte(c, i)}></span>{c.libelle}</li>
 	{/each}
 </ul>
 <div class="graphique" bind:clientWidth={largeur}>
@@ -48,7 +51,7 @@
 		{#each vue.periodes as p, i (p)}
 			{#each empile(i) as s (s.j)}
 				{#if s.h > 0.4}
-					<rect x={xB(i)} y={s.y} width={barre} height={Math.max(0.5, s.h - (s.h > 3 ? 2 : 0))} rx="2" fill={COULEURS[s.j]} opacity={survol === null || survol === i ? 1 : 0.45} />
+					<rect x={xB(i)} y={s.y} width={barre} height={Math.max(0.5, s.h - (s.h > 3 ? 2 : 0))} rx="2" fill={teinte(cats[s.j], s.j)} opacity={survol === null || survol === i ? 1 : 0.45} />
 				{/if}
 			{/each}
 			{#if (n - 1 - i) % pasEtiquette === 0}

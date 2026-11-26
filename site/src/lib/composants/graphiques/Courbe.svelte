@@ -4,16 +4,17 @@
 	import Tableau from './Tableau.svelte';
 	import Tendance from './Tendance.svelte';
 
-	let { vue } = $props();
+	// `compact` : dans « L'essentiel », plus bas, la dernière valeur écrite au bout de chaque courbe.
+	let { vue, compact = false } = $props();
 	let largeur = $state(640);
 	let survol = $state(null);
-	const H = 240;
-	const M = { h: 14, d: 14, b: 26, g: 52 };
+	const H = $derived(compact ? 132 : 240);
+	const M = $derived(compact ? { h: 12, d: 52, b: 22, g: 40 } : { h: 14, d: 14, b: 26, g: 52 });
 
 	const annees = $derived(vue.annees);
 	const series = $derived(vue.series);
 	const valeurs = $derived(series.flatMap((s) => s.points.map((p) => p[1])).filter((v) => v !== null));
-	const graduationsY = $derived(graduations(Math.min(0, ...valeurs), Math.max(...valeurs)));
+	const graduationsY = $derived(graduations(Math.min(0, ...valeurs), Math.max(...valeurs), compact ? 3 : 4));
 	const yMin = $derived(graduationsY[0]);
 	const yMax = $derived(graduationsY[graduationsY.length - 1]);
 	const x = (a) => M.g + ((a - annees[0]) / (annees[annees.length - 1] - annees[0] || 1)) * (largeur - M.g - M.d);
@@ -37,6 +38,19 @@
 		const pas = Math.max(1, Math.ceil(annees.length / Math.floor(utile / 52)));
 		const dernier = annees.length - 1;
 		return annees.filter((_, i) => (dernier - i) % pas === 0);
+	});
+	// Dernière valeur de chaque courbe ; deux étiquettes trop proches s'écartent vers le haut.
+	const fins = $derived.by(() => {
+		if (!compact) return [];
+		const f = series
+			.map((s, i) => {
+				const p = s.points.findLast((q) => q[1] !== null);
+				return p ? { i, x: x(p[0]), y: y(p[1]) + 4, texte: `${p[2]}${vue.unite === '%' ? ' %' : ''}` } : null;
+			})
+			.filter(Boolean)
+			.sort((a, b) => b.y - a.y);
+		for (let k = 1; k < f.length; k++) f[k].y = Math.min(f[k].y, f[k - 1].y - 13);
+		return f;
 	});
 	function bouger(ev) {
 		const r = ev.currentTarget.getBoundingClientRect();
@@ -84,11 +98,14 @@
 				{/each}
 			{/if}
 		{/each}
+		{#if survol === null}
+			{#each fins as f (f.i)}<text class="valeur" x={f.x + 7} y={f.y}>{f.texte}</text>{/each}
+		{/if}
 		<!-- svelte-ignore a11y_no_static_element_interactions : le survol complète le tableau, qui reste accessible -->
 		<rect x="0" y="0" width={largeur} height={H} fill="transparent" onpointermove={bouger} onpointerleave={() => (survol = null)} />
 	</svg>
 	{#if survol !== null}
-		<div class="infobulle" style:left="{Math.min(x(survol) + 10, largeur - 190)}px" style:top="8px">
+		<div class="infobulle" style:left="{Math.max(0, Math.min(x(survol) + 10, largeur - 190))}px" style:top="8px">
 			<b>{survol}</b>
 			{#each series as s (s.nom)}
 				<span>{series.length > 1 ? `${s.nom} : ` : ''}{s.points.find((p) => p[0] === survol)?.[2] ?? 'non disponible'}{#if tendance(s, survol)}<Tendance {...tendance(s, survol)} />{/if}</span>
@@ -97,3 +114,11 @@
 	{/if}
 </div>
 <Tableau legende={vue.titre} entetes={['Année', ...series.map((s) => s.nom)]} {lignes} />
+
+<style>
+	.valeur {
+		font: 600 12px var(--font-sans);
+		fill: var(--encre);
+		font-variant-numeric: tabular-nums;
+	}
+</style>

@@ -1,6 +1,7 @@
 // Ce que chaque page d'un territoire reçoit : seulement ses données, pour garder des pages légères (H2).
 import { boite, unir } from '../geometrie.js';
-import { existeActeurs, lireAnalyse, lireCatalogue, lireCouches, lireCoucheUneFois, lireFiche, lireFond, lireMeta, lireSource, lireVues, listerSlugs } from './donnees.js';
+import { evolutionEnPourcent, formaterNombre } from '../texte.js';
+import { existeActeurs, lireAnalyse, lireCatalogue, lireCouches, lireCoucheUneFois, lireFiche, lireFond, lireGlossaire, lireMeta, lireQuestions, lireSerieCarte, lireSource, lireVues, listerSlugs } from './donnees.js';
 
 const themesDisponibles = () => lireMeta().themes.filter((t) => t.disponible);
 
@@ -113,6 +114,157 @@ function situation(f, meta) {
 	}));
 }
 
+// ---------------------------------------------------------------- questions de chaque grand thème
+// Registre contenus/sous-themes.yaml (proposition à valider par T) : chaque grand thème se lit question par question.
+// Les constats sont composés ici par modèles (RG30), à partir des seules valeurs publiées : celle du territoire, celles
+// de son intercommunalité et du département, sa position parmi les communes semblables (formulation déjà validée pour
+// les enjeux) et, quand la définition de la couche le permet, une lecture. Aucun rang (RG20).
+const POSITIONS = {
+	'plus élevée': 'au-dessus de la moitié centrale des communes semblables',
+	'plus faible': 'au-dessous de la moitié centrale des communes semblables',
+	proche: 'dans la moitié centrale des communes semblables'
+};
+const avecUnite = (texte, unite) => (unite === '%' ? `${texte} %` : unite ? `${texte} ${unite}` : texte);
+// Un nombre entier s'écrit sans décimale (« 1 procédure », jamais « 1,0 procédures ») ; sous 10, une valeur non entière
+// garde une décimale. Sous 2, l'unité d'un compte passe au singulier ; « décès » est invariable.
+export const chiffre = (v) => formaterNombre(v, Number.isInteger(v) || Math.abs(v) >= 10 ? 0 : 1);
+const INVARIABLES = new Set(['décès']);
+export const uniteAccordee = (unite, v) =>
+	Number.isInteger(v) && Math.abs(v) < 2 ? unite.replace(/\p{L}+s(?=$|[^\p{L}])/gu, (m) => (INVARIABLES.has(m) ? m : m.slice(0, -1))) : unite;
+
+function constat(slug, f, meta, reg, blocs, parFiche) {
+	const m = meta.get(slug);
+	const k = lireCoucheUneFois(slug);
+	if (!m || !k) return null;
+	const valeurDe = (v) => (!v ? null : v.t !== undefined ? (k.categories ? v.t : avecUnite(v.t, k.unite)) : (v.m ?? null));
+	const ici = f.type === 'commune' ? k.valeurs?.[f.code] : f.type === 'epci' ? k.epci?.valeurs?.[f.code] : k.departement;
+	const echelles = [];
+	if (f.type === 'commune' && f.epci && k.epci?.valeurs?.[f.epci.code]) echelles.push({ niveau: 'epci', nom: f.epci.nom, texte: valeurDe(k.epci.valeurs[f.epci.code]) });
+	if (f.type !== 'departement' && k.departement) echelles.push({ niveau: 'departement', nom: lireMeta().departement.nom, texte: valeurDe(k.departement) });
+	// Position parmi les communes semblables : celle de la fiche, quand la couche reprend un indicateur comparé.
+	const b = f.type === 'commune' && m.fiche ? blocs[parFiche[m.fiche]] : null;
+	const position = b && !b.comparaison_masquee ? (POSITIONS[b.comparaison?.position] ?? null) : null;
+	const l = reg?.lectures?.[slug];
+	const v = ici?.v;
+	const lecture = l && typeof v === 'number' ? (v > l.seuil ? l.dessus : v < l.seuil ? l.dessous : null)?.replaceAll('{nom}', f.nom) ?? null : null;
+	// Couche publiée par commune seulement : rien à lire à l'échelle d'une intercommunalité ou du département, la carte
+	// donne le détail commune par commune (le prototype ne recalcule pas ces valeurs).
+	const parCommune = (f.type === 'epci' && !k.epci) || (f.type === 'departement' && !k.departement);
+	return { slug, titre: m.titre, valeur: valeurDe(ici), connue: ici?.t !== undefined, parCommune, couleur: 'k' in (ici ?? {}) && k.classes?.[ici.k] ? (k.classes[ici.k].teinte?.split(',')[1]?.trim() ?? null) : null, lecture, position, echelles, source: k.source ?? m.source ?? null, periode: k.periode ?? m.periode ?? null };
+}
+
+// Évolution d'une série entre sa première et sa dernière année connues pour ce territoire ; en pourcentage pour les
+// effectifs assez grands et réguliers (séries « carte » du registre des dimensions), sinon les deux valeurs seules.
+function evolution(id, f) {
+	const s = lireSerieCarte(id);
+	const vals = s?.valeurs?.[f.code];
+	if (!vals) return null;
+	const connues = s.annees.map((a, i) => [a, vals[i]]).filter(([, v]) => typeof v === 'number');
+	if (connues.length < 2) return null;
+	const [[a0, v0], [a1, v1]] = [connues[0], connues[connues.length - 1]];
+	const unite = s.unite === '€' ? ' €' : s.unite ? ` ${uniteAccordee(s.unite, v1)}` : '';
+	const pct = evolutionEnPourcent(s, v0, v1);
+	const ecart = pct === null ? '' : ` (${pct >= 0 ? '+' : '−'}${formaterNombre(Math.abs(pct), 1)} %)`;
+	return { id, titre: s.titre, texte: `${chiffre(v1)}${unite} en ${a1}, contre ${chiffre(v0)} en ${a0}${ecart}.`, source: s.source, periode: s.periode, points: connues };
+}
+
+// Graphiques d'une question (registre contenus/sous-themes.yaml, `vues`, proposition à valider par T) : les vues
+// détaillées du thème montrées dans « L'essentiel », avec leur producteur. Une vue non publiée ici est omise ; un seul
+// graphique compact par question, le premier publié pour ce territoire.
+function graphiquesDe(q, vues, sources) {
+	return (q.vues ?? [])
+		.map(({ theme, id }) => (vues?.[theme] ?? []).find((v) => v.id === id))
+		.filter((v) => v && v.type !== 'etat')
+		.slice(0, 1)
+		.map((v) => ({ ...v, producteur: sources?.[v.source]?.producteur ?? null }));
+}
+
+function questionsDe(dimension, f, meta, reg, blocs, parFiche, vues = null, sources = null) {
+	return (reg?.themes?.[dimension] ?? []).map((q) => ({
+		id: q.id,
+		nom: q.nom,
+		question: q.question,
+		couches: q.couches,
+		politiques: q.politiques ?? [],
+		gouvernance: Boolean(q.gouvernance),
+
+		constats: q.couches.map((s) => constat(s, f, meta, reg, blocs, parFiche)).filter(Boolean),
+		evolutions: (q.series ?? []).map((id) => evolution(id, f)).filter(Boolean),
+		graphiques: graphiquesDe(q, vues, sources)
+	}));
+}
+
+// ---------------------------------------------------------------- bandeau de situation
+// Registre contenus/sous-themes.yaml, `jauges` (proposition à valider par T, décision 46) : une mesure clé par grand
+// thème, montrée au-dessus de la carte avec la bande des communes semblables (moitié centrale, médiane) et ce qu'il faut
+// pour l'expliquer au survol : la phrase publiée, la définition, le calcul, la position, les repères, la source. Les
+// valeurs sont celles de la fiche, sans rien recalculer. Aucun rang (RG20), aucune couleur de jugement.
+const POSITIONS_COURTES = { 'plus élevée': 'au-dessus', 'plus faible': 'au-dessous', proche: 'dans' };
+// Les lignes de méthode nomment les jeux et colonnes du producteur : utiles sur la page de l'indicateur, illisibles
+// dans une bulle. La ligne commune à toutes (géographie de l'année) n'explique pas la mesure.
+const calculLisible = (lignes) => (lignes ?? []).filter((l) => !l.startsWith('Communes dans leurs limites')).map((l) => l.replace(/ \((?:jeu|colonne) [^)]*\)/g, ''));
+const NIVEAUX_REPERES = ['epci', 'departement', 'france'];
+
+/** Une mesure de la fiche, telle que la lisent le bandeau, la fiche ancrée et leurs infobulles : valeur, bande des
+ * communes semblables, position, repères, définition, calcul et source. Null si la fiche ne la porte pas. */
+function mesure(id, blocs, catalogue, glossaire) {
+	const b = id ? blocs[id] : null;
+	if (!b) return null;
+	const e = catalogue.find((x) => x.id === id);
+	const co = b.comparaison && !b.comparaison_masquee ? b.comparaison : null;
+	return {
+		id,
+		libelle: b.libelle,
+		fiche: b.fiche ?? null,
+		texte: b.etat === 'valeur' ? avecUnite(b.valeur_texte, b.unite) : null,
+		nombre: b.etat === 'valeur' ? (b.unite === '%' ? `${b.valeur_texte} %` : b.valeur_texte) : null,
+		unite: b.unite === '%' ? '' : (b.unite ?? ''),
+		etat: b.etat === 'valeur' ? null : (b.phrase_etat ?? 'Pas encore disponible.'),
+		phrase: b.phrase ?? null,
+		periode: b.periode ?? null,
+		fiabilite: b.fiabilite_mot ?? null,
+		bande: co && typeof b.valeur === 'number' ? { v: b.valeur, q1: co.q1, q3: co.q3, med: co.mediane } : null,
+		position: co ? (POSITIONS_COURTES[co.position] ?? null) : null,
+		positionTexte: co ? (POSITIONS[co.position] ?? null) : null,
+		groupe: co ? { nom: co.groupe, taille: co.taille, chiffres: co.texte_equivalent } : null,
+		// Les repères suivent la valeur, qui porte l'unité : le pourcentage seul est rappelé.
+		reperes: (b.references ?? []).filter((r) => NIVEAUX_REPERES.includes(r.niveau)).map((r) => ({ nom: r.nom, texte: b.unite?.startsWith('%') ? `${r.valeur_texte} %` : r.valeur_texte })),
+		definition: glossaire.get(b.libelle) ?? null,
+		calcul: [e?.definition, ...calculLisible(e?.methode?.calcul)].filter(Boolean),
+		source: b.source ? { id: b.source.id, producteur: b.source.producteur, nom: b.source.nom, licence: b.source.licence ?? null } : null
+	};
+}
+
+function jauges(dimensions, reg, blocs, catalogue, glossaire) {
+	return dimensions.map((dim) => {
+		const m = mesure(reg?.jauges?.[dim.id], blocs, catalogue, glossaire);
+		return { dimension: dim.id, nom: dim.nom, ...(m ?? { id: null }) };
+	});
+}
+
+// Moyens de la collectivité, dans la fiche ancrée : épargne, désendettement, dépenses, aides de l'État reçues.
+const MOYENS = ['FI2', 'FI3', 'FI1', 'FI5'];
+
+/** Budget propre d'une intercommunalité ou du département (comptes de l'OFGL), dans la fiche ancrée : le dernier
+ * exercice publié de chaque agrégat, en millions d'euros. Rien pour une commune : ses moyens sont ses mesures. */
+export function budgetPropre(vues, meta) {
+	const fin = vues?.['finances-locales'] ?? [];
+	const f = fin.find((v) => v.id === 'fonctionnement' && v.structure);
+	if (!f) return null;
+	const dette = fin.find((v) => v.id === 'dette' && v.source === f.source);
+	const dernier = (s) => [...(s?.points ?? [])].reverse().find((p) => p[1] != null) ?? null;
+	const serie = (v, nom) => v?.series?.find((s) => s.nom === nom);
+	const lignes = [
+		['Dépenses de fonctionnement', dernier(serie(f, 'Dépenses de fonctionnement'))],
+		['Épargne brute', dernier(serie(f, 'Épargne brute'))],
+		['Encours de dette', dernier(serie(dette, 'Encours de dette'))]
+	]
+		.filter(([, p]) => p)
+		.map(([libelle, p]) => ({ libelle, annee: p[0], nombre: formaterNombre(p[1] / 1e6, 1), unite: "millions d'euros" }));
+	if (!lignes.length) return null;
+	return { lignes, annee: Math.max(...lignes.map((l) => l.annee)), source: meta?.sources?.[f.source]?.producteur ?? null };
+}
+
 const LIEUX_PRERENDUS = 12; // la liste complète des lieux arrive avec la carte : la page reste légère (H2)
 
 /** Familles de provenance (statistique publique, donnée administrative…) et famille de chaque producteur : la marque
@@ -147,13 +299,19 @@ export function accueil(dossier, slug) {
 	const cadre = f.type === 'departement' ? [0, 0, fond.largeur, fond.hauteur] : unir(propres.map((c) => boite(c.d)));
 	const autour = f.type === 'commune' ? unir(voisinage.map((c) => boite(c.d))) : cadre;
 	// Valeurs du territoire pour la lecture : celles de sa fiche, avec leur période et leur source (RG37).
-	const parFiche = Object.fromEntries(lireCatalogue().map((e) => [e.slug, e.id]));
+	const catalogue = lireCatalogue();
+	const glossaire = new Map(lireGlossaire().map((g) => [g.terme, g.definition]));
+	const parFiche = Object.fromEntries(catalogue.map((e) => [e.slug, e.id]));
 	const blocs = Object.fromEntries(f.indicateurs.map((b) => [b.id, b]));
+	const reg = lireQuestions();
+	const metaCouches = new Map(lireCouches().map((c) => [c.slug, c]));
 	const dimensions = lireAnalyse().dimensions.map((d) => ({
 		id: d.id,
 		nom: d.nom,
 		question: d.question,
-		couches: [...d.aplats, ...d.symboles].map(({ slug: s, titre, unite, periode, fiche, mode, rapport }) => {
+		questions: questionsDe(d.id, f, metaCouches, reg, blocs, parFiche, vues, meta.sources),
+		// Les couches de la dimension, puis celles que ses questions ajoutent (une ligne d'une répartition, par exemple).
+		couches: [...d.aplats, ...d.symboles, ...(reg?.themes?.[d.id] ?? []).flatMap((q) => q.couches).filter((s, i, a) => a.indexOf(s) === i && ![...d.aplats, ...d.symboles].some((c) => c.slug === s)).map((s) => metaCouches.get(s)).filter(Boolean)].map(({ slug: s, titre, unite, periode, fiche, mode, rapport }) => {
 			// Un taux calculé pour la carte n'est pas la valeur de la fiche (un effectif) : la lecture prend celle de la couche.
 			const b = rapport ? null : blocs[parFiche[fiche]];
 			return {
@@ -182,7 +340,14 @@ export function accueil(dossier, slug) {
 			cadre,
 			autour,
 			quartiers,
-			dimensions
+			dimensions,
+			// Employeurs posés selon l'échelle (tranches SIRENE du registre des questions).
+			seuils: reg?.seuils_carte ?? null,
+			// Bandeau de situation : une mesure clé par grand thème.
+			jauges: jauges(dimensions, reg, blocs, catalogue, glossaire),
+			moyens: MOYENS.map((id) => mesure(id, blocs, catalogue, glossaire)).filter(Boolean),
+			// Comptes de l'intercommunalité ou du département eux-mêmes, à côté des mesures de leurs communes.
+			budget: budgetPropre(vues, meta)
 		},
 		acteurs,
 		// Politiques lues par acteur : le fichier du territoire est demandé à l'ouverture de l'onglet.
@@ -374,6 +539,24 @@ function vueEnTableau(v, meta, nom) {
 			source
 		};
 	}
+	if (v.type === 'barres_annuelles' && v.annees?.length) {
+		return {
+			type: 'tableau',
+			titre: `${v.titre}${unite}`,
+			entetes: ['Année', ...v.details.map((d) => d.nom), v.mesure],
+			lignes: v.annees.map((a, i) => [String(a), ...v.details.map((d) => d.textes[i] ?? '—'), v.textes[i] ?? '—']),
+			source
+		};
+	}
+	if (v.type === 'ecarts' && v.annees?.length && v.lignes?.length) {
+		return {
+			type: 'tableau',
+			titre: `${v.titre}${unite}`,
+			entetes: ['', ...v.annees.map((a) => `${v.moment?.entete ?? 'Fin'} ${a}`)],
+			lignes: [...v.lignes.map((l) => [l.libelle, ...l.textes]), ...(v.total ? [['Ensemble', ...v.total.textes]] : [])],
+			source
+		};
+	}
 	if (v.type === 'projets' && v.lignes?.length) {
 		const retenus = v.lignes.slice(0, PROJETS_AU_PLUS);
 		return {
@@ -431,11 +614,13 @@ const A_COMPLETER_ABS = [
 ];
 
 // Plan type du rapport d'orientation budgétaire (propositions/kits-documents.md). Le prototype publie les comptes
-// (OFGL) et les aides de l'État ; la loi de finances, les hypothèses et la programmation restent à écrire.
+// (OFGL), les taux votés (DGFiP) et les aides de l'État ; la loi de finances, les hypothèses et la programmation restent
+// à écrire.
 const PLAN_ROB = [
 	{ id: 'contexte', titre: 'Contexte : population et territoire', indicateurs: ['D01', 'D02', 'C01'], vues: [['demographie', 'populations_legales'], ['demographie', 'population']] },
-	{ id: 'fonctionnement', titre: 'Rétrospective : fonctionnement et épargne', indicateurs: ['FI1', 'FI2'], vues: [['finances-locales', 'fonctionnement']] },
+	{ id: 'fonctionnement', titre: 'Rétrospective : fonctionnement et épargne', indicateurs: ['FI1', 'FI2'], vues: [['finances-locales', 'fonctionnement'], ['finances-locales', 'fonctionnement_communes'], ['finances-locales', 'moyens']] },
 	{ id: 'dette', titre: 'Rétrospective : dette', indicateurs: ['FI3'], vues: [['finances-locales', 'dette']] },
+	{ id: 'fiscalite', titre: 'Rétrospective : taux votés', indicateurs: [], vues: [['finances-locales', 'taux_foncier_bati'], ['finances-locales', 'taux_par_collectivite'], ['finances-locales', 'taux_intercommunaux'], ['finances-locales', 'decisions_taux']] },
 	{ id: 'investissement', titre: "Investissement : aides de l'État reçues", indicateurs: ['FI5'], vues: [['finances-locales', 'subventions'], ['finances-locales', 'projets']] }
 ];
 const A_COMPLETER_ROB = [

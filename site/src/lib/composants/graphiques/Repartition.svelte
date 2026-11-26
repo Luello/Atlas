@@ -41,7 +41,7 @@
 		<li>
 			<span class="barres__nom">{l.libelle}</span>
 			<span class="barres__piste">
-				<span class="barres__valeur-g" class:prudent={l.fiabilite === 'C'} style:width={pct(l.mesure)}></span>
+				<span class="barres__valeur-g" class:prudent={l.fiabilite === 'C'} class:nulle={l.mesure === 0} style:width={pct(l.mesure)}></span>
 				{#each l.refs as r (r.nom)}
 					<span class="repere-ref repere-ref--{refs.indexOf(r.nom)}" style:left={pct(r.mesure)} title="{r.nom} : {r.mesure_texte}{suffixe}"></span>
 				{/each}
