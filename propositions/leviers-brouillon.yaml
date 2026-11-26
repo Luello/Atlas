@@ -1,0 +1,144 @@
+# Registre des leviers : brouillon du prototype, à vérifier et à faire valider par T (décision 43, D9).
+#
+# Un levier est une façon d'agir, juridiquement : ce que c'est, qui peut l'utiliser ici, par quelle décision, dans
+# quel cadre, par quelles étapes. Le registre ne recommande rien : il dit ce que le droit permet et à qui. Chaque
+# levier cite son fondement ; le lien mène à une recherche Légifrance sur l'article, jamais à un identifiant deviné.
+#
+# « qui » désigne, dans les données publiées du territoire :
+#   epci         l'intercommunalité à fiscalité propre du territoire ;
+#   commune      la commune ;
+#   region       la région ;
+#   departement  le département ;
+#   plu          qui porte le plan local d'urbanisme ici (d'après les compétences publiées), sinon la commune ;
+#   toutes       chaque collectivité ou groupement, pour ses propres compétences.
+#
+# Rien de ce fichier n'est publié dans le site tant que T ne l'a pas validé : il ne sert qu'à la maquette.
+
+statut: brouillon, à vérifier
+
+leviers:
+  - id: zones_activite
+    sujet: economie
+    titre: Créer, aménager et gérer une zone d'activité
+    ce_que_c_est: >-
+      Créer une zone d'activité industrielle, commerciale, tertiaire, artisanale ou touristique, l'aménager, puis la
+      gérer et l'entretenir.
+    qui: [epci]
+    qui_texte: C'est une compétence obligatoire de toute intercommunalité à fiscalité propre.
+    fondements:
+      - {texte: "article L. 5214-16 du CGCT (communautés de communes)", article: "L. 5214-16"}
+      - {texte: "article L. 5216-5 du CGCT (communautés d'agglomération)", article: "L. 5216-5"}
+      - {texte: "article L. 5217-2 du CGCT (métropoles)", article: "L. 5217-2"}
+    decision: Délibération du conseil communautaire, qui crée la zone et choisit la façon de l'aménager.
+    cadre: >-
+      L'intercommunalité tient l'inventaire des zones d'activité de son territoire (article L. 318-8-2 du code de
+      l'urbanisme).
+    modalites:
+      - En régie, par ses propres services.
+      - Par une concession d'aménagement (article L. 300-4 du code de l'urbanisme).
+      - Par une société publique locale ou une société d'économie mixte.
+    pres_d_ici: {a_charger: "Inventaire des zones d'activité des intercommunalités de la Côte-d'Or"}
+
+  - id: immobilier_entreprise
+    sujet: economie
+    titre: Aider l'investissement immobilier des entreprises
+    ce_que_c_est: >-
+      Aides à l'investissement immobilier des entreprises et à la location de terrains ou d'immeubles.
+    qui: [commune, epci]
+    qui_texte: >-
+      Les communes et les intercommunalités à fiscalité propre ; elles peuvent en déléguer l'octroi au département.
+      La région peut participer au financement, par convention.
+    a_verifier: Répartition entre la commune et l'intercommunalité quand celle-ci exerce le développement économique.
+    fondements:
+      - {texte: "article L. 1511-3 du CGCT", article: "L. 1511-3"}
+    decision: Délibération qui définit les aides ou le régime d'aides, puis décision d'attribution.
+    cadre: Droit européen des aides d'État (articles 107 et 108 du traité sur le fonctionnement de l'Union européenne).
+    pres_d_ici: {a_charger: "Délibérations et régimes d'aides des communes et intercommunalités voisines"}
+
+  - id: aides_entreprises
+    sujet: economie
+    titre: Aider directement les entreprises
+    ce_que_c_est: Subventions, prêts, avances remboursables et autres aides aux entreprises, hors immobilier.
+    qui: [region]
+    qui_texte: >-
+      La région définit le régime des aides et décide de leur octroi ; communes et intercommunalités peuvent
+      participer au financement par convention avec elle.
+    fondements:
+      - {texte: "article L. 1511-2 du CGCT", article: "L. 1511-2"}
+      - {texte: "article L. 4251-12 du CGCT (schéma régional de développement économique)", article: "L. 4251-12"}
+    decision: Délibération du conseil régional ; convention avec la commune ou l'intercommunalité qui cofinance.
+    cadre: Schéma régional de développement économique, d'innovation et d'internationalisation.
+    pres_d_ici: {a_charger: "Aides régionales attribuées aux entreprises du territoire"}
+
+  - id: preemption
+    sujet: economie
+    titre: Préempter un terrain ou un immeuble
+    ce_que_c_est: >-
+      Acquérir en priorité un bien mis en vente, dans les zones où le droit de préemption urbain est institué, pour
+      un projet d'intérêt général (accueil d'activités, renouvellement urbain, réserve foncière).
+    qui: [plu]
+    qui_texte: >-
+      La commune dotée d'un plan local d'urbanisme ; l'intercommunalité qui porte le plan local d'urbanisme en est
+      titulaire de plein droit.
+    fondements:
+      - {texte: "article L. 211-1 du code de l'urbanisme", article: "L. 211-1"}
+      - {texte: "article L. 211-2 du code de l'urbanisme", article: "L. 211-2"}
+    decision: >-
+      Délibération qui institue le droit de préemption sur des zones ; puis, pour chaque vente, une décision de
+      préempter dans les deux mois suivant la déclaration d'intention d'aliéner.
+    cadre: Le projet doit répondre à l'un des objets d'intérêt général prévus par le code de l'urbanisme.
+    pres_d_ici: {a_charger: "Zones soumises au droit de préemption (Géoportail de l'urbanisme)"}
+
+  - id: marche_public
+    sujet: economie
+    titre: Passer un marché public
+    ce_que_c_est: Acheter des travaux, des fournitures ou des services, après publicité et mise en concurrence.
+    qui: [toutes]
+    qui_texte: Chaque collectivité ou groupement, pour ses propres compétences.
+    fondements:
+      - {texte: "code de la commande publique", article: "code de la commande publique"}
+      - {texte: "article L. 2131-2 du CGCT (transmission au contrôle de légalité)", article: "L. 2131-2"}
+    decision: Délibération ou délégation à l'exécutif ; attribution par la commission d'appel d'offres au-delà des seuils européens.
+    etapes:
+      - {nom: Définir le besoin, qui: La collectivité}
+      - {nom: Publier, qui: "Selon les seuils"}
+      - {nom: Choisir l'offre, qui: "Commission d'appel d'offres au-delà des seuils européens"}
+      - {nom: Notifier, qui: Au titulaire}
+      - {nom: Transmettre, qui: "Contrôle de légalité, préfecture, selon le montant", role: controle}
+      - {nom: Payer, qui: "Comptable public", role: controle}
+    pres_d_ici: {source: S352}
+
+  - id: delegation_service_public
+    sujet: economie
+    titre: Déléguer un service public
+    ce_que_c_est: >-
+      Confier la gestion d'un service public (marché, office de tourisme, équipement) à un opérateur qui en assume
+      le risque d'exploitation.
+    qui: [toutes]
+    qui_texte: La collectivité ou le groupement compétent pour ce service.
+    fondements:
+      - {texte: "article L. 1411-1 du CGCT", article: "L. 1411-1"}
+      - {texte: "article L. 1411-4 du CGCT", article: "L. 1411-4"}
+    decision: >-
+      L'assemblée se prononce sur le principe de la délégation, après avis de la commission consultative des
+      services publics locaux quand elle existe ; puis elle approuve le contrat.
+    cadre: Code de la commande publique, partie consacrée aux contrats de concession.
+    pres_d_ici: {a_charger: "Contrats de concession en cours (données essentielles des concessions)"}
+
+guichet:
+  - financeur: État, par la préfecture
+    dispositifs: Dotation d'équipement des territoires ruraux, dotation de soutien à l'investissement local
+    fondements:
+      - {texte: "article L. 2334-32 du CGCT", article: "L. 2334-32"}
+      - {texte: "article L. 2334-42 du CGCT", article: "L. 2334-42"}
+    pres_d_ici: {source: S209}
+  - financeur: État, fonds d'accélération de la transition écologique (« fonds vert »)
+    pres_d_ici: {a_charger: "Projets aidés par le fonds vert"}
+  - financeur: Région
+    dispositifs: Régime des aides aux entreprises, contrats avec les territoires
+    pres_d_ici: {source: S353}
+  - financeur: Union européenne
+    dispositifs: Fonds européen de développement régional, programme LEADER
+    pres_d_ici: {a_charger: "Projets cofinancés par l'Union européenne en Côte-d'Or"}
+  - financeur: Toutes les aides ouvertes aujourd'hui
+    lien: https://aides-territoires.beta.gouv.fr/

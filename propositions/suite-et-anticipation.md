@@ -138,6 +138,11 @@ Principes :
 
 **Lot 12 : vie économique des entreprises.**
 
+*État au 26 novembre* (`ATTENTES.md`, décisions 50, 60 et 61) : effectifs salariés par secteur (Urssaf), créations et
+fermetures d'établissements (SIRENE), sphères présentielle et productive (Flores) et procédures collectives en nombres
+(BODACC) sont construits ; la part des micro-entreprises n'est pas disponible à la commune ; les défaillances de la
+Banque de France ne sont pas chargées.
+
 - **Sources.** Sirene (stock et mouvements : créations, fermetures, activité, tranche d'effectifs, économie sociale
   et solidaire), URSSAF (effectifs salariés et masse salariale par commune et secteur), BODACC (ventes et cessions,
   procédures collectives), créations d'entreprises de l'INSEE (déjà publiées), défaillances de la Banque de France

@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croquis · carte tactique</title>
+<style>
+  :root {
+    --papier: #f6f3ec; --encre: #1d2733; --gris: #5f6b78; --gris-clair: #8a94a0; --trait: #ddd5c6;
+    --fond-carte: #f1ece2; --bleu: #1f4e8c; --bleu-clair: #dbe6f4;
+    --r-competent: #1f6fb2; --r-decide: #6b4fbb; --r-oeuvre: #2e7d5b; --r-finance: #b8661a; --r-controle: #b3243b;
+    --n-etat: #24364d; --n-region: #2f5d8a; --n-dep: #4b7fb0; --n-epci: #79a6cf; --n-commune: #c4d8ec;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--papier); }
+  body { margin: 0; background: var(--papier); color: var(--encre); font: 15px/1.5 var(--sans); }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font: 600 34px/1.15 var(--serif); margin: 0 0 8px; }
+  h2 { font: 600 24px/1.2 var(--serif); margin: 56px 0 6px; }
+  h2 small { font: 500 13px var(--sans); color: var(--gris); letter-spacing: .04em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+  p.chapo { max-width: 780px; color: #3a4552; margin: 0 0 14px; }
+  .avert { display: inline-block; background: #fff6e5; border: 1px solid #ecd4a3; color: #6d4b12; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+  nav.sommaire { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+  nav.sommaire a { font-size: 13px; color: var(--bleu); background: #fff; border: 1px solid var(--trait); border-radius: 999px; padding: 4px 11px; text-decoration: none; }
+  .note { font-size: 13.5px; color: #3a4552; max-width: 900px; margin: 12px 0 0; }
+  .note li { margin: 3px 0; }
+
+  /* Écrans */
+  .ecran { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--trait); border-radius: 14px; overflow: hidden;
+           background: var(--fond-carte); box-shadow: 0 10px 30px rgba(29, 39, 51, .08); margin-top: 16px; }
+  .ecran > svg.carte { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .barre { position: absolute; top: 0; left: 0; right: 0; height: 44px; background: #fff; border-bottom: 1px solid var(--trait);
+           display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 13px; z-index: 2; }
+  .fil { color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fil a { color: var(--bleu); text-decoration: underline; text-underline-offset: 2px; }
+  .fil b { color: var(--encre); }
+  .fil .n { color: var(--gris-clair); font-size: 11.5px; }
+  .recherche { margin-left: auto; border: 1px solid var(--trait); border-radius: 8px; padding: 5px 10px; color: var(--gris-clair); min-width: 250px; font-size: 12.5px; }
+  .sujet { border: 1px solid var(--bleu); color: var(--bleu); border-radius: 999px; padding: 4px 11px; font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .fen { position: absolute; background: #fff; border-radius: 12px; border: 1px solid #e7e1d5; box-shadow: 0 8px 28px rgba(20, 30, 45, .16);
+         padding: 14px 16px; font-size: 12.5px; line-height: 1.45; overflow: hidden; z-index: 2; }
+  .fen h3 { font: 600 26px/1.1 var(--serif); margin: 2px 0 6px; }
+  .fen h4 { font: 600 17px/1.2 var(--serif); margin: 0 0 2px; }
+  .fen .kicker { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 600; }
+  .fen .sous { color: var(--gris); font-size: 12px; margin: 0 0 8px; }
+  .fen .tete { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+  .fen .outils { color: var(--gris-clair); font-size: 13px; letter-spacing: 4px; }
+  .fen p { margin: 6px 0; }
+  .fen .h5 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); font-weight: 700; margin: 12px 0 6px; }
+  .portes { display: grid; gap: 7px; }
+  .porte { border: 1px solid var(--trait); border-radius: 10px; padding: 8px 11px; background: #fbfaf7; }
+  .porte b { display: block; font-size: 13.5px; color: var(--bleu); }
+  .porte span { color: var(--gris); font-size: 12px; }
+  .lien { color: var(--bleu); font-weight: 600; font-size: 12.5px; margin-top: 10px; }
+  .etat { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, .94); border: 1px solid var(--trait);
+          border-radius: 999px; padding: 4px 12px; font-size: 12px; white-space: nowrap; z-index: 2; }
+  .etat a { color: var(--bleu); margin-left: 10px; }
+  .dock { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 999px; z-index: 3;
+          box-shadow: 0 6px 22px rgba(20, 30, 45, .18); display: flex; gap: 3px; padding: 5px; font-size: 12.5px; white-space: nowrap; }
+  .dock span { padding: 6px 13px; border-radius: 999px; color: var(--encre); }
+  .dock span.on { background: var(--bleu); color: #fff; }
+  .dock span.sep { padding: 6px 2px; color: var(--trait); }
+  .dock span.mode { color: var(--gris); }
+  .leg { position: absolute; background: rgba(255, 255, 255, .94); border: 1px solid var(--trait); border-radius: 8px; padding: 5px 10px;
+         font-size: 11.5px; color: #3a4552; z-index: 2; display: flex; gap: 12px; align-items: center; }
+  .leg i { display: inline-block; width: 12px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { border: 1px solid var(--trait); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; background: #fbfaf7; }
+  .chip.b { border-color: #b9cde6; background: #eef4fb; }
+  .muet { color: var(--gris-clair); }
+  .acharger { color: #8a6a2e; font-style: italic; }
+  .illus { display: inline-block; font-size: 10.5px; color: #6d4b12; background: #fff6e5; border: 1px solid #ecd4a3; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; font-style: normal; }
+
+  /* Tableau qui fait quoi */
+  table.qfq { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; margin-top: 6px; }
+  table.qfq th { font-size: 10.5px; text-align: left; padding: 5px 6px; color: #fff; font-weight: 600; }
+  table.qfq th:first-child { background: transparent; color: var(--gris); }
+  table.qfq td { padding: 6px 6px; border-top: 1px solid #eee8dc; vertical-align: top; }
+  table.qfq td:first-child { font-weight: 600; white-space: nowrap; color: var(--encre); }
+  table.qfq tr.vise td { background: #eef4fb; }
+  table.qfq tr.vise td:first-child { box-shadow: inset 3px 0 0 var(--bleu); }
+  .vide { color: #c9c2b4; }
+
+  /* Mini écrans */
+  .grille { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); margin-top: 16px; }
+  .carte-mini { background: #fff; border: 1px solid var(--trait); border-radius: 12px; overflow: hidden; }
+  .carte-mini .vue { position: relative; aspect-ratio: 16 / 10; background: var(--fond-carte); overflow: hidden; }
+  .carte-mini .vue > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .carte-mini .txt { padding: 10px 14px 14px; font-size: 13px; }
+  .carte-mini .txt b.titre { display: block; font: 600 16px var(--serif); margin-bottom: 4px; }
+  .carte-mini .txt .pour { color: #2e6b4d; } .carte-mini .txt .contre { color: #9a3341; }
+  .bloc { position: absolute; background: #fff; border: 1px solid #d9d2c4; border-radius: 6px; box-shadow: 0 3px 10px rgba(20, 30, 45, .12);
+          font-size: 10.5px; padding: 5px 7px; color: #3a4552; line-height: 1.3; }
+  .bloc b { display: block; font-size: 11px; color: var(--encre); }
+  .ligne { height: 5px; background: #e8e2d6; border-radius: 3px; margin: 4px 0; }
+  .num { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--bleu); color: #fff; font: 700 12px/22px var(--sans); text-align: center; z-index: 4; }
+  .reco { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: #2e7d5b; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+
+  /* Galerie de fenêtres */
+  .galerie { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; margin-top: 16px; }
+  .galerie .fen { position: relative; }
+  .poupees { display: grid; grid-template-columns: 1fr 150px; gap: 12px; margin-top: 6px; }
+  .boite { border-radius: 9px; padding: 6px 8px 8px; font-size: 11.5px; }
+  .boite > .nom { font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+  .boite > .nom span { font-weight: 400; color: var(--gris); }
+  .b-region { background: #e9eff7; border: 1px solid #b7c9df; }
+  .b-dep { background: #e1eaf5; border: 1px solid #a9bfdb; margin-top: 6px; }
+  .b-epci { background: #d4e3f3; border: 1px solid #8fb0d6; margin-top: 6px; }
+  .b-com { background: #fff; border: 2px solid var(--encre); margin-top: 6px; padding: 5px 8px; font-weight: 700; }
+  .controle { border-left: 3px solid var(--r-controle); padding-left: 8px; font-size: 11.5px; }
+  .controle div { margin-bottom: 6px; }
+  .confie { margin-top: 10px; display: grid; grid-template-columns: 18px 1fr; gap: 3px 6px; font-size: 12px; }
+  .confie .fl { color: var(--n-epci); font-weight: 700; }
+  .onglets { display: flex; gap: 2px; border-bottom: 1px solid var(--trait); margin: 8px 0 8px; font-size: 12.5px; }
+  .onglets span { padding: 5px 10px; color: var(--gris); }
+  .onglets span.on { color: var(--encre); font-weight: 600; box-shadow: inset 0 -2px 0 var(--bleu); }
+  .levier { border: 1px solid var(--trait); border-radius: 9px; padding: 7px 10px; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 10px; }
+  .levier.ouvert { border-color: var(--bleu); background: #f7faff; display: block; }
+  .levier .qui { color: var(--gris); font-size: 11.5px; white-space: nowrap; }
+  dl.fiche { display: grid; grid-template-columns: 118px 1fr; gap: 5px 10px; margin: 8px 0 0; font-size: 12px; }
+  dl.fiche dt { color: var(--gris); font-weight: 600; }
+  dl.fiche dd { margin: 0; }
+  .etapes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  .etape { border-top: 3px solid var(--bleu); padding-top: 6px; font-size: 11.5px; }
+  .etape b { display: block; font-size: 12px; }
+  .etape span { color: var(--gris); }
+  .argent div.l { display: grid; grid-template-columns: 120px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid #eee8dc; font-size: 12px; }
+  .argent div.l b { color: var(--encre); }
+  .frise { position: relative; margin-top: 10px; }
+  .frise .couloir { display: grid; grid-template-columns: 110px 1fr; align-items: center; border-top: 1px solid #eee8dc; min-height: 34px; font-size: 11.5px; }
+  .frise .couloir > span { color: var(--gris); font-weight: 600; }
+  .frise .piste { position: relative; height: 34px; }
+  .frise .ev { position: absolute; top: 9px; width: 11px; height: 11px; border-radius: 50%; transform: translateX(-50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+  .frise .hach { position: absolute; inset: 8px 0; border-radius: 6px; background: repeating-linear-gradient(45deg, #f3ead6, #f3ead6 5px, #fff 5px, #fff 10px); border: 1px dashed #d8c39a;
+                 font-size: 11px; color: #8a6a2e; display: flex; align-items: center; justify-content: center; }
+  .frise .aujourdhui { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--encre); z-index: 2; }
+  .frise .aujourdhui span { position: absolute; bottom: -18px; left: -60px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .graduation { display: grid; grid-template-columns: 110px 1fr; font-size: 10.5px; color: var(--gris); }
+  .graduation .t { position: relative; height: 16px; }
+  .graduation .t span { position: absolute; transform: translateX(-50%); }
+
+  .avant-apres { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 14px; background: #fff; border-radius: 12px; overflow: hidden; }
+  .avant-apres th, .avant-apres td { padding: 9px 12px; border-bottom: 1px solid #eee8dc; text-align: left; vertical-align: top; }
+  .avant-apres th { background: #faf8f3; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); }
+
+  svg text { font-family: var(--sans); }
+  .lb { font-size: 13px; font-weight: 700; fill: var(--encre); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+  .lb-epci { font-size: 12px; font-weight: 700; fill: var(--bleu); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .lb-petit { font-size: 10px; fill: var(--gris); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .lb-dep { font-size: 11px; fill: var(--gris); letter-spacing: .12em; text-transform: uppercase; }
+
+  footer { margin-top: 60px; font-size: 12.5px; color: var(--gris); border-top: 1px solid var(--trait); padding-top: 14px; }
+  @media (max-width: 760px) {
+    .ecran { aspect-ratio: auto; height: 640px; }
+    .fen { font-size: 12px; }
+    .poupees { grid-template-columns: 1fr; }
+    .etapes { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#f6ead2"/><line x1="0" y1="0" x2="0" y2="6" stroke="#a87a3a" stroke-width="2"/>
+    </pattern>
+    <style>
+      #fond .v path { fill: var(--v, #ebe5d8); stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+      #fond .m path { fill: var(--m, #ddd2bb); stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+      #fond .dij { fill: var(--d, #cbb88f); stroke: var(--ds, #1d2733); stroke-width: var(--dw, 2); vector-effect: non-scaling-stroke; }
+      #fond .epci { fill: none; stroke: var(--e, #1f4e8c); stroke-width: var(--ew, 2.5); vector-effect: non-scaling-stroke; }
+      #fond .dep { fill: none; stroke: #7d8794; stroke-width: 1.5; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
+    </style>
+    <!--FOND-->
+  </defs>
+</svg>
+
+<main>
+  <h1>Croquis · carte tactique</h1>
+  <p class="chapo">Croquis pour la discussion avec T, accompagnant la note <code>propositions/carte-tactique-pistes.md</code>.
+    Ce ne sont pas des maquettes : rien n'est construit. Le fond de carte, les noms, les lieux et les chiffres viennent des
+    données publiées pour Dijon et Dijon Métropole.</p>
+  <span class="avert">Les textes de droit, les listes de leviers et les étapes de procédure sont <b>illustratifs</b> : ils
+    montrent la forme, pas un contenu vérifié. Ils passeront par un registre validé par T.</span>
+  <nav class="sommaire">
+    <a href="#arrivee">1. L'arrivée</a><a href="#agencements">2. Cinq agencements</a><a href="#propose">3. L'écran proposé</a>
+    <a href="#fenetres">4. Les fenêtres</a><a href="#modes">5. Les modes de carte</a><a href="#visite">6. La visite guidée</a>
+    <a href="#avant-apres">7. Ce qui change</a>
+  </nav>
+
+  <!-- 1. Arrivée -->
+  <h2 id="arrivee"><small>1 · Ce que voit l'agent en arrivant</small>Un écran calme : le territoire, sa place, quatre portes</h2>
+  <div class="ecran">
+    <svg class="carte" viewBox="700 1137 1100 619" preserveAspectRatio="xMidYMid slice">
+      <use href="#fond"/>
+      <text class="lb" x="1339" y="1418" text-anchor="middle" style="font-size:16px">Dijon</text>
+      <text class="lb-epci" x="1585" y="1300">Dijon Métropole</text>
+      <text class="lb-petit" x="1585" y="1314">23 communes</text>
+      <text class="lb-dep" x="1640" y="1720">Côte-d'Or</text>
+    </svg>
+    <div class="barre">
+      <span class="fil">France › <a>Bourgogne-Franche-Comté</a> › <a>Côte-d'Or</a> <span class="n">698 communes</span> › <a>Dijon Métropole</a> <span class="n">23 communes</span> › <b>Dijon</b></span>
+      <span class="recherche">Rechercher un lieu, un acteur, une question…</span>
+    </div>
+    <div class="fen" style="left:1.6%; top:58px; width:31%; bottom:16px">
+      <div class="kicker">Commune · Côte-d'Or</div>
+      <h3>Dijon</h3>
+      <p class="sous" style="font-size:12.5px">L'une des 23 communes de <a style="color:var(--bleu)">Dijon Métropole</a>, à qui elle a confié
+        notamment le développement économique, l'urbanisme, l'eau et la mobilité.</p>
+      <p>100 728 emplois sur place pour 70 687 actifs occupés qui habitent la commune (2023).</p>
+      <div class="h5">Par où commencer ?</div>
+      <div class="portes">
+        <div class="porte"><b>Qui fait quoi ici ?</b><span>Qui est compétent, qui décide, qui contrôle</span></div>
+        <div class="porte"><b>Accueillir une activité économique</b><span>Atouts, contraintes, leviers</span></div>
+        <div class="porte"><b>Mobilité et desserte</b><span>Dessertes, autorités, financements</span></div>
+        <div class="porte"><b>Ce qui arrive</b><span>Mandats, projets aidés, marchés récents</span></div>
+      </div>
+      <div class="lien">▸ Visite guidée, en quatre étapes</div>
+    </div>
+    <div class="leg" style="right:14px; bottom:14px">
+      <span><i style="background:#cbb88f; border:2px solid #1d2733"></i>Dijon</span>
+      <span><i style="background:none; border:2px solid #1f4e8c"></i>Dijon Métropole</span>
+      <span><i style="background:none; border:2px dashed #7d8794"></i>Côte-d'Or</span>
+    </div>
+  </div>
+  <ul class="note">
+    <li><b>Ce qui est là</b> : le fil complet, de la France à la commune, avec le nombre de communes (idée H1) ; les contours
+      emboîtés sur la carte (H2) ; une phrase de portrait ; quatre portes, chacune avec ce qu'on y trouve.</li>
+    <li><b>Ce qui n'est pas là, volontairement</b> : les pastilles, la légende de vingt lignes, les six registres, la frise,
+      les onglets de panneau. Tout cela s'ouvre depuis une porte.</li>
+    <li>La phrase sur ce que Dijon a confié à la métropole dit dès l'arrivée ce que veut dire « appartenir à la métropole ».</li>
+  </ul>
+
+  <!-- 2. Agencements -->
+  <h2 id="agencements"><small>2 · Agencer l'écran</small>Cinq façons de poser des fenêtres sur la carte</h2>
+  <p class="chapo">Même contenu, cinq dispositions. La carte reste le socle dans les cinq ; ce qui change, c'est la place
+    laissée aux schémas qui expliquent les agencements entre acteurs.</p>
+  <div class="grille">
+    <div class="carte-mini">
+      <div class="vue">
+        <svg viewBox="980 1180 900 562" preserveAspectRatio="xMidYMid slice"><use href="#fond"/></svg>
+        <div class="bloc" style="right:3%; top:5%; bottom:5%; width:34%"><b>Panneau</b>Question, réponse, fiche : un contenu à la fois<div class="ligne"></div><div class="ligne" style="width:70%"></div><div class="ligne"></div></div>
+      </div>
+      <div class="txt"><b class="titre">E1 · Carte et panneau unique</b>
+        <span class="pour">Pour</span> : simple, connu (Google Maps), marche sur téléphone.<br>
+        <span class="contre">Contre</span> : un seul contenu à la fois ; les tableaux y sont à l'étroit.</div>
+    </div>
+    <div class="carte-mini">
+      <div class="vue">
+        <svg viewBox="900 1180 900 562" preserveAspectRatio="xMidYMid slice"><use href="#fond"/></svg>
+        <div class="bloc" style="left:3%; top:5%; bottom:18%; width:36%"><b>Qui fait quoi ?</b>Le schéma de la question<div class="ligne"></div><div class="ligne" style="width:60%"></div><div class="ligne"></div><div class="ligne" style="width:80%"></div></div>
+        <div class="bloc" style="right:3%; top:5%; bottom:18%; width:24%"><b>Fiche</b>Dijon Métropole<div class="ligne"></div><div class="ligne" style="width:60%"></div></div>
+        <div class="bloc" style="left:50%; transform:translateX(-50%); bottom:4%; border-radius:999px; white-space:nowrap">Ici · Dans quoi · <b style="display:inline">Qui fait quoi</b> · Pour agir · Quand</div>
+      </div>
+      <div class="txt"><b class="titre">E2 · Carte et fenêtres ancrées <span class="reco">recommandé</span></b>
+        <span class="pour">Pour</span> : répond à la demande de T ; un schéma et une fiche côte à côte, la carte au milieu.<br>
+        <span class="contre">Contre</span> : il faut une règle stricte (deux fenêtres, places fixes).</div>
+    </div>
+    <div class="carte-mini">
+      <div class="vue">
+        <svg viewBox="980 1100 900 562" preserveAspectRatio="xMidYMin slice"><use href="#fond"/></svg>
+        <div class="bloc" style="left:0; right:0; bottom:0; height:40%; border-radius:0"><b>Qui fait quoi | Pour agir | Quand</b>Tableaux et frises sur toute la largeur<div class="ligne"></div><div class="ligne" style="width:80%"></div></div>
+      </div>
+      <div class="txt"><b class="titre">E3 · Carte et tiroir bas</b>
+        <span class="pour">Pour</span> : de la place pour les tableaux et la frise.<br>
+        <span class="contre">Contre</span> : la carte perd sa hauteur ; deux zones de lecture.</div>
+    </div>
+    <div class="carte-mini">
+      <div class="vue">
+        <svg viewBox="1100 1180 600 375" preserveAspectRatio="xMidYMid slice" style="width:50%"><use href="#fond"/></svg>
+        <div class="bloc" style="right:0; top:0; bottom:0; width:50%; border-radius:0; background:#fff"><b>Schéma synchronisé</b>Survoler un acteur allume son périmètre à gauche<div class="ligne"></div><div class="ligne" style="width:70%"></div><div class="ligne"></div><div class="ligne" style="width:50%"></div></div>
+      </div>
+      <div class="txt"><b class="titre">E4 · Écran partagé</b>
+        <span class="pour">Pour</span> : montre le mieux l'agencement entre acteurs et territoire.<br>
+        <span class="contre">Contre</span> : la carte n'est plus le socle, mais une moitié.</div>
+    </div>
+    <div class="carte-mini">
+      <div class="vue">
+        <svg viewBox="980 1180 900 562" preserveAspectRatio="xMidYMid slice"><use href="#fond"/></svg>
+        <div class="bloc" style="left:3%; top:6%; width:38%"><b>Étape 2 sur 4</b>Qui est compétent ici ? La carte s'allume en conséquence.<div class="ligne"></div></div>
+        <div class="bloc" style="left:50%; transform:translateX(-50%); bottom:5%; white-space:nowrap">● ● ○ ○ &nbsp; Précédent · <b style="display:inline">Suivant</b></div>
+      </div>
+      <div class="txt"><b class="titre">E5 · Parcours guidé <span class="reco">pour la première visite</span></b>
+        <span class="pour">Pour</span> : idéal pour découvrir et pour expliquer un sujet.<br>
+        <span class="contre">Contre</span> : rigide au quotidien.</div>
+    </div>
+  </div>
+
+  <!-- 3. Écran proposé -->
+  <h2 id="propose"><small>3 · L'écran proposé (E2)</small>« Qui fait quoi ? », la carte qui suit, et une fiche</h2>
+  <div class="ecran">
+    <svg class="carte" viewBox="300 975 1740 979" preserveAspectRatio="xMidYMid slice" style="--m:#c6d8ee; --d:#a9c3e4; --ds:#1f4e8c; --ew:4">
+      <use href="#fond"/>
+      <g transform="translate(1346 1404)">
+        <circle r="22" fill="#fff" stroke="#1d2733" stroke-width="2.5"/>
+        <text y="7" text-anchor="middle" style="font-size:19px; font-weight:700">24</text>
+      </g>
+      <text class="lb" x="1346" y="1452" text-anchor="middle" style="font-size:17px">Dijon · 24 sièges</text>
+      <text class="lb-epci" x="1360" y="1255" text-anchor="middle" style="font-size:17px">Dijon Métropole</text>
+    </svg>
+    <div class="barre">
+      <span class="fil">France › <a>Bourgogne-Franche-Comté</a> › <a>Côte-d'Or</a> › <a>Dijon Métropole</a> › <b>Dijon</b></span>
+      <span class="sujet">Sujet : Accueillir une activité économique ▾</span>
+      <span style="white-space:nowrap">› <b>Qui fait quoi</b></span>
+      <a style="margin-left:auto; color:var(--bleu); white-space:nowrap">↺ Revenir au début</a>
+    </div>
+    <div class="fen" style="left:1.4%; top:56px; width:47%; bottom:66px">
+      <div class="tete"><div><h4>Qui fait quoi ?</h4><div class="sous">Accueillir une activité économique, pour Dijon</div></div><span class="outils">? – ✕</span></div>
+      <p style="margin-top:0">Dijon Métropole porte de plein droit le développement économique ; la Région fixe le cadre des aides aux entreprises.</p>
+      <table class="qfq">
+        <tr><th></th><th style="background:var(--r-competent)">Compétent</th><th style="background:var(--r-decide)">Délibère</th><th style="background:var(--r-oeuvre)">Met en œuvre</th><th style="background:var(--r-finance)">Finance</th><th style="background:var(--r-controle)">Contrôle</th></tr>
+        <tr><td>État</td><td class="vide">—</td><td class="vide">—</td><td class="vide">—</td><td class="vide">—</td><td>Préfecture, CRC, DRFIP</td></tr>
+        <tr><td>Région</td><td>Aides aux entreprises</td><td>Conseil régional</td><td class="vide">—</td><td>Régime des aides</td><td class="vide">—</td></tr>
+        <tr class="vise"><td>Dijon Métropole</td><td>De plein droit</td><td>Conseil métropolitain</td><td>Ses services</td><td>7,5 M€ (2025)</td><td>Rapport annuel</td></tr>
+        <tr><td>Dijon</td><td>L'a confiée</td><td class="vide">—</td><td class="vide">—</td><td class="vide">—</td><td class="vide">—</td></tr>
+        <tr><td>Autres</td><td class="vide">—</td><td class="vide">—</td><td>6 organismes</td><td class="vide">—</td><td class="vide">—</td></tr>
+      </table>
+      <p style="font-size:11.5px; margin-top:8px"><b>Les 6 organismes</b> : CCI, Chambre d'agriculture, Chambre des métiers, France Travail
+        (3 agences), Dijon Bourgogne Tourisme &amp; Congrès.</p>
+      <p class="muet" style="font-size:11.5px; margin-top:4px">Une colonne par rôle, une ligne par niveau. Un nom ouvre sa fiche ; le survoler
+        l'allume sur la carte. Le Département n'apparaît pas : aucun rôle recensé pour ce sujet.</p>
+    </div>
+    <div class="fen" style="right:1.4%; top:56px; width:23.5%; bottom:66px">
+      <div class="tete"><div><div class="kicker">Métropole · fiche</div><h4>Dijon Métropole</h4></div><span class="outils">– ✕</span></div>
+      <p class="sous" style="margin:2px 0 6px">23 communes · 85 conseillers · siège : 40 avenue du Drapeau, Dijon</p>
+      <div class="h5">Ce que Dijon lui a confié</div>
+      <div class="chips"><span class="chip b">Développement économique</span><span class="chip b">Tourisme</span><span class="chip b">Plan local d'urbanisme</span><span class="chip b">Eau, assainissement</span><span class="chip b">Mobilité</span><span class="chip b">Plan climat</span></div>
+      <div class="h5">Elle est membre de</div>
+      <div>SM du Scot du Dijonnais · SM de l'aéroport de Dijon-Longvic · 3 syndicats de bassin</div>
+      <div class="h5">Qui la contrôle</div>
+      <div>Préfecture (légalité) · CRC (comptes) · DRFIP (comptable)</div>
+      <div class="h5">Ses leviers ici <span class="illus">illustratif</span></div>
+      <div>Aide à l'immobilier d'entreprise · Zones d'activité · Droit de préemption</div>
+      <div class="lien">Voir ses liens · Sources</div>
+    </div>
+    <div class="leg" style="left:50%; bottom:66px; max-width:24%"><span><i style="background:#c6d8ee; border:1px solid #1f4e8c"></i>Porte la compétence ici</span></div>
+    <div class="dock"><span>Ici</span><span>Qui est dans quoi</span><span class="on">Qui fait quoi</span><span>Pour agir</span><span>Quand</span><span class="sep">|</span><span class="mode">Carte : Qui est compétent ? ▾</span></div>
+  </div>
+  <ul class="note">
+    <li><b>Deux fenêtres au plus</b> : la question à gauche, la fiche à droite. La carte reste au milieu et manipulable.</li>
+    <li><b>Le tableau niveaux × rôles</b> (idée A1) remplace les pastilles et le graphe : on lit « qui fait quoi » sans légende.
+      La ligne survolée (Dijon Métropole) allume son périmètre sur la carte.</li>
+    <li><b>Les sièges sont regroupés</b> : 24 des 25 sièges de la planche sont dans Dijon. Le chiffre se déplie en liste au clic.</li>
+    <li><b>La barre du bas</b> remplace les six registres : cinq fenêtres, chacune nommée par sa question, et le mode de carte.</li>
+  </ul>
+
+  <!-- 4. Fenêtres -->
+  <h2 id="fenetres"><small>4 · Les fenêtres</small>Une fenêtre par question</h2>
+  <p class="chapo">Chaque fenêtre a pour titre une question, sa légende en une ligne, un « ? » de lecture et ses sources.</p>
+  <div class="galerie">
+
+    <div class="fen" style="width:470px">
+      <div class="tete"><div><h4>Qui est dans quoi ?</h4><div class="sous">Dijon : emboîtement, compétences confiées, contrôles</div></div><span class="outils">? ✕</span></div>
+      <div class="poupees">
+        <div>
+          <div class="boite b-region"><div class="nom">Région Bourgogne-Franche-Comté</div>
+            <div class="boite b-dep"><div class="nom">Côte-d'Or <span>698 communes</span></div>
+              <div class="boite b-epci"><div class="nom">Dijon Métropole <span>23 communes</span></div>
+                <div class="boite b-com">Dijon</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="controle">
+          <div class="h5" style="margin-top:0">Qui contrôle</div>
+          <div><b>Préfecture de la Côte-d'Or</b><br>légalité des actes</div>
+          <div><b>Chambre régionale des comptes</b><br>comptes et gestion</div>
+          <div><b>DRFIP</b><br>comptable public</div>
+        </div>
+      </div>
+      <div class="h5">Ce que Dijon a confié à Dijon Métropole</div>
+      <div class="confie">
+        <span class="fl">→</span><span>Développement économique, de plein droit ; tourisme ; marchés d'intérêt national</span>
+        <span class="fl">→</span><span>Urbanisme : plan local d'urbanisme, droit de préemption, réserves foncières</span>
+        <span class="fl">→</span><span>Eau potable, assainissement, eaux pluviales</span>
+        <span class="fl">→</span><span>Mobilité : autorité organisatrice</span>
+        <span class="fl">→</span><span>Énergie : plan climat, concessions d'électricité et de gaz, réseaux de chaleur, éclairage public</span>
+      </div>
+      <div class="h5">Et Dijon Métropole, à son tour</div>
+      <div class="confie">
+        <span class="fl">→</span><span>au <b>SM du Scot du Dijonnais</b> : le schéma de cohérence territoriale</span>
+        <span class="fl">∈</span><span>membre du SM de l'aéroport de Dijon-Longvic, du Syndicat du bassin de l'Ouche, du SITNA et du Syndicat du bassin versant de la Vouge</span>
+      </div>
+      <p class="muet" style="font-size:11px">Sources : BANATIC (compétences, adhésions) ; code général des collectivités territoriales.</p>
+    </div>
+
+    <div class="fen" style="width:420px">
+      <div class="tete"><div><h4>Autour de Dijon Métropole</h4><div class="sous">Ses liens directs ; « + » déplie un cran</div></div><span class="outils">✕</span></div>
+      <svg viewBox="0 0 400 300" style="width:100%; height:auto; display:block">
+        <g stroke="#c9c2b4" stroke-width="1.5">
+          <line x1="200" y1="150" x2="70" y2="60"/><line x1="200" y1="150" x2="70" y2="150"/><line x1="200" y1="150" x2="70" y2="240"/>
+          <line x1="200" y1="150" x2="330" y2="50"/><line x1="200" y1="150" x2="340" y2="120"/><line x1="200" y1="150" x2="340" y2="190"/>
+          <line x1="200" y1="150" x2="200" y2="40"/><line x1="200" y1="150" x2="330" y2="255"/>
+        </g>
+        <g font-size="10.5" fill="#5f6b78" text-anchor="middle">
+          <text x="128" y="96">membre</text><text x="128" y="145">membres</text><text x="128" y="205">contrôle</text>
+          <text x="292" y="112">fixe le cadre des aides</text><text x="280" y="128">membre de</text><text x="280" y="180">membre de</text><text x="192" y="96" text-anchor="end">dans</text>
+        </g>
+        <circle cx="200" cy="150" r="30" fill="#79a6cf"/><text x="200" y="147" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Dijon</text><text x="200" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Métropole</text>
+        <g font-size="11.5" font-weight="600" fill="#1d2733">
+          <circle cx="70" cy="60" r="7" fill="#c4d8ec" stroke="#1d2733"/><text x="70" y="44" text-anchor="middle">Dijon</text>
+          <circle cx="70" cy="150" r="7" fill="#c4d8ec"/><text x="70" y="172" text-anchor="middle">22 autres communes +</text>
+          <circle cx="70" cy="240" r="7" fill="#b3243b"/><text x="70" y="262" text-anchor="middle">Préfecture, CRC, DRFIP</text>
+          <circle cx="330" cy="50" r="7" fill="#2f5d8a"/><text x="330" y="34" text-anchor="middle">Région BFC</text>
+          <circle cx="340" cy="120" r="7" fill="#e3dccd"/><text x="340" y="108" text-anchor="middle">SM du Scot</text>
+          <circle cx="340" cy="190" r="7" fill="#e3dccd"/><text x="340" y="212" text-anchor="middle">SM de l'aéroport</text>
+          <circle cx="330" cy="255" r="7" fill="#e3dccd"/><text x="330" y="278" text-anchor="middle">3 syndicats de bassin +</text>
+          <circle cx="200" cy="40" r="7" fill="#4b7fb0"/><text x="200" y="24" text-anchor="middle">Côte-d'Or</text>
+        </g>
+      </svg>
+      <p class="muet" style="font-size:11.5px; margin:4px 0 0">Cliquer un nom le met au centre (mode « focus » de Kumu). Jamais le graphe entier d'un coup.</p>
+    </div>
+
+    <div class="fen" style="width:540px">
+      <div class="tete"><div><h4>Pour agir</h4><div class="sous">Accueillir une activité économique, pour Dijon</div></div><span class="outils">? ✕</span></div>
+      <div class="onglets"><span>Ce qui s'impose</span><span>Avec quel argent</span><span class="on">Comment</span></div>
+      <div class="levier"><span>Aménager une zone d'activité</span><span class="qui">Dijon Métropole</span></div>
+      <div class="levier ouvert">
+        <div style="display:flex; justify-content:space-between"><b>Aider l'immobilier d'entreprise</b><span class="qui">Dijon Métropole</span></div>
+        <dl class="fiche">
+          <dt>Ce que c'est</dt><dd>Aides à l'investissement immobilier des entreprises, à la location de terrains ou d'immeubles.</dd>
+          <dt>Qui peut, ici</dt><dd>Dijon Métropole (communes et intercommunalités, article L. 1511-3 du CGCT) ; la Région peut cofinancer par convention.</dd>
+          <dt>Par quelle décision</dt><dd>Délibération du conseil métropolitain fixant le régime d'aides.</dd>
+          <dt>Dans quel cadre</dt><dd>Droit européen des aides d'État ; schéma régional de développement économique.</dd>
+          <dt>Près d'ici</dt><dd class="acharger">Délibérations des intercommunalités voisines : à charger.</dd>
+          <dt>Sources</dt><dd><a style="color:var(--bleu)">Légifrance</a> · BANATIC</dd>
+        </dl>
+      </div>
+      <div class="levier"><span>Acquérir du foncier (préemption, réserves)</span><span class="qui">Dijon Métropole</span></div>
+      <div class="levier"><span>Aider directement les entreprises</span><span class="qui">Région, dans son régime</span></div>
+      <div class="levier"><span>Passer un marché, déléguer un service</span><span class="qui">Chaque collectivité</span></div>
+      <p class="muet" style="font-size:11px; margin:6px 0 0">Liste et textes <span class="illus">illustratifs</span> : registre des leviers à rédiger, puis à faire valider par T.</p>
+    </div>
+
+    <div class="fen argent" style="width:440px">
+      <div class="tete"><div><h4>Avec quel argent ?</h4><div class="sous">Pour agir · ce dont disposent les acteurs du sujet</div></div><span class="outils">? ✕</span></div>
+      <div class="l"><b>Budget de Dijon</b><span>En 2025 : 217,7 M€ de recettes de fonctionnement, 38,0 M€ d'épargne brute.</span></div>
+      <div class="l"><b>Dijon Métropole</b><span>7,5 M€ de dépenses en 2025 dans les fonctions économiques (fonctionnement et équipement).</span></div>
+      <div class="l"><b>État · préfecture</b><span>Dotations de soutien à l'investissement : 43 projets aidés à Dijon de 2018 à 2025, 6,5 M€. <span class="acharger">Fonds vert : à charger.</span></span></div>
+      <div class="l"><b>Région BFC</b><span>Fixe le régime des aides aux entreprises ; 97,8 M€ de dépenses en 2025 dans les fonctions économiques, pour toute la région.</span></div>
+      <div class="l"><b>Europe, Banque des territoires</b><span class="acharger">À charger.</span></div>
+      <div class="lien">Aides ouvertes aujourd'hui → Aides-territoires</div>
+    </div>
+
+    <div class="fen" style="width:560px">
+      <div class="tete"><div><h4>Comment se passe un marché public ?</h4><div class="sous">Pour agir · le parcours d'une modalité <span class="illus">illustratif</span></div></div><span class="outils">? ✕</span></div>
+      <div class="etapes">
+        <div class="etape"><b>1. Définir le besoin</b><span>La collectivité</span></div>
+        <div class="etape"><b>2. Publier</b><span>Selon les seuils</span></div>
+        <div class="etape"><b>3. Choisir l'offre</b><span>Commission d'appel d'offres au-delà des seuils européens</span></div>
+        <div class="etape"><b>4. Notifier</b><span>Au titulaire</span></div>
+        <div class="etape" style="border-color:var(--r-controle)"><b>5. Transmettre</b><span>Contrôle de légalité, préfecture, selon le montant</span></div>
+        <div class="etape" style="border-color:var(--r-controle)"><b>6. Payer</b><span>Comptable public (DRFIP)</span></div>
+      </div>
+      <p style="margin-top:10px">À Dijon : 488 marchés notifiés par la commune de 2018 à 2026, dont 208 de travaux, 205 de services et 75 de fournitures.</p>
+    </div>
+
+    <div class="fen" style="width:580px">
+      <div class="tete"><div><h4>Quand ?</h4><div class="sous">Dijon · ce qui s'est passé, ce qui vient</div></div><span class="outils">? ✕</span></div>
+      <div class="frise">
+        <div class="graduation"><span></span><div class="t"><span style="left:0%">2025</span><span style="left:50%">2026</span><span style="left:100%">2027</span></div></div>
+        <div class="couloir"><span>Mandats</span><div class="piste"><span class="ev" style="left:33.8%; background:var(--n-region)" title="Présidence du conseil régional"></span><span class="ev" style="left:64.4%; background:var(--n-epci)" title="Présidence de Dijon Métropole"></span></div></div>
+        <div class="couloir"><span>Projets aidés</span><div class="piste"><span class="ev" style="left:23.6%; background:var(--r-finance)"></span><span class="ev" style="left:24.8%; background:var(--r-finance)"></span><span class="ev" style="left:26%; background:var(--r-finance)"></span></div></div>
+        <div class="couloir"><span>Marchés</span><div class="piste"><span class="ev" style="left:88.1%; background:var(--r-oeuvre)"></span><span class="ev" style="left:89.2%; background:var(--r-oeuvre)"></span><span class="ev" style="left:91%; background:var(--r-oeuvre)"></span><span class="ev" style="left:91.8%; background:var(--r-oeuvre)"></span><span class="ev" style="left:92.1%; background:var(--r-oeuvre)"></span></div></div>
+        <div class="couloir"><span>Échéances légales</span><div class="piste"><div class="hach">Registre des échéances : à constituer</div></div></div>
+        <div style="position:absolute; top:16px; bottom:0; left:110px; right:0; pointer-events:none"><div class="aujourdhui" style="left:94%"><span>aujourd'hui</span></div></div>
+      </div>
+      <p class="muet" style="font-size:11.5px; margin:24px 0 0">Survoler un point : « 2025 · DSIL · 135 000 € · Aménagement d'une maison des services publics à l'écocité Jardin des maraîchers ».
+        Les présidences du conseil régional (septembre 2025) et de la métropole (avril 2026) sont placées à leur date.</p>
+    </div>
+  </div>
+
+  <!-- 5. Modes -->
+  <h2 id="modes"><small>5 · La carte comme socle</small>Des modes de carte, un à la fois, au lieu des registres cochables</h2>
+  <p class="chapo">Chaque mode répond à une question et a sa légende d'une ligne. Ouvrir une fenêtre choisit le mode ; on peut en
+    changer à la main. Les lieux ci-dessous sont ceux réellement publiés pour Dijon Métropole.</p>
+  <div class="grille">
+    <div class="carte-mini"><div class="vue"><svg viewBox="1059 1259 600 375" preserveAspectRatio="xMidYMid meet" style="--m:#c6d8ee; --d:#c6d8ee; --ds:#fff; --dw:1"><use href="#fond"/></svg></div>
+      <div class="txt"><b class="titre">Qui est compétent ?</b><i style="display:inline-block;width:12px;height:9px;background:#c6d8ee;border:1px solid #1f4e8c"></i> Dijon Métropole porte le développement économique pour ses 23 communes. <span class="muet">BANATIC, droit</span></div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="1059 1259 600 375" preserveAspectRatio="xMidYMid meet"><use href="#fond"/><!--EMPLOYEURS--></svg></div>
+      <div class="txt"><b class="titre">Où sont les grands employeurs ?</b><span style="color:#2e7d5b">●</span> Les <!--N_EMPLOYEURS--> plus grands établissements employeurs (personnes morales). <span class="muet">SIRENE géocodé</span></div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="1059 1259 600 375" preserveAspectRatio="xMidYMid meet"><use href="#fond"/><!--GARES--></svg></div>
+      <div class="txt"><b class="titre">Comment est-on desservi ?</b>▣ <!--N_GARES--> gares voyageurs. Arrêts de bus au zoom. <span class="muet">Horaires publiés</span></div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="1059 1259 600 375" preserveAspectRatio="xMidYMid meet"><use href="#fond"/><!--RISQUES--></svg></div>
+      <div class="txt"><b class="titre">Qu'est-ce qui contraint ?</b><span style="color:#b3243b">△</span> <!--N_RISQUES--> communes avec un risque majeur recensé ; position approchée (centre de la commune). <span class="muet">DDRM</span></div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="1059 1259 600 375" preserveAspectRatio="xMidYMid meet"><use href="#fond"/><!--FRICHES--></svg></div>
+      <div class="txt"><b class="titre">Où sont les friches ?</b><span style="color:#a87a3a">▨</span> <!--N_FRICHES--> communes avec des friches potentielles, à confirmer ; position approchée. <span class="muet">Cartofriches</span></div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="1059 1259 600 375" preserveAspectRatio="xMidYMid meet" style="--m:#e7e2d8; --d:#e7e2d8; --ds:#bdb5a5; --e:#bdb5a5"><use href="#fond"/></svg>
+        <div class="bloc" style="left:50%; top:50%; transform:translate(-50%,-50%); text-align:center"><b>Zonages de l'ANCT : à charger</b>France Ruralités Revitalisation, opérations de revitalisation de territoire</div></div>
+      <div class="txt"><b class="titre">Quels droits ouvre le lieu ?</b>Un mode vide dit pourquoi il est vide, et ce qu'il attend.</div></div>
+  </div>
+
+  <!-- 6. Visite -->
+  <h2 id="visite"><small>6 · La première visite</small>Comprendre sans mode d'emploi : quatre étapes, une fois</h2>
+  <div class="grille" style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr))">
+    <div class="carte-mini"><div class="vue"><svg viewBox="900 1180 900 562" preserveAspectRatio="xMidYMid slice"><use href="#fond"/></svg>
+        <div class="bloc" style="left:0; right:0; top:0; border-radius:0; box-shadow:0 0 0 3px #1f4e8c inset">France › … › Dijon Métropole › <b style="display:inline">Dijon</b></div><span class="num" style="left:8px; top:30px">1</span></div>
+      <div class="txt"><b class="titre">Votre territoire et sa place</b>Le fil et les contours disent à quoi appartient la commune.</div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="900 1180 900 562" preserveAspectRatio="xMidYMid slice"><use href="#fond"/></svg>
+        <div class="bloc" style="left:4%; top:12%; width:38%; box-shadow:0 0 0 3px #1f4e8c"><b>Par où commencer ?</b><div class="ligne"></div><div class="ligne"></div><div class="ligne"></div><div class="ligne"></div></div><span class="num" style="left:44%; top:12%">2</span></div>
+      <div class="txt"><b class="titre">Choisissez une question</b>Quatre portes ; chacune dit ce qu'on y trouve.</div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="900 1180 900 562" preserveAspectRatio="xMidYMid slice" style="--m:#c6d8ee; --d:#a9c3e4"><use href="#fond"/></svg>
+        <div class="bloc" style="left:3%; top:8%; width:38%; bottom:10%"><b>Qui fait quoi ?</b><div class="ligne"></div><div class="ligne" style="background:#c6d8ee"></div><div class="ligne"></div></div><span class="num" style="left:58%; top:20%">3</span></div>
+      <div class="txt"><b class="titre">La carte suit le schéma</b>Survoler une ligne du tableau allume le périmètre sur la carte.</div></div>
+    <div class="carte-mini"><div class="vue"><svg viewBox="900 1180 900 562" preserveAspectRatio="xMidYMid slice"><use href="#fond"/></svg>
+        <div class="bloc" style="right:3%; top:8%; width:30%; bottom:10%"><b>Dijon Métropole</b><div class="ligne"></div><div class="ligne"></div><span style="color:#1f4e8c; font-weight:700; box-shadow:0 0 0 2px #1f4e8c; border-radius:4px; padding:0 3px">Sources</span></div><span class="num" style="right:35%; top:8%">4</span></div>
+      <div class="txt"><b class="titre">Ouvrez une fiche, remontez aux sources</b>Tout chiffre et tout lien mènent à leur source.</div></div>
+  </div>
+
+  <!-- 7. Avant / après -->
+  <h2 id="avant-apres"><small>7 · Ce qui change</small>De l'écran actuel à l'écran proposé</h2>
+  <table class="avant-apres">
+    <tr><th>Aujourd'hui</th><th>Proposé</th></tr>
+    <tr><td>Neuf zones à l'arrivée</td><td>La carte, le fil, une carte d'accueil avec quatre portes</td></tr>
+    <tr><td>Six registres cochables, qui mélangent contenu et filtre</td><td>Cinq fenêtres nommées par leur question ; un mode de carte à la fois</td></tr>
+    <tr><td>Pastilles à sigles fabriqués, formes et anneaux</td><td>Noms en clair ; sièges regroupés ; périmètre de l'acteur désigné</td></tr>
+    <tr><td>Hiérarchie dans une liste (« Dijon membre de Dijon Métropole »)</td><td>Fil complet, contours emboîtés, « ce que Dijon a confié », contrôles</td></tr>
+    <tr><td>Graphe biparti dans un panneau étroit</td><td>Tableau niveaux × rôles, puis réseau centré sur un acteur</td></tr>
+    <tr><td>Moyens et projets en lignes de texte</td><td>« Pour agir » : ce qui s'impose, avec quel argent, comment (fiches levier, parcours)</td></tr>
+    <tr><td>Légende générale d'une vingtaine de lignes</td><td>Une ligne de légende par fenêtre et par mode</td></tr>
+    <tr><td>Rien ne dit par où commencer</td><td>Phrase d'état, visite guidée, « ? » de lecture</td></tr>
+  </table>
+
+  <footer>Fond de carte : <code>cartes/fond.json</code> publié par le prototype (communes de Dijon Métropole et voisines). Données :
+    <code>tactique/communes/21231-dijon.json</code> et <code>tactique/intercommunalites/242100410-dijon-metropole.json</code>.
+    Page produite par <code>propositions/croquis_carte_tactique.py</code>.</footer>
+</main>
+</body>
+</html>

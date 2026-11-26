@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croquis · salle des cartes, lecture tactique</title>
+<style>
+  :root {
+    --papier: #f6f3ec; --encre: #1d2733; --gris: #5f6b78; --gris-clair: #8a94a0; --trait: #ddd5c6;
+    --fond-carte: #f1ece2; --bleu: #1f4e8c; --bleu-clair: #dbe6f4; --ocre: #b8661a; --rouge: #b3243b;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--papier); }
+  body { margin: 0; background: var(--papier); color: var(--encre); font: 15px/1.5 var(--sans); }
+  main { max-width: 1312px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font: 600 32px/1.15 var(--serif); margin: 0 0 8px; }
+  h2 { font: 600 23px/1.2 var(--serif); margin: 44px 0 8px; }
+  p.chapo { max-width: 860px; color: #3a4552; margin: 0 0 12px; }
+  .avert { display: inline-block; background: #fff6e5; border: 1px solid #ecd4a3; color: #6d4b12; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 860px; }
+
+  /* La scène : un écran de 1280 × 800, réduit à la largeur disponible */
+  .cadre { width: 100%; margin-top: 18px; }
+  .scene { position: relative; width: 1280px; height: 800px; transform-origin: 0 0; background: #fff; border: 1px solid var(--trait);
+           border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(29, 39, 51, .08); font-size: 12.5px; line-height: 1.4; }
+  .zone { position: absolute; }
+
+  /* En-tête du site, tel qu'il est aujourd'hui (compact) */
+  .entete { left: 0; top: 0; width: 1280px; height: 40px; border-bottom: 1px solid var(--trait); display: flex; align-items: center; gap: 14px; padding: 0 16px; }
+  .entete .marque { font-weight: 700; color: var(--bleu); }
+  .entete .nom { font: 600 21px var(--serif); }
+  .entete .sous { color: var(--gris); }
+  .entete .sous a { color: var(--bleu); text-decoration: underline; }
+  .entete .onglets { margin-left: auto; display: flex; gap: 2px; }
+  .entete .onglets span { padding: 4px 11px; border-radius: 6px; color: var(--gris); }
+  .entete .onglets span.on { background: var(--bleu-clair); color: var(--bleu); font-weight: 600; }
+
+  /* 1. Bandeau de situation */
+  .bandeau { left: 0; top: 40px; width: 1280px; height: 62px; border-bottom: 1px solid var(--trait); display: grid; grid-template-columns: repeat(7, 1fr); background: #fbfaf7; }
+  .jauge { padding: 6px 10px 5px; border-right: 1px solid #ece6da; position: relative; }
+  .jauge.on { background: #fff; box-shadow: inset 0 -3px 0 var(--bleu); }
+  .jauge .t { font-size: 10.5px; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jauge .v { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jauge .v small { font-weight: 400; color: var(--gris); font-size: 11px; }
+  .jauge svg { display: block; width: 100%; height: 10px; margin-top: 2px; }
+  .jauge .pos { font-size: 10.5px; color: var(--gris); }
+
+  /* 2. Modes de carte */
+  .modes { left: 0; top: 102px; width: 84px; height: 658px; border-right: 1px solid var(--trait); background: #fbfaf7; padding: 10px 6px; display: grid; gap: 6px; align-content: start; }
+  .mode { border: 1px solid transparent; border-radius: 9px; padding: 7px 4px 6px; text-align: center; color: var(--gris); font-size: 11px; line-height: 1.2; }
+  .mode b { display: block; font-size: 17px; color: var(--encre); margin-bottom: 2px; font-weight: 400; }
+  .mode.on { background: #fff; border-color: var(--bleu); color: var(--bleu); font-weight: 600; }
+
+  /* Carte */
+  .carte { left: 84px; top: 102px; width: 796px; height: 658px; background: var(--fond-carte); }
+  .carte svg { display: block; width: 796px; height: 658px; }
+  .carte path.c { stroke: #fff; stroke-width: .9; vector-effect: non-scaling-stroke; }
+  .carte path.epci { fill: none; stroke: var(--encre); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+  .carte path.ici { fill: none; stroke: var(--encre); stroke-width: 3.2; vector-effect: non-scaling-stroke; }
+  .titre-mode { left: 96px; top: 112px; background: rgba(255, 255, 255, .95); border: 1px solid var(--trait); border-radius: 10px; padding: 7px 11px; width: 420px; }
+  .titre-mode .k { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .titre-mode .q { font: 600 15px/1.25 var(--serif); }
+  .titre-mode .choix { margin-top: 4px; display: inline-block; border: 1px solid var(--trait); border-radius: 6px; padding: 2px 8px; font-size: 11.5px; }
+  .legende { left: 96px; bottom: 50px; width: 330px; background: rgba(255, 255, 255, .95); border: 1px solid var(--trait); border-radius: 10px; padding: 8px 11px; font-size: 11.5px; }
+  .legende .k { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; margin-bottom: 3px; }
+  .legende .l { display: flex; gap: 7px; align-items: center; margin: 2px 0; }
+  .legende .l i { flex: none; width: 14px; height: 11px; border-radius: 2px; border: 1px solid rgba(0, 0, 0, .12); }
+  .legende .l span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .legende .l em { font-style: normal; color: var(--gris); }
+  .etiquette { position: absolute; transform: translate(-50%, -50%); font: 600 13px var(--serif); color: var(--encre); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; white-space: nowrap; }
+
+  /* 3. Fiche d'acteur, ancrée au lieu */
+  .fiche { left: 520px; top: 150px; width: 352px; height: 470px; background: #fff; border: 1px solid #e2dccf; border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 30, 45, .2); padding: 11px 13px; overflow: hidden; }
+  .fiche .k { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .fiche h3 { font: 600 22px/1.1 var(--serif); margin: 1px 0 2px; }
+  .fiche .sous { color: var(--gris); font-size: 11.5px; }
+  .fiche .ong { display: flex; gap: 4px; margin: 8px 0 6px; flex-wrap: wrap; }
+  .fiche .ong span { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--trait); color: var(--gris); }
+  .fiche .ong span.on { background: var(--encre); color: #fff; border-color: var(--encre); }
+  .fiche .h5 { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; margin: 8px 0 3px; }
+  .tient { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; font-size: 11.5px; }
+  .tient span:nth-child(odd) { color: #3a4552; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tient span:nth-child(even) { text-align: right; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .tient .soi { font-weight: 700; color: var(--bleu); }
+  .moyen { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; padding: 2px 0; border-bottom: 1px dotted #e6e0d4; font-size: 11.5px; }
+  .moyen b { font-size: 12.5px; }
+  .moyen .pos { grid-column: 1 / -1; color: var(--gris); font-size: 10.5px; }
+  .moyen.survol { background: #fff8e6; outline: 1px solid #ecd4a3; border-radius: 4px; padding: 2px 4px; margin: 0 -4px; }
+  .souligne { text-decoration: underline dotted; text-underline-offset: 2px; }
+
+  /* 4. Infobulles imbriquées */
+  .bulle { z-index: 8; background: #1d2733; color: #f2f4f6; border-radius: 9px; padding: 9px 11px; font-size: 11.5px; line-height: 1.4; box-shadow: 0 10px 26px rgba(0, 0, 0, .3); }
+  .bulle .k { color: #aab6c3; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; margin-top: 5px; }
+  .bulle .k:first-child { margin-top: 0; }
+  .bulle .souligne { color: #fff; text-decoration-color: #f3c46b; }
+  .bulle.n1 { left: 884px; top: 330px; width: 290px; }
+  .bulle.n1::after { content: ""; position: absolute; left: -7px; top: 190px; border: 7px solid transparent; border-left: 0; border-right-color: #1d2733; }
+  .bulle.n2 { left: 1004px; top: 232px; width: 250px; background: #2b3a4d; border: 1px solid #f3c46b; }
+  .bulle .verrou { float: right; color: #f3c46b; font-size: 10px; }
+
+  /* Fenêtre de droite */
+  .droite { left: 880px; top: 102px; width: 400px; height: 658px; border-left: 1px solid var(--trait); padding: 12px 14px; overflow: hidden; }
+  .droite .k { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .droite h4 { font: 600 17px/1.25 var(--serif); margin: 2px 0 6px; }
+  .droite .ong { display: flex; gap: 14px; border-bottom: 1px solid var(--trait); margin: 4px 0 8px; }
+  .droite .ong span { padding: 3px 0 5px; color: var(--gris); }
+  .droite .ong span.on { color: var(--encre); font-weight: 700; box-shadow: inset 0 -2px 0 var(--bleu); }
+  .droite p { margin: 4px 0 8px; }
+  .chaine { display: grid; grid-template-columns: 86px 1fr; gap: 4px 10px; font-size: 11.5px; }
+  .chaine .r { font-weight: 700; color: var(--gris); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; padding-top: 1px; }
+  .chaine .f { color: var(--gris-clair); font-size: 10.5px; }
+
+  /* 5. Suivis */
+  .suivis { left: 880px; top: 598px; width: 400px; height: 162px; border-top: 1px solid var(--trait); border-left: 1px solid var(--trait); background: #fbfaf7; padding: 8px 14px; }
+  .suivis .k { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; margin-bottom: 4px; }
+  .suivi { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dotted #e3ddd0; font-size: 12px; }
+  .suivi .p { color: var(--ocre); }
+  .suivi em { font-style: normal; color: var(--gris); font-size: 11px; }
+
+  /* 6. Journal */
+  .journal { left: 0; top: 760px; width: 1280px; height: 40px; border-top: 1px solid var(--trait); background: #fbfaf7; display: flex; align-items: center; gap: 10px; padding: 0 12px; overflow: hidden; white-space: nowrap; font-size: 11.5px; }
+  .journal .k { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; flex: none; }
+  .evt { flex: none; border: 1px solid var(--trait); background: #fff; border-radius: 999px; padding: 2px 10px; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }
+  .evt time { font-weight: 700; margin-right: 5px; }
+
+  /* Numéros des pistes posés sur la scène */
+  .num { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--rouge); color: #fff; font: 700 12px/22px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff; z-index: 9; }
+
+  /* Liste des pistes */
+  ol.pistes { padding-left: 22px; max-width: 980px; }
+  ol.pistes li { margin: 10px 0; }
+  ol.pistes b { font-family: var(--serif); font-size: 16px; }
+  .etat { display: inline-block; font-size: 11.5px; border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: 1px; }
+  .etat.ok { background: #e3f1e8; color: #23613f; }
+  .etat.part { background: #fff1d6; color: #7a4f0e; }
+  .etat.non { background: #f6e3e6; color: #8a1f30; }
+  .meta { color: var(--gris); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Salle des cartes : lire la situation d'un coup d'œil</h1>
+  <p class="chapo">Croquis pour la demande de T du 19 novembre au soir : un avantage tactique et une lecture approfondie,
+    inspirés des jeux de gestion historique. Une seule scène, Dijon, réunit les pistes numérotées. Le texte qui les
+    explique : <code>propositions/salle-des-cartes-lecture-tactique.md</code>.</p>
+  <p class="avert">Toutes les valeurs, tous les noms et toutes les dates de la scène viennent des fichiers publiés du
+    prototype (<code>donnees/sorties/site</code>), par <code>propositions/croquis_salle_jeu.py</code>. La mise en page,
+    les jauges et les modes sont des propositions : rien de cela n'est construit.</p>
+
+  <div class="cadre" id="cadre">
+  <div class="scene" id="scene">
+    <div class="zone entete">
+      <span class="marque">Territoires</span>
+      <span class="nom">@@NOM@@</span>
+      <span class="sous">@@POPULATION@@ habitants · <a>@@EPCI_NOM@@</a></span>
+      <span class="onglets"><span class="on">Carte</span><span>Thèmes</span><span>Comparer</span><span>Produire</span></span>
+    </div>
+
+    <div class="zone bandeau">@@BANDEAU@@</div>
+
+    <div class="zone modes">
+      <div class="mode"><b>?</b>Question</div>
+      <div class="mode on"><b>⚖</b>Qui tient la compétence</div>
+      <div class="mode"><b>⌂</b>Qui gouverne</div>
+      <div class="mode"><b>€</b>Moyens</div>
+      <div class="mode"><b>⇄</b>Liens</div>
+      <div class="mode"><b>⌛</b>Dans le temps</div>
+    </div>
+
+    <div class="zone carte">@@CARTE@@</div>
+    @@ETIQUETTES@@
+
+    <div class="zone titre-mode">
+      <div class="k">Mode de carte · qui tient la compétence</div>
+      <div class="q">@@POLITIQUE_TITRE@@ : qui porte le @@PIVOT@@ ?</div>
+      <span class="choix">Compétence : @@PIVOT@@ ▾</span>
+    </div>
+
+    <div class="zone legende">
+      <div class="k">Qui la porte, sur cette vue</div>
+      @@LEGENDE@@
+    </div>
+
+    <div class="zone fiche">
+      <div class="k">Fiche · commune</div>
+      <h3>@@NOM@@</h3>
+      <div class="sous">@@POPULATION@@ habitants · membre de @@EPCI_NOM@@ (@@SIEGES@@ délégués sur @@CONSEILLERS@@)</div>
+      <div class="ong"><span class="on">Ce qu'elle tient</span><span class="on">Ses moyens</span><span>Qui décide</span><span>Avec qui</span><span>Qui contrôle</span></div>
+      <div class="h5">Ce qu'elle tient, ce qu'elle a confié</div>
+      <div class="tient">@@TIENT@@</div>
+      <div class="h5">Ses moyens (budget principal)</div>
+      @@MOYENS@@
+    </div>
+
+    <div class="zone bulle n1">
+      <span class="verrou">épinglée</span>
+      <div class="k">@@FI2_LIBELLE@@ · @@FI2_PERIODE@@</div>
+      <div>@@FI2_DEFINITION@@</div>
+      <div class="k">Le calcul, ici</div>
+      <div>@@FI2_CALCUL@@</div>
+      <div class="k">Où elle se situe</div>
+      <div>@@FI2_VALEUR@@ : @@FI2_POSITION@@ <span class="souligne">communes semblables</span>. Repères : @@FI2_REPERES@@.</div>
+      <div class="k">Source</div>
+      <div>@@FI2_SOURCE@@</div>
+    </div>
+    <div class="zone bulle n2">
+      <div class="k">Communes semblables</div>
+      <div>@@GROUPE@@ : @@GROUPE_TAILLE@@ communes.</div>
+      <div>@@GROUPE_CHIFFRES@@.</div>
+    </div>
+
+    <div class="zone droite">
+      <div class="k">@@POLITIQUE_TITRE@@</div>
+      <h4>Qui tient le @@PIVOT@@ ?</h4>
+      <div class="ong"><span>L'essentiel</span><span class="on">Acteurs</span><span>Lieux</span></div>
+      <p>@@RESUME_DEPARTEMENT@@</p>
+      <div class="chaine">@@CHAINE@@</div>
+    </div>
+
+    <div class="zone suivis">
+      <div class="k">Suivis (épinglés par l'agent)</div>
+      @@SUIVIS@@
+    </div>
+
+    <div class="zone journal"><span class="k">Journal</span>@@JOURNAL@@</div>
+
+    <span class="num" style="left:1252px;top:46px">1</span>
+    <span class="num" style="left:58px;top:110px">2</span>
+    <span class="num" style="left:842px;top:156px">3</span>
+    <span class="num" style="left:872px;top:320px">4</span>
+    <span class="num" style="left:1250px;top:604px">5</span>
+    <span class="num" style="left:58px;top:769px">6</span>
+    <span class="num" style="left:400px;top:122px">7</span>
+    <span class="num" style="left:1250px;top:112px">8</span>
+  </div>
+  </div>
+
+  <h2>Les pistes posées sur la scène</h2>
+  <ol class="pistes">
+    <li><b>Bandeau de situation.</b> Les sept grands thèmes deviennent sept jauges : une mesure clé, sa valeur, et la
+      moitié centrale des communes semblables en bande grise, avec la valeur du territoire en trait. Aucune couleur
+      « bon » ou « mauvais », aucun rang. Un clic ouvre le thème.<span class="etat ok">données publiées</span>
+      <div class="meta">La mesure clé de chaque thème est à choisir avec T.</div></li>
+    <li><b>Modes de carte.</b> La carte change de lecture d'un clic, comme les modes politique, économique ou
+      diplomatique d'un jeu : la question du thème (aujourd'hui), qui tient la compétence, qui gouverne, avec quels
+      moyens, les liens, l'évolution dans le temps.<span class="etat part">deux modes possibles tout de suite</span></li>
+    <li><b>Fiche d'acteur ancrée.</b> Un clic sur une commune ou un groupement ouvre sa fiche à côté du lieu : ce qu'il
+      tient et ce qu'il a confié, ses moyens, qui décide, avec qui il agit, qui le contrôle.<span class="etat part">complète pour les communes ; moyens des groupements à charger</span></li>
+    <li><b>Infobulles imbriquées.</b> Chaque chiffre s'explique au survol : définition, calcul avec les montants, position,
+      repères, source. Un terme souligné dans la bulle ouvre une seconde bulle. Une bulle s'épingle pour être lue.<span class="etat ok">données publiées</span></li>
+    <li><b>Suivis.</b> L'agent épingle les territoires, acteurs et lieux qu'il suit ; la liste reste à portée, avec un
+      chiffre de rappel, et ramène la carte dessus.<span class="etat ok">propre au navigateur de l'agent</span></li>
+    <li><b>Journal.</b> Ce qui vient de se passer, daté : marchés notifiés, subventions, changements de taux, débuts de
+      mandat. Un clic pose l'événement sur la carte.<span class="etat part">dates publiées pour plusieurs sources</span></li>
+    <li><b>Qui tient la compétence, sur la carte.</b> Exemple de la scène : chaque commune prend la couleur de la
+      structure qui porte la compétence choisie. Le morcellement se voit d'un regard.<span class="etat ok">BANATIC déjà chargé</span></li>
+    <li><b>La chaîne d'acteurs dans la fenêtre.</b> La fenêtre de droite garde les onglets décidés
+      (L'essentiel, Acteurs, Lieux) et suit le mode de carte.<span class="etat ok">chaînes déjà calculées</span></li>
+  </ol>
+  <p class="meta">Les pistes 9 à 12 (liens tracés sur la carte, leviers à conditions, curseur du temps, ce qu'on ne
+    sait pas) sont décrites dans la note, sans croquis.</p>
+</main>
+<script>
+  // Réduit la scène à la largeur disponible, sans défilement horizontal.
+  const cadre = document.getElementById('cadre'), scene = document.getElementById('scene');
+  function ajuster() { const k = Math.min(1, cadre.clientWidth / 1280); scene.style.transform = `scale(${k})`; cadre.style.height = `${800 * k}px`; }
+  addEventListener('resize', ajuster); ajuster();
+</script>
+</body>
+</html>

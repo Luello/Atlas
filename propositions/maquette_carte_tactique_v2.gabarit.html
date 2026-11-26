@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · carte tactique</title>
+<style>
+  :root {
+    --papier: #f6f3ec; --encre: #1d2733; --gris: #5f6b78; --gris-clair: #8a94a0; --trait: #ddd5c6; --bleu: #1f4e8c;
+    --r-competent: #1f6fb2; --r-decide: #6b4fbb; --r-met_en_oeuvre: #2e7d5b; --r-finance: #b8661a; --r-controle: #b3243b;
+    --serif: Georgia, "Times New Roman", serif; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--papier); color: var(--encre); font: 14px/1.45 var(--sans); }
+  a { color: var(--bleu); cursor: pointer; }
+  button { font: inherit; color: inherit; }
+  #app { height: 100vh; min-height: 560px; display: flex; flex-direction: column; }
+  #barre { flex: 0 0 50px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #fff; border-bottom: 1px solid var(--trait); font-size: 13px; min-width: 0; }
+  .fil { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gris); min-width: 0; }
+  .fil a { text-decoration: underline; text-underline-offset: 2px; }
+  .fil b { color: var(--encre); }
+  .fil .n { color: var(--gris-clair); font-size: 11.5px; }
+  .sujet { border: 1px solid var(--bleu); color: var(--bleu); border-radius: 999px; padding: 3px 11px; font-weight: 600; white-space: nowrap; }
+  .vue { white-space: nowrap; font-weight: 600; }
+  .espace { flex: 1; }
+  .aller { color: var(--gris); white-space: nowrap; font-size: 12.5px; }
+  .debut { white-space: nowrap; }
+  #scene { flex: 1; position: relative; overflow: hidden; background: #f1ece2; }
+  #carte { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #carte.glisse { cursor: grabbing; }
+  #g-communes path { fill: #efeae0; stroke: #fff; stroke-width: .8; vector-effect: non-scaling-stroke; }
+  #g-communes path.dans { fill: #e1d6bf; }
+  #g-communes path.ici { fill: #cdb98f; stroke: #1d2733; stroke-width: 2.2; }
+  #g-communes path.comp { fill: #c9daef; }
+  #g-communes path.ici.comp { fill: #a9c3e4; }
+  #g-communes path.perim { fill: #f2d6a2; }
+  #g-communes path.ici.perim { fill: #e8bf78; }
+  #g-communes path.survol { stroke: #1d2733; stroke-width: 1.6; }
+  #g-epci path { fill: none; stroke: #8f9cab; stroke-width: .9; vector-effect: non-scaling-stroke; opacity: 0; }
+  #g-epci path.visible { opacity: 1; }
+  #g-epci path.courant { opacity: 1; stroke: var(--bleu); stroke-width: 2.8; }
+  #p-dep { fill: none; stroke: #5f6b78; stroke-width: 1.6; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #g-marques text { font-family: var(--sans); paint-order: stroke; stroke: #fff; stroke-linejoin: round; pointer-events: none; }
+  #g-marques .grappe, #g-marques .lieu { cursor: pointer; }
+  #bords { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .bord { position: absolute; transform: translate(-50%, -50%); background: #fff; border: 1px solid #c9c1b2; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; white-space: nowrap; pointer-events: auto; cursor: pointer; box-shadow: 0 2px 8px rgba(20,30,45,.12); }
+  .bord.vise { border-color: var(--bleu); box-shadow: 0 0 0 2px var(--bleu); }
+
+  .fen { position: absolute; top: 12px; bottom: 74px; background: #fff; border: 1px solid #e7e1d5; border-radius: 12px; box-shadow: 0 8px 28px rgba(20,30,45,.16); z-index: 5; display: flex; flex-direction: column; overflow: hidden; }
+  .fen[hidden] { display: none; }
+  #gauche { left: 12px; width: min(47%, 640px); }
+  #gauche.accueil { width: min(33%, 420px); bottom: auto; max-height: calc(100% - 86px); }
+  #droite { right: 12px; width: min(27%, 390px); }
+  .fen > .tete { padding: 14px 16px 8px; border-bottom: 1px solid #f0ebe1; display: flex; gap: 10px; align-items: start; justify-content: space-between; }
+  .fen > .corps { padding: 10px 16px 16px; overflow: auto; flex: 1; }
+  .fen h3 { font: 600 28px/1.1 var(--serif); margin: 2px 0 6px; }
+  .fen h4 { font: 600 19px/1.2 var(--serif); margin: 0; }
+  .kicker { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .sous { color: var(--gris); font-size: 12.5px; margin-top: 2px; }
+  .outils { display: flex; gap: 2px; }
+  .outils button { border: 0; background: none; color: var(--gris); font-size: 15px; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; }
+  .outils button:hover { background: #f1ede5; }
+  .h5 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); font-weight: 700; margin: 14px 0 6px; }
+  .h5:first-child { margin-top: 2px; }
+  .portes { display: grid; gap: 7px; }
+  .porte { text-align: left; border: 1px solid var(--trait); border-radius: 10px; padding: 9px 12px; background: #fbfaf7; cursor: pointer; }
+  .porte:hover { border-color: var(--bleu); background: #f5f8fd; }
+  .porte b { display: block; color: var(--bleu); font-size: 14px; }
+  .porte span { color: var(--gris); font-size: 12.5px; }
+  .porte[disabled] { cursor: default; opacity: .6; }
+  .porte[disabled]:hover { border-color: var(--trait); background: #fbfaf7; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { border: 1px solid var(--trait); border-radius: 999px; padding: 2px 9px; font-size: 12px; background: #fbfaf7; }
+  .chip.b { border-color: #b9cde6; background: #eef4fb; }
+  .puce { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e3ddd0; background: #fff; border-radius: 7px; padding: 2px 7px 2px 4px; font-size: 12px; cursor: pointer; margin: 0 4px 4px 0; text-align: left; line-height: 1.25; }
+  .puce:hover, .puce.vise { border-color: var(--bleu); background: #f2f6fc; }
+  .emb { flex: 0 0 auto; }
+  .src { display: inline-block; font-size: 11px; color: var(--gris); border: 1px solid #e6e0d4; border-radius: 5px; padding: 0 5px; margin-right: 4px; text-decoration: none; }
+  a.src:hover { color: var(--bleu); border-color: var(--bleu); }
+  .ligne-el { padding: 8px 0; border-top: 1px solid #f0ebe1; }
+  .ligne-el:first-child { border-top: 0; }
+  .ligne-el p { margin: 0 0 3px; }
+  .ligne-el ul { margin: 4px 0 4px 18px; padding: 0; color: #3a4552; font-size: 12.5px; }
+  .ligne-el.vise { background: #f7f4ec; }
+  .acharger { color: #8a6a2e; font-style: italic; }
+  .encart { background: #f7f4ec; border-radius: 9px; padding: 8px 11px; margin-top: 10px; }
+  .muet { color: var(--gris-clair); }
+
+  table.qfq { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; margin-top: 4px; table-layout: fixed; }
+  table.qfq th { font-size: 11px; text-align: left; padding: 5px 6px; color: #fff; font-weight: 700; }
+  table.qfq th:first-child { background: transparent; color: var(--gris); width: 108px; }
+  table.qfq td { padding: 6px 4px 3px 6px; border-top: 1px solid #eee8dc; vertical-align: top; }
+  table.qfq td:first-child { font-weight: 700; color: var(--encre); font-size: 12px; padding-top: 8px; }
+  table.qfq tr.vise td { background: #f2f6fc; }
+  .bref { font-size: 11.5px; line-height: 1.3; color: #3a4552; margin: 0 0 6px; border-radius: 4px; }
+  .bref.vise { background: #fff3d6; }
+  .bref.montant { color: var(--r-finance); font-weight: 700; }
+  #gauche.large { width: min(54%, 740px); }
+  .confie-a { font-size: 11.5px; color: var(--gris); }
+  #lecture-qfq { margin-top: 10px; background: #f7f4ec; border-radius: 9px; padding: 9px 11px; font-size: 12.5px; min-height: 64px; }
+  #lecture-qfq .role { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .poupees { display: grid; grid-template-columns: 1fr 170px; gap: 12px; }
+  .boite { border-radius: 9px; padding: 6px 8px 8px; font-size: 12px; }
+  .boite > .nom { font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+  .boite > .nom span { font-weight: 400; color: var(--gris); }
+  .b1 { background: #e9eff7; border: 1px solid #b7c9df; }
+  .b2 { background: #e1eaf5; border: 1px solid #a9bfdb; margin-top: 6px; }
+  .b3 { background: #d4e3f3; border: 1px solid #8fb0d6; margin-top: 6px; }
+  .b4 { background: #fff; border: 2px solid var(--encre); margin-top: 6px; padding: 5px 8px; font-weight: 700; }
+  .controle { border-left: 3px solid var(--r-controle); padding-left: 9px; font-size: 12px; }
+  .controle > div { margin-bottom: 7px; }
+  .confie { display: grid; grid-template-columns: 16px 1fr; gap: 4px 6px; font-size: 12.5px; }
+  .confie .fl { color: #4b7fb0; font-weight: 700; }
+  .confie ul { margin: 2px 0 0 16px; padding: 0; color: #3a4552; font-size: 12px; }
+  .onglets { display: flex; gap: 2px; border-bottom: 1px solid var(--trait); margin: 2px 0 10px; }
+  .onglets button { border: 0; background: none; padding: 6px 11px; color: var(--gris); cursor: pointer; font-size: 13px; }
+  .onglets button.on { color: var(--encre); font-weight: 700; box-shadow: inset 0 -2px 0 var(--bleu); }
+  .brouillon { background: #fff6e5; border: 1px solid #ecd4a3; color: #6d4b12; border-radius: 8px; padding: 6px 10px; font-size: 12px; margin-bottom: 8px; }
+  .levier { border: 1px solid var(--trait); border-radius: 9px; padding: 8px 11px; margin-bottom: 7px; cursor: pointer; }
+  .levier:hover { border-color: var(--bleu); }
+  .levier.ouvert { border-color: var(--bleu); background: #f7faff; cursor: default; }
+  .levier .l1 { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+  .levier .l1 b { font-size: 13.5px; }
+  dl.fiche { display: grid; grid-template-columns: 124px 1fr; gap: 6px 10px; margin: 10px 0 2px; font-size: 12.5px; }
+  dl.fiche dt { color: var(--gris); font-weight: 700; }
+  dl.fiche dd { margin: 0; }
+  dl.fiche ul { margin: 0 0 0 16px; padding: 0; }
+  .etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+  .etape { border-top: 3px solid var(--bleu); padding-top: 5px; font-size: 11.5px; }
+  .etape b { display: block; font-size: 12px; }
+  .etape span { color: var(--gris); }
+  .guichet > div { display: grid; grid-template-columns: 150px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #f0ebe1; font-size: 12.5px; }
+  .frise { position: relative; margin: 18px 0 6px; }
+  .couloir { display: grid; grid-template-columns: 112px 1fr; align-items: center; border-top: 1px solid #eee8dc; min-height: 34px; font-size: 12px; }
+  .couloir > span { color: var(--gris); font-weight: 700; }
+  .piste { position: relative; height: 34px; }
+  .ev { position: absolute; top: 10px; width: 13px; height: 13px; border-radius: 50%; transform: translateX(-50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18); cursor: pointer; }
+  .ev.annee { border-radius: 3px; }
+  .ev:hover, .ev.vise { box-shadow: 0 0 0 2px var(--encre); }
+  .hach { position: absolute; inset: 8px 0; border-radius: 6px; background: repeating-linear-gradient(45deg, #f3ead6, #f3ead6 5px, #fff 5px, #fff 10px); border: 1px dashed #d8c39a; font-size: 11px; color: #8a6a2e; display: flex; align-items: center; justify-content: center; }
+  .graduation { display: grid; grid-template-columns: 112px 1fr; font-size: 11px; color: var(--gris); }
+  .graduation .t { position: relative; height: 16px; }
+  .graduation .t span { position: absolute; transform: translateX(-50%); }
+  .aujourdhui { position: absolute; top: 16px; bottom: 0; width: 0; border-left: 2px solid var(--encre); pointer-events: none; }
+  .aujourdhui span { position: absolute; bottom: -17px; left: -32px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .chrono { margin-top: 26px; }
+  .chrono .ligne-el { display: grid; grid-template-columns: 86px 1fr; gap: 8px; }
+  .chrono .date { color: var(--gris); font-size: 12px; }
+  .roles-chips span { display: inline-block; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; margin: 0 4px 4px 0; }
+  .contacts div { margin: 2px 0; font-size: 12.5px; }
+
+  #lecture { position: absolute; bottom: 76px; z-index: 4; background: rgba(255,255,255,.96); border: 1px solid var(--trait); border-radius: 9px; padding: 7px 11px; font-size: 12.5px; max-width: 420px; box-shadow: 0 4px 14px rgba(20,30,45,.12); }
+  #lecture[hidden] { display: none; }
+  #lecture b { display: block; }
+  #legende { position: absolute; top: 12px; z-index: 4; background: rgba(255,255,255,.94); border: 1px solid var(--trait); border-radius: 8px; padding: 5px 10px; font-size: 12px; color: #3a4552; max-width: 360px; }
+  #legende i { display: inline-block; width: 12px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  #zoom { position: absolute; top: 12px; z-index: 4; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--trait); border-radius: 9px; overflow: hidden; }
+  #zoom button { border: 0; background: #fff; width: 32px; height: 32px; cursor: pointer; font-size: 16px; }
+  #zoom button + button { border-top: 1px solid #eee8dc; }
+  #dock { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 6; background: #fff; border-radius: 999px; box-shadow: 0 6px 22px rgba(20,30,45,.2); display: flex; gap: 2px; padding: 5px; white-space: nowrap; }
+  #dock button { border: 0; background: none; padding: 7px 13px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+  #dock button:hover { background: #f1ede5; }
+  #dock button.on { background: var(--bleu); color: #fff; }
+  #dock .sep { width: 1px; background: var(--trait); margin: 6px 4px; }
+  #dock .mode { color: var(--gris); }
+  #modes { position: absolute; bottom: 64px; z-index: 7; background: #fff; border: 1px solid var(--trait); border-radius: 10px; box-shadow: 0 8px 24px rgba(20,30,45,.18); padding: 6px; min-width: 260px; }
+  #modes[hidden] { display: none; }
+  #modes button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+  #modes button:hover { background: #f1ede5; }
+  #modes button.on { font-weight: 700; color: var(--bleu); }
+  #modes small { color: var(--gris-clair); }
+
+  .phare { position: relative; z-index: 9 !important; box-shadow: 0 0 0 3px var(--bleu), 0 0 0 9999px rgba(29,39,51,.28) !important; border-radius: 10px; }
+  #visite { position: absolute; z-index: 10; width: 330px; background: var(--encre); color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  #visite[hidden] { display: none; }
+  #visite .etape-n { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+  #visite b { display: block; font-size: 15px; margin: 2px 0 4px; }
+  #visite .boutons { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
+  #visite button { border: 0; border-radius: 7px; padding: 5px 11px; cursor: pointer; background: rgba(255,255,255,.15); color: #fff; }
+  #visite button.suivant { background: #fff; color: var(--encre); font-weight: 700; }
+  #apropos { max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; font-size: 14px; }
+  #apropos h2 { font: 600 22px var(--serif); }
+  #apropos li { margin: 4px 0; }
+  @media (max-width: 900px) {
+    #barre { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 6px 10px; }
+    .aller, .vue { display: none; }
+    #gauche, #gauche.accueil, #gauche.large, #droite { left: 8px; right: 8px; width: auto; top: auto; bottom: 66px; max-height: 52%; }
+    table.qfq { min-width: 620px; }
+    .poupees { grid-template-columns: 1fr; }
+    .fil { white-space: normal; }
+    #droite { z-index: 6; }
+    #dock { left: 8px; right: 8px; transform: none; overflow-x: auto; border-radius: 12px; }
+    #lecture, #legende { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="barre">
+    <nav class="fil" id="fil" aria-label="Fil du territoire"></nav>
+    <span class="sujet" title="Seul sujet de la maquette">Sujet : Accueillir une activité économique</span>
+    <span class="vue" id="vue"></span>
+    <span class="espace"></span>
+    <span class="aller">Maquette : <a data-act="aller:commune/21231">Dijon</a> · <a data-act="aller:commune/21425">Montbard</a></span>
+    <a class="debut" data-act="debut">↺ Revenir au début</a>
+  </header>
+  <div id="scene">
+    <svg id="carte" role="img" aria-label="Carte du territoire">
+      <defs>
+        <pattern id="hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="#f6ead2"/><line x1="0" y1="0" x2="0" y2="6" stroke="#a87a3a" stroke-width="2"/>
+        </pattern>
+      </defs>
+      <g id="g-communes"></g><g id="g-epci"></g><path id="p-dep"/><g id="g-marques"></g>
+    </svg>
+    <div id="bords"></div>
+    <aside id="gauche" class="fen" aria-live="polite"></aside>
+    <aside id="droite" class="fen" hidden></aside>
+    <div id="lecture" hidden></div>
+    <div id="legende"></div>
+    <div id="zoom"><button data-act="zoom:1" aria-label="Zoomer">+</button><button data-act="zoom:-1" aria-label="Dézoomer">−</button><button data-act="recadrer" aria-label="Recadrer">⤢</button></div>
+    <nav id="dock" aria-label="Fenêtres"></nav>
+    <div id="modes" hidden></div>
+    <div id="visite" hidden></div>
+  </div>
+</div>
+<section id="apropos">
+  <h2>À propos de cette maquette</h2>
+  <ul>
+    <li><b>Ce qui est réel</b> : le fond de carte, les acteurs, leurs rôles, leurs sièges et leurs périmètres, les lieux, les
+      chiffres, le calendrier. Tout est lu dans les fichiers publiés par le prototype pour la Côte-d'Or, Dijon Métropole,
+      Dijon, la CC du Montbardois et Montbard.</li>
+    <li><b>Ce qui est un brouillon</b> : les leviers de la fenêtre « Pour agir », onglet « Comment »
+      (<code>propositions/leviers-brouillon.yaml</code>), à vérifier et à faire valider par T.</li>
+    <li><b>Ce qui n'est pas encore là</b> : le sujet « Mobilité et desserte », les projets aidés placés sur la carte, les zonages
+      de l'ANCT, le registre des échéances légales, le réseau centré sur un acteur.</li>
+    <li><b>Gestes</b> : molette pour zoomer, glisser pour déplacer ; touches 1 à 5 pour les fenêtres ; Échap pour fermer ; un clic
+      sur une commune ou une intercommunalité de la maquette l'ouvre.</li>
+    <li>Principes et décisions : <code>propositions/carte-tactique-pistes.md</code>, sections 2 et 13. Page produite par
+      <code>propositions/maquette_carte_tactique_v2.py</code>.</li>
+  </ul>
+</section>
+<script>
+'use strict';
+const D = /*DONNEES*/null;
+const F = D.fond, TT = D.territoires, LEV = D.leviers;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const COM = new Map(F.communes.map(c => [c.c, c]));
+const EPCI = new Map(F.intercommunalites.map(e => [e.c, e]));
+const MEMBRES = {};
+for (const c of F.communes) (MEMBRES[c.e] ??= []).push(c.c);
+const centre = code => { const c = COM.get(code); return c ? [+c.x, +c.y] : null; };
+const centreEpci = e => {
+  const p = (MEMBRES[e] || []).map(centre).filter(Boolean);
+  return p.length ? [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length] : null;
+};
+const ROLES = [['competent', 'Compétent'], ['decide', 'Délibère'], ['met_en_oeuvre', 'Met en œuvre'], ['finance', 'Finance'], ['controle', 'Contrôle']];
+const ROLE_NOM = Object.fromEntries(ROLES);
+const NIVEAUX = [['etat', 'État'], ['region', 'Région'], ['departement', 'Département'], ['epci', 'Intercommunalité'], ['syndicat', 'Syndicats'], ['commune', 'Commune'], ['autres', 'Autres organismes']];
+const COUL = { etat: '#24364d', region: '#2f5d8a', departement: '#4b7fb0', epci: '#79a6cf', syndicat: '#b4c8dc', commune: '#dbe7f3', autres: '#5f8f78' };
+const MODES = {
+  competence: { nom: 'Qui est compétent ?' },
+  contours: { nom: 'Qui est dans quoi ?' },
+  employeurs: { nom: 'Où sont les grands employeurs ?', lieux: ['etablissement'] },
+  contraintes: { nom: "Qu'est-ce qui contraint ?", lieux: ['risque'] },
+  friches: { nom: 'Où sont les friches ?', lieux: ['friche'] },
+  desserte: { nom: 'Comment est-on desservi ?', lieux: ['gare'] },
+  projets: { nom: "Qu'a-t-on financé ?", vide: 'Les projets aidés ne sont pas encore placés sur la carte : la fenêtre « Quand » les liste.' },
+  droits: { nom: 'Quels droits ouvre le lieu ?', vide: "Zonages de l'ANCT (France Ruralités Revitalisation, opérations de revitalisation de territoire) : à charger." },
+};
+const MODE_FEN = { ici: 'employeurs', dans: 'contours', qui: 'competence', agir: 'contraintes', quand: 'projets' };
+const FENETRES = [['ici', 'Ici'], ['dans', 'Qui est dans quoi'], ['qui', 'Qui fait quoi'], ['agir', 'Pour agir'], ['quand', 'Quand']];
+const TYPES_LIEUX = { etablissement: 'Établissement employeur', gare: 'Gare', risque: 'Risque recensé', friche: 'Friches potentielles', arret: 'Arrêt' };
+const S = { cle: D.depart, fen: null, onglet: 'impose', fiche: null, mode: null, survol: null, levier: null, visite: null };
+const T = () => TT[S.cle];
+
+// ------------------------------------------------------------------ noms, emblèmes, sources
+const PETITS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux', 'à', 'd', 'l', 'sur', 'sous', 'pour']);
+const SIGLES = new Set(['CCI', 'SNCF', 'ADEME', 'CPME', 'SAS', 'SA', 'GIP', 'AER', 'BFC', 'EU', 'CHU', 'APRR', 'ASP', 'CMAR', 'CCIR', 'IA']);
+function casse(nom) {
+  if (!nom || nom !== nom.toUpperCase()) return nom || '';
+  return nom.toLowerCase().split(/(\s+|-|'|\()/).map((m, i) => {
+    if (SIGLES.has(m.toUpperCase())) return m.toUpperCase();
+    if (i > 0 && PETITS.has(m)) return m;
+    return m.charAt(0).toUpperCase() + m.slice(1);
+  }).join('');
+}
+const COURTS = { region: 'Région', departement: 'Département', prefecture: 'Préfecture', crc: 'CRC', drfip: 'DRFIP' };
+function nom(id) { const a = T().acteurs[id]; return a ? casse((a.nom || '').replace(/\s*\(([^)]*)\)\s*$/, '')) : id; }
+function court(id) {
+  const a = T().acteurs[id];
+  if (!a) return id;
+  if (COURTS[id]) return COURTS[id];
+  if (a.sigle) return a.sigle;
+  return casse(a.nom);
+}
+function niveau(id) {
+  const a = T().acteurs[id];
+  if (!a) return 'autres';
+  if (a.famille === 'etat' || ['crc', 'drfip', 'prefecture'].includes(id)) return 'etat';
+  if (['region', 'departement', 'epci', 'commune'].includes(a.famille)) return a.famille;
+  if (id.startsWith('g:')) return 'syndicat';
+  return 'autres';
+}
+function emb(id, t = 16) {
+  const a = T().acteurs[id] || {}, n = niveau(id), c = COUL[n];
+  const st = 'stroke="#fff" stroke-width="1"';
+  let f;
+  if (n === 'commune') f = `<circle cx="8" cy="8" r="6.3" fill="${c}" stroke="#1d2733" stroke-width="1.4"/>`;
+  else if (n === 'epci') f = `<rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="${c}" ${st}/>`;
+  else if (n === 'departement' || n === 'region') f = `<path d="M8 1l6.1 3.5v7L8 15l-6.1-3.5v-7z" fill="${c}" ${st}/>`;
+  else if (n === 'etat') f = `<path d="M8 1l6 2.2v4.6c0 3.6-2.6 6-6 7.2-3.4-1.2-6-3.6-6-7.2V3.2z" fill="${c}" ${st}/>`;
+  else if (n === 'syndicat') f = `<rect x="2" y="2" width="12" height="12" fill="${c}" stroke="#4b7fb0" stroke-width="1.4"/>`;
+  else if (a.famille === 'consulaire') f = `<path d="M8 1l7 7-7 7-7-7z" fill="${c}" ${st}/>`;
+  else if (a.famille === 'association') f = `<circle cx="8" cy="8" r="6" fill="#fff" stroke="${c}" stroke-width="1.6" stroke-dasharray="2.5 2"/>`;
+  else f = `<rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="${c}" ${st}/>`;
+  return `<svg class="emb" width="${t}" height="${t}" viewBox="0 0 16 16" aria-hidden="true">${f}</svg>`;
+}
+const puce = id => `<button class="puce" data-act="fiche:acteur:${esc(id)}" data-survol="acteur:${esc(id)}" title="${esc(nom(id))}">${emb(id)}<span>${esc(court(id))}</span></button>`;
+function sources(e) {
+  if (!e.source) return '';
+  return e.source.split(' · ').map(s => {
+    if (s === 'droit') return e.lien ? `<a class="src" href="${esc(e.lien)}" target="_blank" rel="noopener">Légifrance</a>` : '<span class="src">Droit</span>';
+    const x = T().sources[s];
+    if (!x) return `<span class="src">${esc(s)}</span>`;
+    return `<a class="src" href="${esc(x.page || '#')}" target="_blank" rel="noopener" title="${esc(x.nom)}">${esc(x.producteur || s)}</a>`;
+  }).join('');
+}
+function montants(texte) {
+  const v = [...String(texte).matchAll(/(\d{1,3}(?:[\s  ]\d{3})+|\d+)\s?€/g)].map(m => +m[1].replace(/[\s  ]/g, ''));
+  if (!v.length) return null;
+  const s = v.reduce((a, b) => a + b, 0);
+  return s >= 1e6 ? `${(s / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M€` : `${Math.round(s / 1e3).toLocaleString('fr-FR')} k€`;
+}
+const liste = l => (l || []).map(v => typeof v === 'string' ? v : (v.texte || v.nom || '')).filter(Boolean);
+
+// ------------------------------------------------------------------ données dérivées
+function elementsActeurs() {
+  const x = T();
+  return x.elements.filter(e => e.role && !e.presences && ['acteurs', 'moyens', 'territoire'].includes(e.registre));
+}
+function idEpci() { const t = T().territoire; return t.type === 'epci' ? t.code : t.type === 'commune' ? t.epci?.code : null; }
+function politiquesConfiees() {
+  const x = T(), e = idEpci();
+  if (!e) return [];
+  const p = [];
+  for (const el of x.elements) if (el.role === 'competent' && (el.acteurs || []).includes('g:' + e) && el.politique && !p.includes(el.politique)) p.push(el.politique);
+  return p.map(k => x.politiques[k] || k);
+}
+function perimetre(id) {
+  const a = T().acteurs[id];
+  if (!a) return null;
+  if (a.perimetre?.length) return new Set(a.perimetre);
+  if (['region', 'departement', 'etat'].includes(niveau(id))) return 'tout';
+  return a.ville ? new Set([a.ville]) : null;
+}
+function perimetreCompetent() {
+  const x = T();
+  if (x.territoire.type === 'departement') return 'tout';
+  const ids = new Set(elementsActeurs().filter(e => e.role === 'competent' && e.politique === x.politique).flatMap(e => e.acteurs || []));
+  const u = new Set();
+  let tout = false;
+  for (const id of ids) { const p = perimetre(id); if (p === 'tout') tout = true; else if (p) p.forEach(c => u.add(c)); }
+  return u.size ? u : (tout ? 'tout' : null);
+}
+function designe() {
+  const s = S.survol?.type === 'acteur' ? S.survol : (S.fiche?.type === 'acteur' ? S.fiche : null);
+  if (s) return s.id;
+  if (S.survol?.type === 'el') {
+    const e = T().elements.find(x => x.id === S.survol.id);
+    const a = (e?.acteurs || []).concat((e?.liens || []).filter(i => T().acteurs[i]));
+    return a[0] || null;
+  }
+  return null;
+}
+const modeCourant = () => S.mode || (S.fen ? MODE_FEN[S.fen] : 'contours');
+
+// ------------------------------------------------------------------ carte
+const svg = $('#carte'), scene = $('#scene');
+const PATHS = new Map(), PATHS_E = new Map();
+let vb = null, touche = false;
+function construireCarte() {
+  $('#g-communes').innerHTML = F.communes.map(c => `<path d="${c.d}" data-c="${c.c}"/>`).join('');
+  $('#g-epci').innerHTML = Object.entries(F.contours_epci).map(([e, d]) => `<path d="${d}" data-e="${e}"/>`).join('');
+  $('#p-dep').setAttribute('d', F.departement);
+  for (const p of $('#g-communes').children) PATHS.set(p.dataset.c, p);
+  for (const p of $('#g-epci').children) PATHS_E.set(p.dataset.e, p);
+}
+function peindre() {
+  const t = T().territoire, e = idEpci();
+  const comp = modeCourant() === 'competence' ? perimetreCompetent() : null;
+  const d = designe(), perim = d ? perimetre(d) : null;
+  const sc = S.survol?.type === 'commune' ? S.survol.id : null;
+  for (const [c, el] of PATHS) {
+    const ce = COM.get(c).e;
+    let k = t.type === 'departement' || ce === e ? 'dans' : 'hors';
+    if (t.type === 'commune' && c === t.code) k = 'ici';
+    if (comp && (comp === 'tout' || comp.has(c))) k += ' comp';
+    if (perim && (perim === 'tout' || perim.has(c))) k += ' perim';
+    if (c === sc) k += ' survol';
+    el.setAttribute('class', k);
+  }
+  for (const [c, el] of PATHS_E) el.setAttribute('class', c === e ? 'courant' : (t.type === 'departement' || modeCourant() === 'contours' ? 'visible' : ''));
+}
+function zoneLibre() {
+  const W = scene.clientWidth, H = scene.clientHeight;
+  const g = $('#gauche'), d = $('#droite');
+  const z = { W, H, l: 16, r: W - 56, t: 16, b: H - 80 };
+  if (W < 900) {
+    const tops = [g, d].filter(f => !f.hidden).map(f => f.offsetTop);
+    if (tops.length) z.b = Math.min(...tops) - 12;
+    z.r = W - 16;
+    return z;
+  }
+  if (!g.hidden) z.l = g.offsetLeft + g.offsetWidth + 16;
+  if (!d.hidden) z.r = d.offsetLeft - 16;
+  return z;
+}
+function cadrer(c) {
+  const z = zoneLibre(), [x, y, w, h] = c;
+  const s = Math.min((z.r - z.l) / w, (z.b - z.t) / h);
+  const cx = x + w / 2, cy = y + h / 2, zx = (z.l + z.r) / 2, zy = (z.t + z.b) / 2;
+  return { x: cx - zx / s, y: cy - zy / s, w: z.W / s, h: z.H / s };
+}
+let anim = 0;
+function viser(c, animer = true) {
+  const cible = cadrer(c);
+  cancelAnimationFrame(anim);
+  if (!vb || !animer || matchMedia('(prefers-reduced-motion: reduce)').matches) { vb = cible; appliquer(); return; }
+  const de = { ...vb }, t0 = performance.now(), dur = 480;
+  const pas = now => {
+    const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    vb = { x: de.x + (cible.x - de.x) * e, y: de.y + (cible.y - de.y) * e, w: de.w + (cible.w - de.w) * e, h: de.h + (cible.h - de.h) * e };
+    appliquer();
+    if (u < 1) anim = requestAnimationFrame(pas);
+  };
+  anim = requestAnimationFrame(pas);
+}
+function appliquer() { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); marques(); }
+function recadrer(animer = true) { touche = false; viser(T().cadre, animer); }
+const versEcran = (x, y) => [(x - vb.x) / vb.w * scene.clientWidth, (y - vb.y) / vb.h * scene.clientHeight];
+
+function lieuxVisibles() {
+  const m = MODES[modeCourant()];
+  return m?.lieux ? T().lieux.filter(l => m.lieux.includes(l.type) && l.x != null) : [];
+}
+function grappes() {
+  const x = T(), g = new Map();
+  for (const id of Object.keys(x.pieces)) {
+    const a = x.acteurs[id];
+    if (!a || a.cercle > 2 || !a.siege || a.siege.x == null) continue;
+    const v = a.ville || id;
+    if (!g.has(v)) g.set(v, { ville: a.ville, ids: [], pos: (a.ville && centre(a.ville)) || [a.siege.x, a.siege.y] });
+    g.get(v).ids.push(id);
+  }
+  return [...g.values()];
+}
+function glyphe(l, k) {
+  const [x, y] = [l.x, l.y], r = 7 * k, vise = S.survol?.id === l.id || S.fiche?.id === l.id;
+  const at = `class="lieu" data-act="fiche:lieu:${esc(l.id)}" data-survol="lieu:${esc(l.id)}"`;
+  const tr = vise ? `<circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="none" stroke="#1d2733" stroke-width="${2 * k}"/>` : '';
+  if (l.type === 'etablissement') return `${tr}<circle ${at} cx="${x}" cy="${y}" r="${r}" fill="#2e7d5b" stroke="#fff" stroke-width="${2 * k}"/>`;
+  if (l.type === 'gare') return `${tr}<g ${at} transform="translate(${x} ${y}) scale(${k})"><rect x="-8" y="-8" width="16" height="16" rx="3" fill="#fff" stroke="#1d2733" stroke-width="2"/><path d="M-4 3h8M-3-3h6v4h-6z" stroke="#1d2733" fill="none" stroke-width="1.6"/></g>`;
+  if (l.type === 'risque') return `${tr}<path ${at} transform="translate(${x} ${y}) scale(${k})" d="M0-10L9 6H-9Z" fill="rgba(179,36,59,.16)" stroke="#b3243b" stroke-width="2" stroke-dasharray="3 2"/>`;
+  return `${tr}<rect ${at} x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="url(#hach)" stroke="#a87a3a" stroke-width="${1.6 * k}" stroke-dasharray="${3 * k} ${2 * k}"/>`;
+}
+function etiquettes(k, sieges = [], z = zoneLibre()) {
+  const t = T().territoire, out = [], places = [];
+  const libre = (x, y, w, h) => !places.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
+  const poser = (x, y, texte, cls, taille, poids = 400, couleur = '#1d2733') => {
+    const [sx, sy] = versEcran(x, y), w = texte.length * taille * .56, h = taille * 1.3;
+    if (sx - w / 2 < z.l - 8 || sx + w / 2 > z.r + 8 || !libre(sx - w / 2, sy - h / 2, w, h)) return;
+    places.push([sx - w / 2, sy - h / 2, w, h]);
+    out.push(`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" class="${cls}" style="font-size:${taille * k}px;font-weight:${poids};fill:${couleur};stroke-width:${3 * k}px">${esc(texte)}</text>`);
+  };
+  if (t.type === 'commune') { const c = centre(t.code); if (c) poser(c[0], c[1] - 18 * k, t.nom, 'et', 15, 700); }
+  for (const [x, y, texte] of sieges) poser(x, y, texte, 'et', 11, 700);
+  const e = idEpci();
+  if (e) { const c = centreEpci(e); const pts = (MEMBRES[e] || []).map(centre); const ymin = Math.min(...pts.map(p => p[1])); if (c) poser(c[0], ymin - 30 * k, EPCI.get(e)?.n || '', 'et', 13, 700, '#1f4e8c'); }
+  if (t.type === 'departement') for (const [c] of EPCI) { const p = centreEpci(c); if (p) poser(p[0], p[1], EPCI.get(c).n.replace(/^Communauté de communes /, 'CC '), 'et', TT['epci/' + c] ? 12 : 10.5, TT['epci/' + c] ? 700 : 400, TT['epci/' + c] ? '#1f4e8c' : '#5f6b78'); }
+  if (e && t.type !== 'departement') for (const c of MEMBRES[e] || []) { if (t.type === 'commune' && c === t.code) continue; const p = centre(c); if (p) poser(p[0], p[1], COM.get(c).n, 'et', 10.5, 400, '#5f6b78'); }
+  return { svg: out.join(''), places };
+}
+function marques() {
+  if (!vb) return;
+  const W = scene.clientWidth, k = vb.w / W, z = zoneLibre(), x = T();
+  const ctr = [x.cadre[0] + x.cadre[2] / 2, x.cadre[1] + x.cadre[3] / 2];
+  let h = lieuxVisibles().map(l => glyphe(l, k)).join('');
+  const d = designe();
+  let bords = '';
+  const poses = [], sieges = [];
+  for (const g of grappes()) {
+    const [sx, sy] = versEcran(...g.pos), vise = d && g.ids.includes(d);
+    const n = g.ids.length, nomV = g.ville ? COM.get(g.ville)?.n : nom(g.ids[0]);
+    const act = g.ville ? `ville:${g.ville}` : `fiche:acteur:${g.ids[0]}`;
+    if (sx >= z.l && sx <= z.r && sy >= z.t && sy <= z.b) {
+      const r = (n > 1 ? 12 : 9) * k;
+      h += `<g class="grappe" data-act="${act}" data-survol="${g.ville ? 'ville:' + g.ville : 'acteur:' + g.ids[0]}">`
+        + `<circle cx="${g.pos[0]}" cy="${g.pos[1]}" r="${r}" fill="#fff" stroke="${vise ? '#1f4e8c' : '#1d2733'}" stroke-width="${(vise ? 3.5 : 2) * k}"/>`
+        + `<text x="${g.pos[0]}" y="${g.pos[1]}" text-anchor="middle" dominant-baseline="central" style="font-size:${11 * k}px;font-weight:700;stroke-width:0">${n}</text></g>`;
+      const ici = x.territoire.type === 'commune' && g.ville === x.territoire.code;
+      sieges.push([g.pos[0], g.pos[1] + r + 9 * k, `${ici ? '' : nomV + ' · '}${n} siège${n > 1 ? 's' : ''}`]);
+    } else {
+      const cx = (z.l + z.r) / 2, cy = (z.t + z.b) / 2, dx = sx - cx, dy = sy - cy;
+      const f = Math.min((z.r - z.l) / 2 / Math.abs(dx || 1e-9), (z.b - z.t) / 2 / Math.abs(dy || 1e-9)) * .94;
+      let bx = cx + dx * f, by = cy + dy * f;
+      const km = Math.round(Math.hypot(g.pos[0] - ctr[0], g.pos[1] - ctr[1]) * F.metres_par_unite / 1000);
+      const fl = '→↘↓↙←↖↑↗'[Math.round(((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360 / 45) % 8];
+      const texte = `${fl} ${nomV} · ${n} siège${n > 1 ? 's' : ''} · ${km} km`;
+      // Écarte les repères qui se chevaucheraient, le long du bord où ils sont posés.
+      const w = texte.length * 6.4 + 20, hb = 24, horiz = Math.abs(by - z.t) < 30 || Math.abs(by - z.b) < 30;
+      for (let essai = 0; essai < 12; essai++) {
+        const gene = poses.find(p => Math.abs(p[0] - bx) < (p[2] + w) / 2 && Math.abs(p[1] - by) < hb);
+        if (!gene) break;
+        if (horiz) bx = gene[0] + Math.sign(bx - gene[0] || 1) * ((gene[2] + w) / 2 + 6);
+        else by = gene[1] + Math.sign(by - gene[1] || 1) * (hb + 4);
+      }
+      bx = Math.min(Math.max(bx, z.l + w / 2), z.r - w / 2);
+      poses.push([bx, by, w]);
+      bords += `<span class="bord${vise ? ' vise' : ''}" style="left:${bx}px;top:${by}px" data-act="${act}" data-survol="${g.ville ? 'ville:' + g.ville : 'acteur:' + g.ids[0]}">${esc(texte)}</span>`;
+    }
+  }
+  if (d) {
+    const a = x.acteurs[d];
+    if (a?.siege?.x != null) h += `<circle cx="${a.siege.x}" cy="${a.siege.y}" r="${5 * k}" fill="#1f4e8c" stroke="#fff" stroke-width="${2 * k}"/>`;
+  }
+  h += etiquettes(k, sieges, z).svg;
+  $('#g-marques').innerHTML = h;
+  $('#bords').innerHTML = bords;
+  placerFlottants(z);
+}
+function placerFlottants(z = zoneLibre()) {
+  $('#lecture').style.left = $('#legende').style.left = '';
+  $('#lecture').style.left = z.l + 'px';
+  const leg = $('#legende');
+  leg.style.maxWidth = Math.max(200, Math.min(360, z.r - z.l - 56)) + 'px';
+  leg.style.left =(z.l + z.r) / 2 - leg.offsetWidth / 2 + 'px';
+  $('#zoom').style.left = (($('#droite').hidden || scene.clientWidth < 900) ? scene.clientWidth - 46 : $('#droite').offsetLeft - 44) + 'px';
+}
+
+// ------------------------------------------------------------------ fenêtres
+const outils = cote => `<div class="outils"><button data-act="aide" title="Comment lire">?</button><button data-act="fermer:${cote}" title="Fermer (Échap)">✕</button></div>`;
+const tete = (titre, sous, cote = 'gauche') => `<div class="tete"><div><h4>${esc(titre)}</h4><div class="sous">${esc(sous)}</div></div>${outils(cote)}</div>`;
+function ligneEl(e) {
+  const l = liste(e.liste), det = liste(e.details);
+  return `<div class="ligne-el${e.a_charger ? ' acharger' : ''}" data-survol="el:${esc(e.id)}"><p>${esc(e.texte)}</p>`
+    + (l.length ? `<ul>${l.slice(0, 8).map(v => `<li>${esc(v)}</li>`).join('')}${l.length > 8 ? `<li class="muet">et ${l.length - 8} autres</li>` : ''}</ul>` : '')
+    + (det.length ? `<div class="muet" style="font-size:12px">${det.map(esc).join(' ')}</div>` : '')
+    + `<div>${e.a_charger ? `<span class="src">à charger${e.source ? ' : ' + esc(e.source) : ''}</span>` : sources(e)}${e.periode ? `<span class="muet" style="font-size:11.5px">${esc(e.periode)}</span>` : ''}</div></div>`;
+}
+function fenAccueil() {
+  const x = T(), t = x.territoire, e = idEpci(), conf = politiquesConfiees();
+  let kicker, phrase;
+  if (t.type === 'commune') {
+    kicker = "Commune · Côte-d'Or";
+    phrase = `L'une des ${(MEMBRES[e] || []).length} communes de <a data-act="aller:epci/${e}" data-survol="acteur:g:${e}">${esc(t.epci.nom)}</a>${conf.length ? ', à qui elle a confié notamment :' : '.'}`;
+  } else if (t.type === 'epci') {
+    kicker = `${esc(x.acteurs['g:' + t.code]?.nature || 'Intercommunalité')} · Côte-d'Or`;
+    phrase = `${(MEMBRES[t.code] || []).length} communes, pour lesquelles elle exerce notamment :`;
+  } else {
+    kicker = 'Département · Bourgogne-Franche-Comté';
+    phrase = `${F.communes.length} communes, regroupées dans ${F.intercommunalites.length} intercommunalités. Cliquez sur l'une d'elles pour y entrer ; la maquette ouvre Dijon Métropole et la CC du Montbardois.`;
+  }
+  const rep = x.elements.find(el => el.registre === 'territoire' && !el.role && !el.a_charger);
+  return `<div class="corps"><div class="kicker">${kicker}</div><h3>${esc(t.nom)}</h3>
+    <p style="margin:0 0 6px">${phrase}</p>${conf.length ? `<div class="chips">${conf.map(p => `<span class="chip b">${esc(p)}</span>`).join('')}</div>` : ''}
+    ${rep ? `<p style="margin-top:10px">${esc(rep.texte)} ${sources(rep)}</p>` : ''}
+    <div class="h5">Par où commencer ?</div>
+    <div class="portes">
+      <button class="porte" data-act="fen:qui"><b>Qui fait quoi ici ?</b><span>Qui est compétent, qui décide, qui finance, qui contrôle</span></button>
+      <button class="porte" data-act="fen:ici"><b>${esc(x.titre)}</b><span>${esc(x.question)}</span></button>
+      <button class="porte" disabled title="Pas encore dans la maquette"><b>Mobilité et desserte</b><span>Dessertes, autorités, financements · pas encore dans la maquette</span></button>
+      <button class="porte" data-act="fen:quand"><b>Ce qui arrive</b><span>Mandats, projets aidés, marchés récents</span></button>
+    </div>
+    <p style="margin-top:12px"><a data-act="visite:0">▸ Visite guidée, en quatre étapes</a></p></div>`;
+}
+function fenIci() {
+  const x = T();
+  const els = x.elements.filter(e => e.registre === 'territoire' && !e.role);
+  const rap = x.elements.filter(e => e.registre === 'rapprochements');
+  return tete('Ici', `${x.question}`) + `<div class="corps">${els.map(ligneEl).join('')}`
+    + (rap.length ? `<div class="encart"><div class="h5">Se rencontrent ici</div>${rap.map(e => `<p data-survol="el:${esc(e.id)}" style="margin:0 0 4px">${esc(e.texte)}</p>${sources(e)}`).join('')}</div>` : '') + '</div>';
+}
+function controles() {
+  const x = T();
+  return x.liens.filter(l => l.nature === 'legal' && ['prefecture', 'crc', 'drfip'].includes(l.de));
+}
+function fenDans() {
+  const x = T(), t = x.territoire, e = idEpci();
+  let boites;
+  const reg = `<div class="boite b1"><div class="nom">Région Bourgogne-Franche-Comté</div>`;
+  const dep = `<div class="boite b2"><div class="nom"><a data-act="aller:departement/21">Côte-d'Or</a> <span>${F.communes.length} communes</span></div>`;
+  const epc = e ? `<div class="boite b3" data-survol="acteur:g:${e}"><div class="nom">${TT['epci/' + e] && t.type !== 'epci' ? `<a data-act="aller:epci/${e}">${esc(EPCI.get(e)?.n)}</a>` : esc(EPCI.get(e)?.n)} <span>${(MEMBRES[e] || []).length} communes</span></div>` : '';
+  if (t.type === 'commune') boites = reg + dep + epc + `<div class="boite b4">${esc(t.nom)}</div></div></div></div>`;
+  else if (t.type === 'epci') boites = reg + dep + epc + '</div></div></div>';
+  else boites = reg + dep + '</div></div>';
+  const ctl = controles();
+  let h = `<div class="poupees"><div>${boites}</div><div class="controle"><div class="h5" style="margin-top:0">Qui contrôle</div>${ctl.map(l => `<div>${puce(l.de)}<br><span class="muet">${esc(l.texte)} ${esc(l.vers === 'c:' + t.code || l.vers === 'g:' + t.code ? t.nom : nom(l.vers))}</span></div>`).join('') || '<div class="muet">Aucun contrôle publié pour ce territoire.</div>'}</div></div>`;
+  if (e) {
+    const parPol = new Map();
+    for (const el of x.elements) if (el.role === 'competent' && (el.acteurs || []).includes('g:' + e) && el.politique) {
+      const p = parPol.get(el.politique) || { titre: x.politiques[el.politique] || el.politique, comp: [], textes: [] };
+      if (el.competences?.length) p.comp.push(...el.competences); else p.textes.push(el.texte);
+      parPol.set(el.politique, p);
+    }
+    const qui = t.type === 'commune' ? `Ce que ${t.nom} a confié à ${EPCI.get(e)?.n}` : `Ce que ses ${(MEMBRES[e] || []).length} communes lui ont confié`;
+    h += `<div class="h5">${esc(qui)}</div><div class="confie">${[...parPol.values()].map(p => `<span class="fl">→</span><div><b>${esc(p.titre)}</b>${p.comp.length ? `<ul>${[...new Set(p.comp)].slice(0, 6).map(c => `<li>${esc(c)}</li>`).join('')}${p.comp.length > 6 ? `<li class="muet">et ${p.comp.length - 6} autres</li>` : ''}</ul>` : `<div class="muet" style="font-size:12px">${esc(p.textes[0] || '')}</div>`}</div>`).join('') || '<span></span><span class="muet">Aucune compétence publiée.</span>'}</div>`;
+    const membreDe = x.liens.filter(l => l.texte === 'membre de' && l.de === 'g:' + e).map(l => l.vers);
+    const delegues = new Map();
+    for (const el of x.elements) if (el.role === 'competent') for (const id of el.acteurs || []) if (id.startsWith('g:') && id !== 'g:' + e && el.competences?.length) delegues.set(id, [...(delegues.get(id) || []), ...el.competences]);
+    if (membreDe.length || delegues.size) {
+      h += `<div class="h5">Et ${esc(EPCI.get(e)?.n)}, à son tour</div><div class="confie">`;
+      for (const [id, comp] of delegues) h += `<span class="fl">→</span><div>${puce(id)}<div style="font-size:12px">exerce ici : ${esc([...new Set(comp)].join(' ; '))}</div></div>`;
+      const autres = membreDe.filter(id => !delegues.has(id));
+      if (autres.length) h += `<span class="fl">∈</span><div>membre de ${autres.map(puce).join('')}</div>`;
+      h += '</div>';
+    }
+    if (t.type === 'commune') {
+      const directs = x.liens.filter(l => l.texte === 'membre de' && l.de === 'c:' + t.code && l.vers !== 'g:' + e).map(l => l.vers);
+      if (directs.length) h += `<div class="h5">${esc(t.nom)} est aussi membre de</div><div>${directs.map(puce).join('')}</div>`;
+    }
+  } else {
+    h += `<div class="h5">Les ${F.intercommunalites.length} intercommunalités</div><div class="chips">${F.intercommunalites.map(i => TT['epci/' + i.c] ? `<a class="chip b" data-act="aller:epci/${i.c}">${esc(i.n)}</a>` : `<span class="chip">${esc(i.n)}</span>`).join('')}</div>`;
+  }
+  h += `<p class="muet" style="font-size:11.5px;margin-top:12px">Survoler un groupement dessine son périmètre sur la carte. Sources : BANATIC (compétences, adhésions), droit.</p>`;
+  return tete('Qui est dans quoi ?', `${t.nom} : emboîtement, compétences confiées, contrôles`) + `<div class="corps">${h}</div>`;
+}
+// Ce qu'un élément dit d'un acteur, en une ligne : la phrase publiée, coupée à sa première proposition.
+function bref(e, plus = '') {
+  if (e.role === 'finance') { const m = montants(e.texte); if (m) return `Dépenses réelles${e.periode ? ' ' + e.periode : ''} : ${m}`; }
+  let t = e.texte.replace(/\s+pour (la commune|les \d+ communes du territoire|ses communes)/, '').split(/\.\s/)[0].replace(/\.$/, '').replace(/\s*\([^)]*\)/g, '') + plus;
+  if (t.length > 100) { const i = t.indexOf(' : '); t = i >= 20 ? t.slice(0, i) : t.slice(0, 96).replace(/\s+\S*$/, '') + '…'; }
+  return t;
+}
+const ligneBref = (e, plus = '') => `<div class="bref${e.role === 'finance' && montants(e.texte) ? ' montant' : ''}" data-survol="el:${esc(e.id)}" title="${esc(e.texte)}">${esc(bref(e, plus))}</div>`;
+// Le rôle général d'un acteur (« Contrôle des comptes ») et le même rôle pour ce sujet (« … : Dijon Métropole ») : une
+// seule ligne, qui nomme aussi le territoire affiché quand le rôle général le concerne.
+function lignesActeur(liste) {
+  const nomT = T().territoire.nom, out = [];
+  for (const e of liste) {
+    const base = e.texte.replace(/\.$/, '');
+    const parent = out.find(o => o.e.texte.startsWith(base));
+    if (!parent) { out.push({ e, plus: '' }); continue; }
+    const cible = parent.e.texte.startsWith(base + ' : ') ? parent.e.texte.slice(base.length + 3).replace(/\.$/, '') : null;
+    if (cible && cible !== nomT && !parent.plus) parent.plus = ' et ' + nomT;
+  }
+  return out.map(o => ligneBref(o.e, o.plus)).join('');
+}
+// Plusieurs organismes nommés par un même élément (les agences d'un réseau) : une seule puce, qui ouvre leur liste.
+function grouper(e, ids) {
+  const lib = e.texte.split(' : ')[0].replace(/ propres à cette politique$/, '');
+  return `<button class="puce" data-act="fiche:el:${esc(e.id)}" data-survol="el:${esc(e.id)}" title="${esc(e.texte)}">${emb(ids[0])}<span>${esc(lib)} · ${ids.length}</span></button>`;
+}
+function fenQui() {
+  const x = T(), t = x.territoire, els = elementsActeurs();
+  const prin = els.filter(e => e.politique === x.politique || !e.politique);
+  const cel = {}, parNiveau = {};
+  const sansActeur = [];
+  for (const e of prin) {
+    const ids = (e.acteurs || []).filter(i => x.acteurs[i] && x.acteurs[i].cercle <= 2);
+    if (!ids.length) { if (e.registre !== 'territoire') sansActeur.push(e); continue; }
+    for (const id of ids) {
+      const n = niveau(id), k = n + '|' + e.role;
+      const m = (cel[k] ??= new Map());
+      if (!m.has(id)) m.set(id, []);
+      if (!m.get(id).includes(e)) m.get(id).push(e);
+      (parNiveau[n] ??= new Set()).add(id);
+    }
+  }
+  const e = idEpci();
+  const confie = t.type === 'commune' && cel['epci|competent'];
+  const vides = [];
+  let rows = '';
+  for (const [n, lib] of NIVEAUX) {
+    const a = ROLES.some(([r]) => cel[n + '|' + r]) || (n === 'commune' && confie);
+    if (!a) { vides.push(lib); continue; }
+    // Un seul acteur sur la ligne : son nom une fois, en tête ; les cases disent ce qu'il fait.
+    const seul = n !== 'autres' && parNiveau[n]?.size === 1 ? [...parNiveau[n]][0] : null;
+    rows += `<tr data-niveau="${n}"><td>${lib}${seul ? `<div style="margin-top:4px;font-weight:400">${puce(seul)}</div>` : ''}</td>` + ROLES.map(([r]) => {
+      const c = cel[n + '|' + r];
+      let h = '';
+      if (c && seul) h = lignesActeur(c.get(seul));
+      else if (c && n === 'autres') {
+        const faits = new Set();
+        for (const [id, liste] of c) for (const el of liste) {
+          if (faits.has(el.id)) continue;
+          faits.add(el.id);
+          const ids = (el.acteurs || []).filter(i => c.has(i));
+          h += ids.length > 1 ? grouper(el, ids) : (faits.has(ids[0]) ? '' : puce(ids[0]));
+          ids.forEach(i => faits.add(i));
+        }
+      } else if (c) h = [...c].map(([id, liste]) => `<div style="margin-bottom:5px">${puce(id)}${lignesActeur(liste)}</div>`).join('');
+      else if (n === 'commune' && r === 'competent' && confie) h = `<span class="confie-a">L'a confiée à ${puce('g:' + e)}</span>`;
+      return `<td>${h}</td>`;
+    }).join('') + '</tr>';
+  }
+  const resume = x.elements.find(el => el.nature === 'resume' && el.politique === x.politique);
+  const voisines = new Map();
+  for (const el of els) if (el.politique && el.politique !== x.politique) {
+    const v = voisines.get(el.politique) || new Map();
+    for (const id of el.acteurs || []) if (x.acteurs[id]?.cercle <= 2) v.set(id, [...new Set([...(v.get(id) || []), el.role])]);
+    voisines.set(el.politique, v);
+  }
+  let h = `<table class="qfq"><tr><th></th>${ROLES.map(([r, l]) => `<th style="background:var(--r-${r})">${l}</th>`).join('')}</tr>${rows}</table>`;
+  if (vides.length) h += `<p class="muet" style="font-size:11.5px;margin:6px 0 0">Sans rôle recensé pour ce sujet : ${vides.join(', ')}.</p>`;
+  h += `<div id="lecture-qfq">${resume ? `<div>${esc(resume.texte)} ${sources(resume)}</div>` : '<span class="muet">Survolez un nom : ce qu\'on en dit ici s\'affiche dans ce cadre, et son périmètre sur la carte.</span>'}</div>`;
+  if (sansActeur.length) h += `<div class="h5">Aussi, pour ce sujet</div>${sansActeur.map(ligneEl).join('')}`;
+  if (voisines.size) {
+    h += `<div class="h5">Les politiques voisines</div>`;
+    for (const [p, v] of voisines) h += `<div class="ligne-el"><b>${esc(x.politiques[p] || p)}</b> : ${[...v].map(([id, rs]) => `${puce(id)}<span class="muet" style="font-size:11.5px;margin-right:8px">${rs.map(r => ROLE_NOM[r].toLowerCase()).join(', ')}</span>`).join('')}</div>`;
+  }
+  h += `<p class="muet" style="font-size:11.5px;margin-top:10px">Une ligne par niveau, une colonne par rôle. Les établissements recensés par leur seule activité ne sont pas des acteurs : ils sont sur la carte (« Ici »).</p>`;
+  return tete('Qui fait quoi ?', `${x.titre}, pour ${t.nom}`) + `<div class="corps">${h}</div>`;
+}
+function lectureQfq(id) {
+  const box = $('#lecture-qfq');
+  if (!box) return;
+  const x = T();
+  if (!id) { const r = x.elements.find(el => el.nature === 'resume' && el.politique === x.politique); box.innerHTML = r ? `${esc(r.texte)} ${sources(r)}` : ''; return; }
+  const els = elementsActeurs().filter(e => (e.acteurs || []).includes(id));
+  box.innerHTML = `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">${emb(id)}<b>${esc(nom(id))}</b></div>`
+    + (els.map(e => `<div style="margin:3px 0"><span class="role" style="color:var(--r-${e.role})">${ROLE_NOM[e.role]}</span> · ${esc(e.texte)} ${sources(e)}</div>`).join('') || '<span class="muet">Aucun rôle publié pour ce sujet.</span>');
+}
+function quiIci(lev) {
+  const x = T(), t = x.territoire, e = idEpci();
+  const ids = [];
+  for (const q of lev.qui || []) {
+    if (q === 'epci') { if (e) ids.push('g:' + e); else return 'Chaque intercommunalité'; }
+    else if (q === 'commune') { if (t.type === 'commune') ids.push('c:' + t.code); else return t.type === 'epci' ? 'Chaque commune et l\'intercommunalité' : 'Chaque commune et intercommunalité'; }
+    else if (q === 'region' || q === 'departement') ids.push(q);
+    else if (q === 'plu') {
+      const el = x.elements.find(el => el.role === 'competent' && el.politique === 'urbanisme' && (el.competences || []).some(c => /plan local d'urbanisme/i.test(c)));
+      ids.push(el?.acteurs?.[0] || (t.type === 'commune' ? 'c:' + t.code : null));
+    } else if (q === 'toutes') return 'Chaque collectivité ou groupement, pour ses compétences';
+  }
+  return ids.filter(i => i && x.acteurs[i]);
+}
+function presDIci(p) {
+  if (!p) return '';
+  if (p.a_charger) return `<span class="acharger">${esc(p.a_charger)} : à charger.</span>`;
+  const el = T().elements.find(e => (e.source || '').split(' · ').includes(p.source) && ['projets', 'moyens'].includes(e.registre));
+  return el ? `${esc(el.texte)} ${sources(el)}` : '<span class="muet">Rien de publié pour ce territoire.</span>';
+}
+const fond = l => (l.fondements || []).map(f => f.lien ? `<a href="${esc(f.lien)}" target="_blank" rel="noopener">${esc(f.texte)}</a>` : esc(f.texte)).join(' ; ');
+function fenAgir() {
+  const x = T(), t = x.territoire;
+  const tab = (k, l) => `<button class="${S.onglet === k ? 'on' : ''}" data-act="onglet:${k}">${l}</button>`;
+  let h = `<div class="onglets">${tab('impose', "Ce qui s'impose")}${tab('argent', 'Avec quel argent')}${tab('comment', 'Comment')}</div>`;
+  if (S.onglet === 'impose') {
+    const r = x.elements.filter(e => e.registre === 'regles');
+    const droit = r.filter(e => e.nature === 'fondement'), autres = r.filter(e => e.nature !== 'fondement');
+    h += `<div class="h5">Documents, risques et servitudes</div>${autres.map(ligneEl).join('')}<div class="h5">Le droit qui fonde les rôles</div>${droit.map(ligneEl).join('')}`;
+  } else if (S.onglet === 'argent') {
+    const m = x.elements.filter(e => ['moyens', 'projets'].includes(e.registre));
+    h += `<div class="h5">Ce dont disposent les acteurs du sujet</div>${m.map(ligneEl).join('')}<div class="h5">Le guichet des financements</div><div class="guichet">`
+      + LEV.guichet.map(g => `<div><b>${g.lien ? `<a href="${esc(g.lien)}" target="_blank" rel="noopener">${esc(g.financeur)} →</a>` : esc(g.financeur)}</b><span>${g.dispositifs ? esc(g.dispositifs) + '. ' : ''}${g.fondements ? `<span class="muet">${fond(g)}</span><br>` : ''}${g.pres_d_ici ? 'Près d\'ici : ' + presDIci(g.pres_d_ici) : ''}</span></div>`).join('') + '</div>';
+  } else {
+    h += `<div class="brouillon">Brouillon du prototype (<code>leviers-brouillon.yaml</code>), à vérifier et à faire valider par T. Il dit ce que le droit permet et à qui ; il ne recommande rien.</div>`;
+    for (const l of LEV.leviers.filter(l => l.sujet === x.politique)) {
+      const qui = quiIci(l), ouvert = S.levier === l.id;
+      const quiH = Array.isArray(qui) ? qui.map(puce).join('') : `<span class="muet" style="font-size:12px">${esc(qui)}</span>`;
+      h += `<div class="levier${ouvert ? ' ouvert' : ''}" data-act="levier:${l.id}"><div class="l1"><b>${esc(l.titre)}</b><span>${quiH}</span></div>`;
+      if (ouvert) {
+        h += `<dl class="fiche"><dt>Ce que c'est</dt><dd>${esc(l.ce_que_c_est)}</dd><dt>Qui peut, ici</dt><dd>${Array.isArray(qui) ? quiH : ''}<div>${esc(l.qui_texte)}</div></dd>`
+          + (l.a_verifier ? `<dt>À vérifier</dt><dd class="acharger">${esc(l.a_verifier)}</dd>` : '')
+          + `<dt>Par quelle décision</dt><dd>${esc(l.decision)}</dd>` + (l.cadre ? `<dt>Dans quel cadre</dt><dd>${esc(l.cadre)}</dd>` : '')
+          + (l.modalites ? `<dt>De quelle façon</dt><dd><ul>${l.modalites.map(m => `<li>${esc(m)}</li>`).join('')}</ul></dd>` : '')
+          + (l.etapes ? `<dt>Les étapes</dt><dd><div class="etapes">${l.etapes.map((s, i) => `<div class="etape" style="border-color:${s.role ? 'var(--r-controle)' : 'var(--bleu)'}"><b>${i + 1}. ${esc(s.nom)}</b><span>${esc(s.qui)}</span></div>`).join('')}</div></dd>` : '')
+          + `<dt>Près d'ici</dt><dd>${presDIci(l.pres_d_ici)}</dd><dt>Fondement</dt><dd>${fond(l)}</dd></dl>`;
+      }
+      h += '</div>';
+    }
+  }
+  return tete('Pour agir', `${x.titre}, pour ${t.nom}`) + `<div class="corps">${h}</div>`;
+}
+function fenQuand() {
+  const x = T(), cal = x.calendrier.filter(c => c.date);
+  const auj = new Date(), tAuj = auj.getTime();
+  const dates = cal.map(c => new Date(c.date).getTime());
+  const t0 = new Date(new Date(Math.min(tAuj, ...dates)).getFullYear(), 0, 1).getTime();
+  const t1 = new Date(new Date(Math.max(tAuj, ...dates)).getFullYear() + 1, 0, 1).getTime();
+  const pos = t => ((t - t0) / (t1 - t0) * 100).toFixed(2);
+  const couloir = c => c.registre === 'acteurs' ? 'mandats' : c.source === 'S352' ? 'marches' : c.registre === 'projets' ? 'projets' : 'autres';
+  const COUL_C = { mandats: '#2f5d8a', projets: '#b8661a', marches: '#2e7d5b', autres: '#6b4fbb' };
+  const LIB = [['mandats', 'Mandats'], ['projets', 'Projets aidés'], ['marches', 'Marchés'], ['autres', 'Autres']];
+  let ticks = '';
+  for (let y = new Date(t0).getFullYear(); y <= new Date(t1).getFullYear(); y++) ticks += `<span style="left:${pos(new Date(y, 0, 1).getTime())}%">${y}</span>`;
+  let h = `<div class="frise"><div class="graduation"><span></span><div class="t">${ticks}</div></div>`;
+  for (const [k, l] of LIB) {
+    const evs = cal.map((c, i) => [c, i]).filter(([c]) => couloir(c) === k);
+    if (!evs.length && k === 'autres') continue;
+    h += `<div class="couloir"><span>${l}</span><div class="piste">${evs.map(([c, i]) => `<span class="ev${c.precision === 'annee' ? ' annee' : ''}" style="left:${pos(new Date(c.date).getTime())}%;background:${COUL_C[k]}" data-survol="cal:${i}" data-act="cal:${i}"></span>`).join('')}</div></div>`;
+  }
+  h += `<div class="couloir"><span>Échéances légales</span><div class="piste"><div class="hach">Registre des échéances : à constituer</div></div></div>`;
+  h += `<div style="position:absolute;top:0;bottom:0;left:112px;right:0;pointer-events:none"><div class="aujourdhui" style="left:${pos(tAuj)}%"><span>aujourd'hui</span></div></div></div>`;
+  const tri = cal.map((c, i) => [c, i]).sort((a, b) => b[0].date.localeCompare(a[0].date));
+  h += `<div class="chrono">${tri.map(([c, i]) => `<div class="ligne-el" data-survol="cal:${i}"><span class="date">${c.precision === 'annee' ? c.date.slice(0, 4) : new Date(c.date).toLocaleDateString('fr-FR')}</span><div><p>${esc(c.texte)}</p>${c.detail ? `<div class="muet" style="font-size:12px">${esc(c.detail)}</div>` : ''}<div>${sources(c)}</div></div></div>`).join('')}</div>`;
+  return tete('Quand ?', `${x.t ?? ''}${T().territoire.nom} : ce qui s'est passé, ce qui vient`) + `<div class="corps">${h}</div>`;
+}
+function fenFiche() {
+  const x = T(), f = S.fiche;
+  if (f.type === 'acteur') {
+    const id = f.id, a = x.acteurs[id];
+    if (!a) return '';
+    const p = x.pieces[id], els = x.elements.filter(e => (e.acteurs || []).includes(id) && !e.presences);
+    const comp = [...new Set(els.flatMap(e => e.competences || []))];
+    const liens = x.liens.filter(l => l.de === id || l.vers === id);
+    const per = a.perimetre?.length;
+    const c = a.contact || {};
+    const lien = (u, l) => u ? `<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a></div>` : '';
+    const autre = l => l.de === id ? l.vers : l.de;
+    return `<div class="tete"><div><div class="kicker">${esc(a.nature || '')}${a.cercle === 1 ? ' · institution' : ' · organisme'}</div><h4 style="display:flex;gap:7px;align-items:center">${emb(id, 20)}${esc(a.sigle || COURTS[id] || nom(id))}</h4>${a.sigle || COURTS[id] ? `<div class="sous">${esc(nom(id))}</div>` : ''}</div>${outils('droite')}</div><div class="corps">`
+      + `<div class="sous" style="margin:0 0 8px">${per ? `Périmètre : ${per} commune${per > 1 ? 's' : ''}` : (perimetre(id) === 'tout' ? 'Couvre tout le territoire affiché' : '')}${a.ville ? ` · siège à ${esc(COM.get(a.ville)?.n || '')}` : ''}</div>`
+      + (p?.roles?.length ? `<div class="h5">Ses rôles ici</div><div class="roles-chips">${p.roles.map(r => `<span style="background:var(--r-${r})">${ROLE_NOM[r]}</span>`).join('')}</div>` : '')
+      + (els.length ? `<div class="h5">Ce qu'on en dit ici</div>${els.map(ligneEl).join('')}` : '')
+      + (comp.length ? `<div class="h5">Compétences exercées ici</div><ul style="margin:0 0 0 16px;padding:0;font-size:12.5px">${comp.slice(0, 10).map(c => `<li>${esc(c)}</li>`).join('')}${comp.length > 10 ? `<li class="muet">et ${comp.length - 10} autres</li>` : ''}</ul>` : '')
+      + (liens.length ? `<div class="h5">Ses liens</div>${liens.map(l => `<div style="margin:3px 0;font-size:12.5px">${l.de === id ? esc(l.texte) : '<span class="muet">' + esc(l.texte) + ' ← </span>'} ${x.acteurs[autre(l)] ? puce(autre(l)) : esc(autre(l) === 'c:' + x.territoire.code ? x.territoire.nom : autre(l))}</div>`).join('')}` : '')
+      + `<div class="h5">Contacts institutionnels</div><div class="contacts">${c.adresse ? `<div>${esc(c.adresse)}</div>` : ''}${c.telephone ? `<div>${esc(c.telephone)}</div>` : ''}${c.courriel ? `<div>${esc(c.courriel)}</div>` : ''}${lien(c.site, 'Site')}${lien(c.fiche, "Fiche de l'annuaire de l'administration")}${lien(c.organigramme, 'Organigramme')}${a.page ? `<div><a data-act="aller:${a.page.type === 'epci' ? 'epci' : a.page.type}/${esc(a.page.slug.split('-')[0])}">Ouvrir sa carte</a>${TT[(a.page.type === 'epci' ? 'epci' : a.page.type) + '/' + a.page.slug.split('-')[0]] ? '' : ' <span class="muet">(hors maquette)</span>'}</div>` : ''}${!Object.keys(c).length ? '<div class="muet">Aucun contact publié.</div>' : ''}</div>`
+      + `<div class="h5 sources">Sources</div><div>${[...new Set(els.flatMap(e => (e.source || '').split(' · ')).filter(Boolean))].map(s => sources({ source: s })).join('') || '<span class="muet">—</span>'}${a.siege?.source ? sources({ source: a.siege.source }) : ''}</div></div>`;
+  }
+  if (f.type === 'lieu') {
+    const l = x.lieux.find(l => l.id === f.id);
+    if (!l) return '';
+    const els = x.elements.filter(e => (l.liens || []).includes(e.id));
+    return `<div class="tete"><div><div class="kicker">${esc(TYPES_LIEUX[l.type] || l.type)}</div><h4>${esc(casse(l.nom))}</h4></div>${outils('droite')}</div><div class="corps">`
+      + (l.detail ? `<p>${esc(l.detail)}</p>` : '') + (l.lien ? `<p><a href="${esc(l.lien)}" target="_blank" rel="noopener">Fiche de l'annuaire des entreprises</a></p>` : '')
+      + (l.precision === 'commune' || ['friche', 'risque'].includes(l.type) ? '<p class="acharger">Position approchée : centre de la commune.</p>' : '')
+      + (els.length ? `<div class="h5">Relié à</div>${els.map(ligneEl).join('')}` : '') + `<div class="h5 sources">Source</div>${sources(l)}</div>`;
+  }
+  if (f.type === 'el') {
+    const e = x.elements.find(e => e.id === f.id);
+    if (!e) return '';
+    const ids = (e.acteurs || []).filter(i => x.acteurs[i]);
+    return `<div class="tete"><div><div class="kicker">${esc(ROLE_NOM[e.role] || '')}</div><h4>${esc(e.texte.split(' : ')[0])}</h4></div>${outils('droite')}</div><div class="corps">`
+      + `<p>${esc(e.texte)}</p><div>${sources(e)}</div><div class="h5">${ids.length} organismes nommés</div>`
+      + ids.map(id => `<div style="margin-bottom:2px">${puce(id)}${x.acteurs[id].ville ? `<span class="muet" style="font-size:11.5px">siège à ${esc(COM.get(x.acteurs[id].ville)?.n || '')}</span>` : ''}</div>`).join('') + '</div>';
+  }
+  if (f.type === 'ville') {
+    const g = grappes().find(g => g.ville === f.id);
+    const ids = g ? g.ids : [];
+    const par = NIVEAUX.map(([n, lib]) => [lib, ids.filter(i => niveau(i) === n)]).filter(([, v]) => v.length);
+    return `<div class="tete"><div><div class="kicker">Sièges</div><h4>${esc(COM.get(f.id)?.n || '')} · ${ids.length} siège${ids.length > 1 ? 's' : ''}</h4></div>${outils('droite')}</div><div class="corps">`
+      + par.map(([lib, v]) => `<div class="h5">${lib}</div><div>${v.map(puce).join('')}</div>`).join('') + '</div>';
+  }
+  return '';
+}
+
+// ------------------------------------------------------------------ rendu
+function rendre(cadrage = false) {
+  const x = T(), t = x.territoire, e = idEpci();
+  const lien = (cle, txt) => TT[cle] && cle !== S.cle ? `<a data-act="aller:${cle}">${esc(txt)}</a>` : `<b>${esc(txt)}</b>`;
+  let fil = `France › Bourgogne-Franche-Comté › ${lien('departement/21', "Côte-d'Or")} <span class="n">${F.communes.length} communes</span>`;
+  if (e) fil += ` › ${TT['epci/' + e] ? lien('epci/' + e, EPCI.get(e)?.n) : esc(EPCI.get(e)?.n)} <span class="n">${(MEMBRES[e] || []).length} communes</span>`;
+  if (t.type === 'commune') fil += ` › <b>${esc(t.nom)}</b>`;
+  $('#fil').innerHTML = fil;
+  $('#vue').textContent = S.fen ? '› ' + FENETRES.find(f => f[0] === S.fen)[1] : '';
+  const g = $('#gauche');
+  g.classList.toggle('accueil', !S.fen);
+  g.classList.toggle('large', S.fen === 'qui');
+  g.innerHTML = { null: fenAccueil, ici: fenIci, dans: fenDans, qui: fenQui, agir: fenAgir, quand: fenQuand }[S.fen]();
+  const d = $('#droite');
+  d.hidden = !S.fiche;
+  d.innerHTML = S.fiche ? fenFiche() : '';
+  $('#dock').innerHTML = FENETRES.map(([k, l], i) => `<button class="${S.fen === k ? 'on' : ''}" data-act="fen:${k}" title="Touche ${i + 1}">${l}</button>`).join('')
+    + `<span class="sep"></span><button class="mode" data-act="modes">Carte : ${esc(MODES[modeCourant()].nom)} ▾</button>`;
+  const m = MODES[modeCourant()];
+  const nb = lieuxVisibles().length;
+  const LEG = {
+    competence: () => {
+      const ids = elementsActeurs().filter(el => el.role === 'competent' && el.politique === x.politique).flatMap(el => el.acteurs || []).filter((v, i, s) => s.indexOf(v) === i);
+      const loc = ids.filter(i => perimetre(i) !== 'tout'), large = ids.filter(i => perimetre(i) === 'tout');
+      return `<i style="background:#c9daef;border:1px solid #1f4e8c"></i>Compétent ici : ${esc(loc.map(court).join(', ') || '—')}${large.length ? ` · sur tout le territoire affiché : ${esc(large.map(court).join(', '))}` : ''}`;
+    },
+    contours: () => `<i style="border:2px solid #1f4e8c"></i>Intercommunalité · <i style="background:#cdb98f;border:2px solid #1d2733"></i>commune · survoler un groupement dessine son périmètre`,
+    employeurs: () => `<span style="color:#2e7d5b">●</span> ${nb} plus grands établissements employeurs (personnes morales) · SIRENE`,
+    contraintes: () => `<span style="color:#b3243b">△</span> ${nb} commune${nb > 1 ? 's' : ''} avec un risque majeur recensé · position approchée`,
+    friches: () => `<span style="color:#a87a3a">▨</span> ${nb} commune${nb > 1 ? 's' : ''} avec des friches potentielles, à confirmer · position approchée`,
+    desserte: () => `▣ ${nb} gare${nb > 1 ? 's' : ''} voyageurs · horaires publiés`,
+  };
+  $('#legende').innerHTML = m.vide ? `<span class="acharger">${esc(m.vide)}</span>` : (LEG[modeCourant()]?.() || '');
+  peindre();
+  ecrireAdresse();
+  if (cadrage || !touche) recadrer(true); else marques();
+}
+function lecture(html) { const l = $('#lecture'); if (!html) { l.hidden = true; } else { l.innerHTML = html; l.hidden = false; } placerFlottants(); }
+function survoler(s) {
+  const cle = s ? s.type + ':' + s.id : null, avant = S.survol ? S.survol.type + ':' + S.survol.id : null;
+  if (cle === avant) return;
+  S.survol = s;
+  document.querySelectorAll('.vise').forEach(el => el.classList.remove('vise'));
+  const x = T();
+  let txt = null;
+  if (s?.type === 'acteur') {
+    document.querySelectorAll(`[data-survol="acteur:${CSS.escape(s.id)}"]`).forEach(el => el.classList.add('vise'));
+    const p = x.pieces[s.id];
+    txt = `<b>${esc(nom(s.id))}</b>${esc(x.acteurs[s.id]?.nature || '')}${p?.roles?.length ? ' · ' + p.roles.map(r => ROLE_NOM[r].toLowerCase()).join(', ') : ''}`;
+    lectureQfq(s.id);
+  } else if (s?.type === 'lieu') {
+    const l = x.lieux.find(l => l.id === s.id);
+    txt = l ? `<b>${esc(casse(l.nom))}</b>${esc(l.detail || TYPES_LIEUX[l.type] || '')}` : null;
+  } else if (s?.type === 'commune') {
+    const c = COM.get(s.id), ep = EPCI.get(c.e);
+    const cible = cibleClic(s.id);
+    txt = `<b>${esc(c.n)}</b>${esc(ep?.n || '')}${cible ? ' · clic : ouvrir ' + esc(cible[1]) : ''}`;
+  } else if (s?.type === 'ville') {
+    const g = grappes().find(g => g.ville === s.id);
+    txt = `<b>${esc(COM.get(s.id)?.n)} · ${g?.ids.length} siège${g?.ids.length > 1 ? 's' : ''}</b>${g ? g.ids.map(court).join(', ') : ''}`;
+  } else if (s?.type === 'cal') {
+    const c = x.calendrier[+s.id];
+    txt = c ? `<b>${esc(c.precision === 'annee' ? c.date.slice(0, 4) : new Date(c.date).toLocaleDateString('fr-FR'))}</b>${esc(c.texte)}${c.detail ? ' · ' + esc(c.detail) : ''}` : null;
+    document.querySelectorAll(`[data-survol="cal:${s.id}"]`).forEach(el => el.classList.add('vise'));
+  } else if (s?.type === 'el') {
+    document.querySelectorAll(`[data-survol="el:${CSS.escape(s.id)}"]`).forEach(el => el.classList.add('vise'));
+    const e = x.elements.find(e => e.id === s.id), box = $('#lecture-qfq');
+    if (e && box) box.innerHTML = `${e.role ? `<span class="role" style="color:var(--r-${e.role})">${ROLE_NOM[e.role]}</span> · ` : ''}${(e.acteurs || []).filter(i => x.acteurs[i]).slice(0, 3).map(i => `<b>${esc(court(i))}</b>`).join(', ')}${(e.acteurs || []).length > 3 ? '…' : ''}<div style="margin-top:3px">${esc(e.texte)} ${sources(e)}</div>${liste(e.details).length ? `<div class="muet" style="font-size:11.5px;margin-top:3px">${liste(e.details).map(esc).join(' ')}</div>` : ''}`;
+  }
+  if (!s || (s.type !== 'acteur' && s.type !== 'el')) lectureQfq(null);
+  lecture(txt);
+  peindre();
+  marques();
+}
+function cibleClic(code) {
+  const t = T().territoire, c = COM.get(code);
+  if (t.type === 'departement') return TT['epci/' + c.e] ? ['epci/' + c.e, EPCI.get(c.e).n] : null;
+  if (TT['commune/' + code] && !(t.type === 'commune' && t.code === code)) return ['commune/' + code, c.n];
+  if (t.type === 'commune' && c.e !== t.epci?.code && TT['epci/' + c.e]) return ['epci/' + c.e, EPCI.get(c.e).n];
+  return null;
+}
+function aller(cle) {
+  if (!TT[cle]) return;
+  S.cle = cle; S.fiche = null; S.survol = null; S.levier = null; touche = false;
+  lecture(null);
+  rendre(true);
+}
+
+// ------------------------------------------------------------------ visite guidée
+const VISITE = [
+  { cible: '#fil', titre: 'Votre territoire et sa place', texte: "Le fil va de la France à la commune. Sur la carte, la commune est cerclée de noir dans le contour bleu de son intercommunalité.", faire: () => { S.fen = null; S.fiche = null; } },
+  { cible: '#gauche .portes', titre: 'Choisissez une question', texte: 'Chaque porte dit ce qu\'on y trouve. La barre du bas ouvre les mêmes fenêtres, à tout moment.', faire: () => { S.fen = null; S.fiche = null; } },
+  { cible: '#gauche table.qfq', titre: 'La carte suit le schéma', texte: 'Une ligne par niveau, une colonne par rôle. Survolez un nom : ce qu\'on en dit s\'affiche dessous, et son périmètre s\'allume sur la carte.', faire: () => { S.fen = 'qui'; S.fiche = null; S.mode = null; } },
+  { cible: '#droite', titre: 'Ouvrez une fiche, remontez aux sources', texte: 'La fiche approfondit : rôles, compétences, liens, contacts, sources. Échap la ferme ; ↺ revient au début.', faire: () => { S.fen = 'qui'; const e = idEpci(); S.fiche = { type: 'acteur', id: e ? 'g:' + e : 'region' }; } },
+];
+function visite(n) {
+  document.querySelectorAll('.phare').forEach(el => el.classList.remove('phare'));
+  const v = $('#visite');
+  if (n == null || n < 0 || n >= VISITE.length) { S.visite = null; v.hidden = true; return; }
+  S.visite = n;
+  const s = VISITE[n];
+  s.faire(); rendre();
+  setTimeout(() => {
+    const c = $(s.cible);
+    if (!c) return;
+    c.classList.add('phare');
+    v.innerHTML = `<div class="etape-n">Étape ${n + 1} sur ${VISITE.length}</div><b>${esc(s.titre)}</b>${esc(s.texte)}<div class="boutons"><button data-act="visite:stop">Quitter</button>${n ? `<button data-act="visite:${n - 1}">Précédent</button>` : ''}<button class="suivant" data-act="visite:${n + 1 < VISITE.length ? n + 1 : 'stop'}">${n + 1 < VISITE.length ? 'Suivant' : 'Terminer'}</button></div>`;
+    v.hidden = false;
+    const r = c.getBoundingClientRect(), sr = scene.getBoundingClientRect();
+    let left = r.right - sr.left + 14, top = Math.max(12, r.top - sr.top);
+    if (left + 340 > sr.width) { left = Math.max(12, r.left - sr.left - 344); }
+    if (left < 12 || r.width > sr.width * .6) { left = Math.min(sr.width - 342, Math.max(12, r.left - sr.left)); top = Math.max(12, r.bottom - sr.top + 12); }
+    top = Math.min(top, sr.height - v.offsetHeight - 80);
+    v.style.left = left + 'px'; v.style.top = top + 'px';
+  }, 520);
+}
+
+// ------------------------------------------------------------------ gestes
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]');
+  if (!el || glisseFin) return;
+  const [a, b, c] = el.dataset.act.split(/:(.*)/s)[0] === 'fiche' ? ['fiche', ...el.dataset.act.slice(6).split(/:(.*)/s)] : el.dataset.act.split(/:(.*)/s);
+  if (a !== 'modes') $('#modes').hidden = true;
+  if (a === 'fen') { S.fen = S.fen === b ? null : b; S.mode = null; rendre(); }
+  else if (a === 'fermer') { if (b === 'droite') S.fiche = null; else S.fen = null; S.mode = null; rendre(); }
+  else if (a === 'fiche') { S.fiche = { type: b, id: c }; rendre(); }
+  else if (a === 'ville') { S.fiche = { type: 'ville', id: b }; rendre(); }
+  else if (a === 'aller') aller(b);
+  else if (a === 'debut') { visite(null); S.fen = null; S.fiche = null; S.mode = null; aller(D.depart); }
+  else if (a === 'onglet') { S.onglet = b; rendre(); }
+  else if (a === 'levier') { S.levier = S.levier === b ? null : b; rendre(); }
+  else if (a === 'modes') { const m = $('#modes'); m.innerHTML = Object.entries(MODES).map(([k, v]) => `<button class="${modeCourant() === k ? 'on' : ''}" data-act="mode:${k}">${esc(v.nom)}${v.vide ? ' <small>à venir</small>' : ''}</button>`).join(''); m.hidden = !m.hidden; const r = el.getBoundingClientRect(), sr = scene.getBoundingClientRect(); m.style.left = Math.min(r.left - sr.left, sr.width - 280) + 'px'; }
+  else if (a === 'mode') { S.mode = b; rendre(); }
+  else if (a === 'visite') visite(b === 'stop' ? null : +b);
+  else if (a === 'zoom') zoomer(+b > 0 ? 1 / 1.4 : 1.4);
+  else if (a === 'recadrer') recadrer(true);
+  else if (a === 'cal') { const k = T().calendrier[+b]; const id = (k?.liens || []).find(i => T().acteurs[i]); if (id) { S.fiche = { type: 'acteur', id }; rendre(); } }
+  else if (a === 'aide') lecture('<b>Comment lire</b>Chaque fenêtre répond à la question de son titre. Les noms ouvrent leur fiche ; les survoler les allume sur la carte. Chaque ligne porte sa source.');
+});
+document.addEventListener('mouseover', ev => {
+  const el = ev.target.closest('[data-survol]');
+  if (el) { const [t, ...r] = el.dataset.survol.split(':'); survoler({ type: t, id: r.join(':') }); return; }
+  const p = ev.target.closest('#g-communes path');
+  if (p) { survoler({ type: 'commune', id: p.dataset.c }); return; }
+  if (S.survol) survoler(null);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.target.closest('input, textarea')) return;
+  if (ev.key === 'Escape') { if (S.visite != null) visite(null); else if (S.fiche) S.fiche = null; else S.fen = null; S.mode = null; rendre(); }
+  else if (/^[1-5]$/.test(ev.key)) { const k = FENETRES[+ev.key - 1][0]; S.fen = S.fen === k ? null : k; S.mode = null; rendre(); }
+});
+function zoomer(f, px = scene.clientWidth / 2, py = scene.clientHeight / 2) {
+  const ux = vb.x + px / scene.clientWidth * vb.w, uy = vb.y + py / scene.clientHeight * vb.h;
+  vb = { x: ux - (ux - vb.x) * f, y: uy - (uy - vb.y) * f, w: vb.w * f, h: vb.h * f };
+  touche = true; appliquer();
+}
+svg.addEventListener('wheel', ev => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomer(Math.pow(1.0018, ev.deltaY), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+let glisse = null, glisseFin = false;
+svg.addEventListener('pointerdown', ev => { glisse = { x: ev.clientX, y: ev.clientY, vb: { ...vb }, bouge: false }; glisseFin = false; });
+window.addEventListener('pointermove', ev => {
+  if (!glisse) return;
+  const dx = ev.clientX - glisse.x, dy = ev.clientY - glisse.y;
+  if (!glisse.bouge && Math.hypot(dx, dy) < 4) return;
+  glisse.bouge = true; svg.classList.add('glisse');
+  const k = vb.w / scene.clientWidth;
+  vb = { ...glisse.vb, x: glisse.vb.x - dx * k, y: glisse.vb.y - dy * k };
+  touche = true; appliquer();
+});
+window.addEventListener('pointerup', ev => {
+  if (!glisse) return;
+  const bouge = glisse.bouge;
+  glisse = null; svg.classList.remove('glisse');
+  if (bouge) { glisseFin = true; setTimeout(() => { glisseFin = false; }, 0); return; }
+  if (ev.target.closest('[data-act]')) return;
+  const p = ev.target.closest('#g-communes path');
+  if (p) { const c = cibleClic(p.dataset.c); if (c) aller(c[0]); else lecture(`<b>${esc(COM.get(p.dataset.c).n)}</b>Pas encore dans la maquette : seules la Côte-d'Or, Dijon Métropole, Dijon, la CC du Montbardois et Montbard sont chargées.`); }
+});
+window.addEventListener('resize', () => { if (!touche) recadrer(false); else marques(); });
+
+// L'adresse garde l'état (#t=…&f=…&fiche=…) : un lien partagé rouvre la même vue.
+function lireAdresse() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (TT[p.get('t')]) S.cle = p.get('t');
+  if (FENETRES.some(f => f[0] === p.get('f'))) S.fen = p.get('f');
+  if (p.get('o')) S.onglet = p.get('o');
+  if (p.get('l')) S.levier = p.get('l');
+  if (MODES[p.get('m')]) S.mode = p.get('m');
+  const fi = p.get('fiche');
+  if (fi) { const [type, ...r] = fi.split(':'); S.fiche = { type, id: r.join(':') }; }
+  return p;
+}
+function ecrireAdresse() {
+  const p = new URLSearchParams();
+  if (S.cle !== D.depart) p.set('t', S.cle);
+  if (S.fen) p.set('f', S.fen);
+  if (S.fen === 'agir' && S.onglet !== 'impose') p.set('o', S.onglet);
+  if (S.fen === 'agir' && S.levier) p.set('l', S.levier);
+  if (S.mode) p.set('m', S.mode);
+  if (S.fiche) p.set('fiche', S.fiche.type + ':' + S.fiche.id);
+  try { history.replaceState(null, '', p.toString() ? '#' + p : location.pathname); } catch (e) { /* adresse non modifiable */ }
+}
+const adresse = lireAdresse();
+construireCarte();
+rendre(true);
+if (adresse.get('v') != null) setTimeout(() => visite(+adresse.get('v')), 600);
+else if (adresse.toString()) { /* vue demandée par l'adresse : pas de visite automatique */ }
+else try { if (!localStorage.getItem('maquette-tactique-visite')) { localStorage.setItem('maquette-tactique-visite', '1'); setTimeout(() => visite(0), 700); } } catch (e) { /* stockage indisponible : pas de visite automatique */ }
+</script>
+</body>
+</html>
