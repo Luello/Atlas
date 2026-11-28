@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "salle-1440-explorer",
+  "ms": 4374,
+  "defilementPage": false,
+  "hauteur": 900,
+  "largeur": 1440,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1440-diagnostiquer",
+  "ms": 3182,
+  "defilementPage": false,
+  "hauteur": 900,
+  "largeur": 1440,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1440-acteurs-institution",
+  "ms": 2585,
+  "defilementPage": false,
+  "hauteur": 900,
+  "largeur": 1440,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1440-acteurs-commune",
+  "ms": 2630,
+  "defilementPage": false,
+  "hauteur": 900,
+  "largeur": 1440,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1000-explorer",
+  "ms": 2615,
+  "defilementPage": false,
+  "hauteur": 760,
+  "largeur": 1000,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1000-diagnostiquer",
+  "ms": 3026,
+  "defilementPage": false,
+  "hauteur": 760,
+  "largeur": 1000,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1000-acteurs-institution",
+  "ms": 2549,
+  "defilementPage": false,
+  "hauteur": 760,
+  "largeur": 1000,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-375-diagnostiquer",
+  "ms": 2549,
+  "defilementPage": false,
+  "hauteur": 812,
+  "largeur": 375,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-375-acteurs-institution",
+  "ms": 2527,
+  "defilementPage": false,
+  "hauteur": 812,
+  "largeur": 375,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-375-explorer",
+  "ms": 2531,
+  "defilementPage": false,
+  "hauteur": 812,
+  "largeur": 375,
+  "erreurs": []
+ },
+ {
+  "nom": "salle-1440-archi",
+  "ms": 2897,
+  "defilementPage": false,
+  "hauteur": 900,
+  "largeur": 1440,
+  "erreurs": []
+ },
+ {
+  "nom": "architecture-1440",
+  "ms": 2541,
+  "defilementPage": true,
+  "hauteur": 1564,
+  "largeur": 1440,
+  "erreurs": []
+ },
+ {
+  "nom": "architecture-375",
+  "ms": 2320,
+  "defilementPage": true,
+  "hauteur": 4424,
+  "largeur": 375,
+  "erreurs": []
+ },
+ {
+  "nom": "architecture-1440-graphe",
+  "ms": 2539,
+  "defilementPage": true,
+  "hauteur": 1564,
+  "largeur": 1440,
+  "erreurs": []
+ }
+]

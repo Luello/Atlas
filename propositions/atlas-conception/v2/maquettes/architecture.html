@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Atlas · architecture (v2)</title>
+<!-- Jetons Atlas lus tels quels dans le site ; la description vient d'architecture.js, la même que lit la maquette. -->
+<link rel="stylesheet" href="../../../../site/node_modules/@fontsource-variable/source-sans-3/wght.css">
+<link rel="stylesheet" href="../../../../site/node_modules/@fontsource-variable/source-serif-4/wght.css">
+<link rel="stylesheet" href="../../../../site/src/lib/atlas.css">
+<style>
+  body { margin: 0; background: var(--papier); color: var(--encre); font-family: var(--font-sans); }
+  .bandeau { background: var(--attention-fond); color: var(--attention-texte); font-size: 13px; padding: 6px 16px; border-bottom: 1px solid var(--attention-filet); }
+  .bandeau a { color: inherit; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px 24px 40px; box-sizing: border-box; }
+  h1 { font: 600 32px/38px var(--font-serif); margin: 4px 0 8px; }
+  .chapeau { max-width: 820px; font-size: 16px; line-height: 24px; color: var(--encre-2); margin: 0 0 16px; }
+  .outils { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 18px; }
+  .outils .legende { color: var(--encre-2); }
+  .filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filtres button[aria-pressed="true"] { background: var(--encre); color: #fff; border-color: var(--encre); }
+  .gabarit { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+  .etage { border: 1px solid var(--filet); border-radius: var(--rayon-l); background: var(--surface); padding: 14px 16px 16px; margin: 0 0 14px; }
+  .etage h2 { margin: 0; font-size: 18px; line-height: 24px; }
+  .etage > p { margin: 2px 0 12px; font-size: 14px; color: var(--encre-2); }
+  .etage--chaine { border-left: 4px solid var(--encre-3); }
+  .etage--public { border-left: 4px solid var(--action); }
+  .etage--atelier { border-left: 4px solid var(--terre); }
+  .fleche { text-align: center; color: var(--encre-3); font-size: 13px; margin: -6px 0 8px; }
+  .modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .module { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 92px; text-align: left; padding: 10px 12px; border: 1px solid var(--filet-fort);
+    border-radius: var(--rayon-m); background: var(--surface); font: 14px/19px var(--font-sans); color: var(--encre); cursor: pointer; }
+  .module:hover { border-color: var(--action); }
+  .module:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  .module__id { font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--encre-2); display: flex; justify-content: space-between; gap: 6px; }
+  .module__nom { font-weight: 650; }
+  .module__role { font-size: 13px; color: var(--encre-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .module[aria-current="true"] { border: 2px solid var(--encre); padding: 9px 11px; background: var(--action-fond); }
+  .module.amont { border-color: var(--encre-3); box-shadow: inset 4px 0 0 var(--encre-3); }
+  .module.aval { border-color: var(--action); box-shadow: inset 4px 0 0 var(--action); }
+  .module.estompe { opacity: .45; }
+  .module[data-etat="proposé"] { border-style: dashed; }
+  .pastille { font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: var(--rayon-s); border: 1px solid; white-space: nowrap; }
+  .pastille[data-etat="existe"] { color: var(--succes-texte); }
+  .pastille[data-etat="partiel"] { color: var(--attention-texte); }
+  .pastille[data-etat="proposé"], .pastille[data-etat="à vérifier"] { color: var(--encre-2); }
+  .detail { position: sticky; top: 16px; border: 1px solid var(--filet); border-radius: var(--rayon-l); background: var(--surface); padding: 16px 18px; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; }
+  .detail h2 { font: 600 22px/28px var(--font-serif); margin: 2px 0 6px; }
+  .detail h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--encre-2); margin: 14px 0 4px; }
+  .detail p, .detail li { font-size: 14.5px; line-height: 21px; }
+  .detail ul { padding-left: 18px; margin: 4px 0; }
+  .detail code { font-size: 13px; background: var(--surface-sourde); padding: 1px 4px; border-radius: 3px; }
+  .detail .manque { background: var(--attention-fond); border: 1px solid var(--attention-filet); border-radius: var(--rayon-m); padding: 8px 10px; color: var(--attention-texte); }
+  .lien-module { display: inline; text-align: left; border: 0; background: none; padding: 0; font: inherit; color: var(--action); text-decoration: underline; cursor: pointer; }
+  .cle { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--encre-2); }
+  .cle span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+  .cle .c-amont::before { box-shadow: inset 4px 0 0 var(--encre-3); border: 1px solid var(--encre-3); }
+  .cle .c-aval::before { box-shadow: inset 4px 0 0 var(--action); border: 1px solid var(--action); }
+  .cle .c-propose::before { border: 1px dashed var(--encre-2); }
+  @media (max-width: 960px) {
+    .gabarit { grid-template-columns: 1fr; }
+    .detail { position: static; max-height: none; }
+  }
+  @media (max-width: 520px) {
+    .page { padding: 14px 16px 32px; }
+    h1 { font-size: 26px; line-height: 32px; }
+    .modules { grid-template-columns: 1fr; }
+    .module { min-height: 0; }
+  }
+</style>
+</head>
+<body class="at">
+<div class="bandeau" role="note">Proposition de la conception v2, à valider par T. <a href="salle.html?archi=1">Revenir à la salle (mode Architecture)</a> · <a href="LISEZMOI.md">Ce qui est réel, ce qui est simulé</a></div>
+<div class="page">
+  <div class="surtitre">Atlas · conception v2</div>
+  <h1>Architecture : trois étages, un seul contexte</h1>
+  <p class="chapeau">La chaîne de données produit des versions datées ; l'étage public les lit sans compte ; l'atelier, avec un compte, garde et partage.
+    Choisir un module montre ce qui le nourrit (amont), ce qu'il nourrit (aval), son code dans le prototype, ce qui manque, et les zones de la salle qu'il sert.</p>
+  <div class="outils">
+    <div class="filtres" role="group" aria-label="Filtrer par état" id="filtres"></div>
+    <div class="cle" aria-hidden="true"><span class="c-amont">nourrit le module choisi</span><span class="c-aval">nourri par lui</span><span class="c-propose">proposé (n'existe pas encore)</span></div>
+  </div>
+  <div class="gabarit">
+    <div id="etages"></div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+</div>
+<script src="architecture.js"></script>
+<script>
+  // Schéma navigable : lit ARCHI (architecture.js), ancre par identifiant de module (#CH-ACQ…), clavier et tactile.
+  const A = window.ARCHI;
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const parId = new Map(A.modules.map((m) => [m.id, m]));
+  const amontDe = (id) => A.modules.filter((m) => (m.nourrit ?? []).includes(id)).map((m) => m.id);
+  // Disposition de la salle qui montre chaque zone (pour ouvrir la maquette au bon endroit, en mode Architecture).
+  const VUE = { repartition: 'd=diagnostiquer', tableau: 'd=diagnostiquer', institution: 'd=acteurs&s=e:242101491&l=e:242101491&pol=mobilite',
+    decisions: 'd=explorer', lentilles: 'd=acteurs&pol=mobilite', feuille: 'd=explorer' };
+  const zonesDe = (id) => Object.entries(A.zones).filter(([, z]) => z.module === id);
+  const ETATS = ['tous', 'existe', 'partiel', 'proposé', 'à vérifier'].filter((e) => e === 'tous' || A.modules.some((m) => m.etat === e));
+  let filtre = 'tous', choisi = null;
+
+  function rendreEtages() {
+    document.getElementById('etages').innerHTML = A.etages.map((e, i) => {
+      const mods = A.modules.filter((m) => m.etage === e.id);
+      return `${i ? `<p class="fleche" aria-hidden="true">↓ ${i === 1 ? 'versions datées des données (fichiers statiques)' : 'mêmes pages, plus « garder » et « partager »'}</p>` : ''}
+      <section class="etage etage--${e.id}" aria-labelledby="t-${e.id}"><h2 id="t-${e.id}">${esc(e.nom)}</h2><p>${esc(e.detail)}</p>
+      <ul class="modules">${mods.map((m) => `<li><button class="module" id="${m.id}" data-id="${m.id}" data-etat="${esc(m.etat)}" aria-pressed="false">
+        <span class="module__id">${m.id}<span class="pastille" data-etat="${esc(m.etat)}">${esc(m.etat)}</span></span>
+        <span class="module__nom">${esc(m.nom)}</span><span class="module__role">${esc(m.role)}</span></button></li>`).join('')}</ul></section>`;
+    }).join('');
+  }
+  function rendreFiltres() {
+    document.getElementById('filtres').innerHTML = ETATS.map((e) => {
+      const n = e === 'tous' ? A.modules.length : A.modules.filter((m) => m.etat === e).length;
+      return `<button class="at-puce" data-filtre="${e}" aria-pressed="${filtre === e}">${e === 'tous' ? 'Tous' : e[0].toUpperCase() + e.slice(1)} (${n})</button>`;
+    }).join('');
+  }
+  function lien(id) { return parId.has(id) ? `<button class="lien-module" data-aller="${id}">${id} · ${esc(parId.get(id).nom)}</button>` : esc(id); }
+  function rendreDetail() {
+    const D = document.getElementById('detail');
+    if (!choisi) {
+      const n = (e) => A.modules.filter((m) => m.etat === e).length;
+      D.innerHTML = `<div class="surtitre">Vue d'ensemble</div><h2>${A.modules.length} modules</h2>
+        <p>${n('existe')} existent dans le prototype, ${n('partiel')} en partie, ${n('proposé')} sont proposés${n('à vérifier') ? `, ${n('à vérifier')} reste à vérifier` : ''}.</p>
+        <p>Chaque zone de la salle renvoie ici : dans la maquette, le bouton « Architecture » montre, pour chaque zone, le module et les données qui la servent.</p>
+        <h3>Par où commencer</h3><ul><li>${lien('PU-CTX')} : le contexte unique (lieu, question, couche, période, comparaison) que tout lit.</li>
+        <li>${lien('CH-GRAPHE')} : le graphe des institutions et des compétences, l'actif le plus long à reproduire.</li><li>${lien('CH-PUB')} : la publication qui relie les deux étages.</li></ul>`;
+      return;
+    }
+    const m = parId.get(choisi), am = amontDe(choisi), av = m.nourrit ?? [], zs = zonesDe(choisi);
+    const etage = A.etages.find((e) => e.id === m.etage);
+    D.innerHTML = `<div class="surtitre">${esc(etage.nom)}${m.registre ? ` · registre ${esc(m.registre)}` : ''}</div><h2>${esc(m.id)} · ${esc(m.nom)}</h2>
+      <p><span class="pastille" data-etat="${esc(m.etat)}">${esc(m.etat)}</span></p><p>${esc(m.role)}</p>
+      ${m.manque ? `<p class="manque"><b>Ce qui manque :</b> ${esc(m.manque)}</p>` : ''}
+      <h3>Données</h3><p>${esc(m.donnees)}</p>
+      <h3>Code dans le prototype</h3>${m.code?.length ? `<ul>${m.code.map((c) => `<li><code>${esc(c)}</code></li>`).join('')}</ul>` : '<p>Aucun : module à construire.</p>'}
+      <h3>Nourri par (amont)</h3>${am.length ? `<ul>${am.map((i) => `<li>${lien(i)}</li>`).join('')}</ul>` : '<p>Les sources ouvertes, sous contrat.</p>'}
+      <h3>Nourrit (aval)</h3>${av.length ? `<ul>${av.map((i) => `<li>${lien(i)}</li>`).join('')}</ul>` : '<p>Rien en aval : il sert l\'utilisateur directement.</p>'}
+      <h3>Zones de la salle servies</h3>${zs.length ? `<ul>${zs.map(([z, d]) => `<li><a href="salle.html?${VUE[z] ?? 'd=explorer'}&archi=1">${esc(z)}</a> : ${esc(d.donnees)}</li>`).join('')}</ul>` : '<p>Aucune zone visible dans la maquette.</p>'}
+      <p><button class="at-btn at-btn--discret" data-aller="">Revenir à la vue d'ensemble</button></p>`;
+  }
+  function appliquer() {
+    const am = choisi ? new Set(amontDe(choisi)) : null, av = choisi ? new Set(parId.get(choisi).nourrit ?? []) : null;
+    document.querySelectorAll('.module').forEach((b) => {
+      const id = b.dataset.id, m = parId.get(id);
+      b.parentElement.hidden = filtre !== 'tous' && m.etat !== filtre && id !== choisi;
+      b.setAttribute('aria-current', String(id === choisi));
+      b.setAttribute('aria-pressed', String(id === choisi));
+      b.classList.toggle('amont', !!am?.has(id)); b.classList.toggle('aval', !!av?.has(id));
+      b.classList.toggle('estompe', !!choisi && id !== choisi && !am.has(id) && !av.has(id));
+    });
+    rendreDetail();
+  }
+  function choisir(id, depuisAdresse = false) {
+    choisi = id && parId.has(id) ? id : null;
+    if (!depuisAdresse) history.replaceState(null, '', choisi ? `#${choisi}` : location.pathname);
+    appliquer();
+    if (choisi && matchMedia('(max-width: 960px)').matches && !depuisAdresse) document.getElementById('detail').scrollIntoView({ block: 'start' });
+  }
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-id],[data-aller],[data-filtre]');
+    if (!t) return;
+    if (t.dataset.filtre) { filtre = t.dataset.filtre; rendreFiltres(); appliquer(); return; }
+    if ('aller' in t.dataset) { choisir(t.dataset.aller); if (t.dataset.aller) document.getElementById(t.dataset.aller)?.focus({ preventScroll: matchMedia('(max-width: 960px)').matches }); return; }
+    choisir(t.dataset.id === choisi ? null : t.dataset.id);
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && choisi) choisir(null); });
+  addEventListener('hashchange', () => choisir(decodeURIComponent(location.hash.slice(1)), true));
+  rendreEtages(); rendreFiltres();
+  choisir(decodeURIComponent(location.hash.slice(1)), true);
+</script>
+</body>
+</html>

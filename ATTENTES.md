@@ -168,6 +168,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 26 nov (suite 7) | Évaluer la proposition de conception sur le fond, le design applicatif et la façon de la développer : ce qui manque, ce qui doit être amélioré | fait (réponse en séance) : lacunes relevées, dont les chantiers de T absents des cycles (presse locale, travaux à venir, kits 3 à 8, tableau de bord), l'absence de maquettes et de lien avec les jetons du système de design, le positionnement face aux outils existants, les utilisateurs de l'État, la contribution des collectivités, le chiffrage et la migration de la carte. Intégration dans une version 2 du dossier si T le demande | `propositions/atlas-conception/` |
 | 26 nov (suite 8) | Conserver toutes les sources évoquées et tous les travaux en cours ; réfléchir très largement à la façon la plus optimale de développer avec Claude ; penser l'application entière, fond et forme, dans l'imbrication de ses éléments et de ses fonctions, avec une stratégie de développement ; dire de quel prompt Claude a besoin pour avancer en arbitrant | fait, attend T : prompt de la version 2 avec ses arbitrages pré-remplis (A1 à E7) et ce que T doit fournir ; T coche, puis lance | `propositions/atlas-conception/08-prompt-version-2.md` |
 | 26 nov (suite 9) | Dix questions de contrôle sur la proposition : prise en compte de la synthèse, plan de développement optimisé, ambition, aucune paresse dans le design ou le fonctionnel, travail committé, recherche approfondie sur l'orchestration de Claude, application décisive et difficile à reproduire, architecture maquettée, chaque détail pensé avec au moins dix intérêts directs | fait (réponse en séance) : réponses franches, la plupart négatives à ce stade. Erreur corrigée dans la proposition (le dépôt git existe ; rien n'est committé depuis le 18 novembre à 10 h 44). Prompt de la version 2 complété : arbitrages A5 à A7 et E1 bis, exigences de qualité (section 4 bis : couverture, relecture adverse, matrice des intérêts, défendabilité, plan mesuré, recherche sourcée sur Claude, architecture maquettée) | `propositions/atlas-conception/00`, `01`, `07`, `08` |
+| 27 nov | « Agis sur tous ces points » : committer le travail en cours, puis produire la conception version 2 selon le prompt (arbitrages par défaut acceptés ; B4, D5 et E1 bis restent ouverts) ; puis « Réessayez » et « reprends » après trois arrêts par la limite d'usage | fait le 28 nov, à valider par T : livrables L1 à L5 (synthèse, référentiel commun, fond, design, technique et cycles, carte d'imbrication, inventaire de conservation, décisions V2-01 à V2-27, matrices de couverture et des intérêts, spécification des éléments, défendabilité, stratégie avec Claude, maquettes, plan d'essais, cycle 0 bis en 33 tâches) ; relecture adverse à faire. Pas fait : l'essai d'orchestration réel (deux sessions parallèles), refusé tant que T n'a pas fait confiance au dépôt (V2-02) | `propositions/atlas-conception/v2/00-synthese.md`, branche `conception-v2` |
 
 ### Méthode
 
@@ -935,6 +936,24 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
       pour la sauvegarde.
 
     À signaler : le cahier de T reçu s'arrête au milieu de la section 23, et `ELEMENTS_1` au début de la section 5.2.
+
+### Conception, version 2 (28 nov)
+
+63. Version 2 de la conception (`propositions/atlas-conception/v2/00-synthese.md`), en réponse au prompt du 26 novembre.
+    Rien n'est branché sur le site ; ni registre, ni seuil, ni règle n'a changé. Les 27 décisions qui attendent T sont
+    rangées dans `v2/decisions-ordonnees.md` :
+    - **bloquantes maintenant** : V2-01 (dépôt distant), V2-02 (confiance au dépôt dans Claude Desktop), V2-03
+      (garde-fous), V2-04 (seuil de taille des fichiers), V2-05 (points signalés : public ou atelier), V2-06 (tableau
+      de bord en cadrans), V2-21 (légende fausse des carreaux Filosofi, millésime 2021) ;
+    - **avant l'ouverture publique** : V2-07 (porteur), V2-08 (presse locale, B4), V2-09 (nuances politiques), V2-10
+      (libellés des thèmes), V2-27 (sens de « incertain » pour une relation) ;
+    - **avant l'atelier** : V2-11 (hébergement, D5), V2-12 (entrée des élus), V2-13 (séances avec de vrais
+      utilisateurs) ;
+    - **différées** : V2-14 à V2-20, V2-22 à V2-26.
+
+    Arbitrages de Claude, à valider par T : les familles de codes du référentiel commun (HC pour les sources hors
+    contrat de l'inventaire, EM et PV pour les écarts et points de la spécification, GF pour les garde-fous) ; la
+    numérotation des classes à partir de 0 dans la maquette, comme la chaîne et le site.
 
 ## 5. Ce qui reste à construire
 

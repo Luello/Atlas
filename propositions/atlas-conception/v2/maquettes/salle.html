@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Atlas · la salle (maquette v2)</title>
+<!-- Jetons et composants du système de design Atlas, lus tels quels dans le site (aucune copie, aucune modification). -->
+<link rel="stylesheet" href="../../../../site/node_modules/@fontsource-variable/source-sans-3/wght.css">
+<link rel="stylesheet" href="../../../../site/node_modules/@fontsource-variable/source-serif-4/wght.css">
+<link rel="stylesheet" href="../../../../site/src/lib/atlas.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="salle.css">
+</head>
+<body class="at">
+<a class="evitement" href="#carte">Aller à la carte</a>
+<div class="maquette-bandeau" role="note">Maquette de la conception v2, sur les données publiées du prototype (Côte-d'Or). Rien n'est branché sur le site. <a href="LISEZMOI.md">Ce qui est réel, ce qui est simulé</a> · <a href="architecture.html">Architecture</a></div>
+
+<header class="entete" data-zone="contexte">
+  <div class="entete__ligne">
+    <a class="marque serif" href="?" aria-label="Atlas, revenir à l'accueil de la salle">Atlas</a>
+    <nav aria-label="Lieu principal" data-zone="ariane"><ol class="at-ariane" id="ariane"></ol></nav>
+    <div class="recherche" data-zone="recherche">
+      <label class="vh" for="champ-recherche">Rechercher un lieu, une institution ou une question</label>
+      <div class="recherche__champ">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <input id="champ-recherche" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="resultats" aria-autocomplete="list" placeholder="Lieu, institution, question…">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <ul class="at-recherche__liste recherche__liste" id="resultats" role="listbox" hidden></ul>
+    </div>
+    <button class="at-btn at-btn--discret archi-bascule" id="bascule-archi" aria-pressed="false" title="Montrer, pour chaque zone, le module et les données qui la servent">Architecture</button>
+  </div>
+  <div class="entete__ligne entete__contexte">
+    <div class="at-vues" role="tablist" aria-label="Disposition" id="dispositions" data-zone="dispositions">
+      <button role="tab" data-d="explorer">Explorer</button>
+      <button role="tab" data-d="diagnostiquer">Diagnostiquer et comparer</button>
+      <button role="tab" data-d="acteurs">Acteurs</button>
+      <button role="tab" data-d="preparer" class="avec-compte">Préparer <span class="legende">· avec un compte</span></button>
+    </div>
+    <label class="vh" for="disposition-mobile">Disposition</label>
+    <select id="disposition-mobile" class="mobile-seul">
+      <option value="explorer">Explorer</option><option value="diagnostiquer">Diagnostiquer et comparer</option>
+      <option value="acteurs">Acteurs</option><option value="preparer">Préparer (avec un compte)</option>
+    </select>
+    <label class="vh" for="question-mobile">Question</label>
+    <select id="question-mobile" class="mobile-seul"></select>
+    <span class="contexte__item" id="periode" title="Millésime de la couche affichée"></span>
+    <button class="contexte__item contexte__bouton" id="bouton-compare" aria-haspopup="dialog">Comparé à : <b id="compare-libelle">communes semblables</b> ▾</button>
+    <span class="contexte__espace"></span>
+    <button class="at-btn at-btn--discret" id="bouton-garder" data-zone="garder" aria-haspopup="dialog">Garder</button>
+    <div class="menu" data-zone="exporter">
+      <button class="at-btn at-btn--secondaire petit" id="bouton-exporter" aria-haspopup="menu" aria-expanded="false">Exporter ▾</button>
+      <ul class="at-flottant menu__liste" id="menu-exporter" role="menu" hidden>
+        <li role="none"><button role="menuitem" data-export="png">Carte avec légende et source (PNG)</button></li>
+        <li role="none"><button role="menuitem" data-export="csv">Tableau de la couche (CSV)</button></li>
+        <li role="none"><button role="menuitem" data-export="lien">Lien de cette vue</button></li>
+        <li role="none"><button role="menuitem" data-export="word" aria-disabled="true">Extrait de diagnostic (Word) <small>à construire, cycle 1</small></button></li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<main class="salle" id="salle">
+  <nav class="rail" aria-label="Questions, lentilles et calques">
+    <section data-zone="questions">
+      <h2 class="surtitre">Thème</h2>
+      <div class="themes" id="themes" role="radiogroup" aria-label="Thème"></div>
+      <h2 class="surtitre rail__titre">Questions</h2>
+      <ul class="questions" id="questions"></ul>
+    </section>
+    <section data-zone="lentilles">
+      <h2 class="surtitre rail__titre">Lentilles</h2>
+      <ul class="lentilles" id="lentilles"></ul>
+      <div id="politiques" hidden>
+        <h3 class="legende rail__sous">Compétence</h3>
+        <ul class="questions" id="liste-politiques"></ul>
+      </div>
+    </section>
+    <section>
+      <h2 class="surtitre rail__titre">Calques</h2>
+      <label class="calque"><input type="checkbox" id="calque-epci" checked> Limites des intercommunalités</label>
+      <label class="calque"><input type="checkbox" id="calque-lieux" checked> Lieux de la question</label>
+      <button class="at-btn at-btn--discret rail__tableau" id="bouton-tableau">Voir la carte en tableau</button>
+    </section>
+  </nav>
+
+  <section class="zone-carte" data-zone="carte" aria-label="Carte">
+    <div id="carte" class="carte" tabindex="0" aria-describedby="aide-carte"></div>
+    <p id="aide-carte" class="vh">Flèches : passer à la commune voisine dans cette direction. Entrée : entrer dans la commune choisie. Échap : effacer la sélection. Maj et clic : ajouter à la comparaison.</p>
+    <div class="at-flottant survol" id="survol" data-zone="survol" aria-hidden="true"></div>
+    <div class="at-flottant at-legende legende-carte" id="legende" data-zone="legende"></div>
+    <p class="carte__echelle legende" id="echelle"></p>
+  </section>
+
+  <aside class="panneau" id="panneau" aria-label="Panneau du territoire" data-hauteur="moyenne">
+    <button class="poignee mobile-seul" id="poignee" aria-label="Agrandir ou réduire le panneau"><span></span></button>
+    <div class="panneau__contenu" id="contenu"></div>
+  </aside>
+</main>
+
+<footer class="frise" data-zone="frise" aria-label="Temps">
+  <span class="surtitre">Temps</span>
+  <div class="frise__piste" id="frise"></div>
+  <p class="legende frise__note" id="frise-note"></p>
+</footer>
+
+<dialog id="dialogue" class="at-flottant dialogue"><div id="dialogue-contenu"></div><form method="dialog"><button class="at-btn at-btn--secondaire">Fermer</button></form></dialog>
+<div class="at-flottant archi-fiche" id="archi-fiche" hidden></div>
+<p class="vh" aria-live="polite" id="annonce"></p>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="donnees.js"></script>
+<script src="architecture.js"></script>
+<script src="salle.js"></script>
+</body>
+</html>
