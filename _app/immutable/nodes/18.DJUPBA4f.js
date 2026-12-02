@@ -1,0 +1,1 @@
+import{_t as e,vt as t}from"../chunks/CvzzDm47.js";import{t as n}from"../chunks/BgtgtOKY.js";function r(r,i){t(i,!0),n(r,{get t(){return i.data.territoire},get d(){return i.data.d}}),e()}export{r as component};

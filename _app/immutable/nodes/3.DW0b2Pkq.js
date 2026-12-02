@@ -1,0 +1,1 @@
+import{R as e,U as t,W as n,_t as r,lt as i,vt as a}from"../chunks/CvzzDm47.js";import{t as o}from"../chunks/CyxSeE3C.js";function s(s,c){a(c,!0),o(s,{get t(){return c.data.territoire},children:(r,a)=>{var o=n(),s=i(o);e(s,()=>c.children),t(r,o)},$$slots:{default:!0}}),r()}export{s as component};
