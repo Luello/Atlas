@@ -946,7 +946,7 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
     revue le 2 décembre après la relecture adverse. Rien n'est branché sur le site ; ni registre, ni seuil, ni règle
     n'a changé. Les 49 décisions qui attendent T sont rangées dans `v2/decisions-ordonnees.md` (V2-40 à V2-49
     ajoutées le 2 décembre par le périmètre fonctionnel, `v2/perimetre-fonctionnel.md`, section 12) :
-    - **bloquantes maintenant** (elles arrêtent une tâche du cycle 0 bis) : V2-01 (dépôt distant ; sauvegarde locale faite le 2 décembre ; copie du code hors du poste sur GitHub, dépôt public `Luello/Atlas`, dès que T s'y sera connecté ; les données, hors du dépôt, restent sans copie hors du poste), V2-02 (confiance au
+    - **bloquantes maintenant** (elles arrêtent une tâche du cycle 0 bis) : V2-01 (dépôt distant ; sauvegarde locale faite le 2 décembre ; copie du code hors du poste sur GitHub, dépôt public `Luello/Atlas`, dès la connexion de T à GitHub ; les données, hors du dépôt, restent sans copie hors du poste), V2-02 (confiance au
       dépôt dans Claude Desktop), V2-03 (garde-fous), V2-04 (seuil de taille des fichiers), V2-05 (points signalés :
       public ou atelier), V2-06 (tableau de bord en cadrans), V2-21 (légende fausse des carreaux Filosofi), V2-24
       (version de MapLibre), V2-19 (découpe d'`ATTENTES.md`, lignes périmées de `CLAUDE.md`), V2-13 (séances avec de
