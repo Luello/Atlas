@@ -57,8 +57,10 @@ python taches.py installer tests   # dépendances, puis registres, lint et tests
 python taches.py tout site         # télécharge les sources, calcule, construit site/build
 ```
 
-À chaque envoi, GitHub refait `installer` et `tests` sur une machine Linux neuve
-(`.github/workflows/tests.yml`, onglet « Actions » du dépôt). Les données n'y sont pas téléchargées.
+À chaque envoi, GitHub vérifie le dépôt sur des machines neuves (`.github/workflows/ci.yml`, onglet « Actions ») :
+registres, lint et tests sous Linux et sous Windows, puis construction du site à partir du référentiel et des
+contours des communes (S001 et S002). Les autres sources n'y sont pas téléchargées : leurs indicateurs restent
+« pas encore disponibles ».
 
 **Le site en ligne** est servi par GitHub Pages à l'adresse <https://luello.github.io/Atlas/>. Il est construit sur
 le poste, pas sur GitHub : la chaîne complète demande environ 17 Go de données (fichiers bruts et entrepôt), plus
@@ -115,7 +117,7 @@ orchestration/               actifs Dagster, facultatif (ADR-03)
 site/                        SvelteKit 3 et adapter-static : une page HTML par page du site (ADR-06)
 scripts/                     cohérence des registres
 taches.py                    tâches (installer, tout, verifier, tests, h1, site, mesurer, relecture, pages, publier…)
-.github/workflows/           tests refaits par GitHub à chaque envoi
+.github/workflows/ci.yml     intégration continue : tests sous Linux et Windows, construction du site
 CLAUDE.md                    consignes pour Claude Code : contexte, règles à respecter, première exécution
 donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non versionné)
 ```

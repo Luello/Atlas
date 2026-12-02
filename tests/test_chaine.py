@@ -225,6 +225,36 @@ def test_indicateur_sans_aucune_valeur_n_est_pas_hors_du_champ(monkeypatch):
     assert indicateurs.lire_donnees(None, {"calcul": {"type": "evolution"}})[1]
 
 
+def test_source_non_acquise_n_arrete_pas_la_chaine():
+    """Intégration continue : seul le référentiel est acquis. Chaque indicateur tiré d'une source absente est « pas
+    encore disponible », avec sa raison, au lieu d'arrêter la chaîne sur une table manquante."""
+    import duckdb
+
+    con = duckdb.connect()
+    avec_source = {k: d for k, d in indicateurs.definitions().items() if d["calcul"].get("source")}
+    assert len(avec_source) > 10
+    for ind, d in avec_source.items():
+        donnees, raison = indicateurs.lire_donnees(con, d)
+        assert donnees == {} and "non acquis" in raison, ind
+
+
+def test_soldes_et_moyennes_verifient_la_source_avant_de_la_lire():
+    """Fichier chargé mais mesures non vérifiées : raison en clair, pas d'erreur sur une colonne absente."""
+    import duckdb
+
+    from proto.chargement import table_brute
+
+    con = duckdb.connect()
+    con.execute("CREATE TABLE verif (source VARCHAR, cle VARCHAR, statut VARCHAR, resolu VARCHAR, detail VARCHAR)")
+    cibles = {k: d for k, d in indicateurs.definitions().items()
+              if d["calcul"]["type"] in ("soldes", "moyenne_periodes")}
+    assert cibles
+    for ind, d in cibles.items():
+        con.execute(f"CREATE OR REPLACE TABLE {table_brute(d['calcul']['source'])} (x INTEGER)")
+        donnees, raison = indicateurs.lire_donnees(con, d)
+        assert donnees == {} and "non vérifiée" in raison, ind
+
+
 def test_lot_menages_risques_et_sru(chaine):
     """Comptage d'arrêtés distincts, taux SRU repris tel quel, moyenne de naissances sur trois ans."""
     valeurs = {(r[0], r[1]): r[2:] for r in chaine.execute(
