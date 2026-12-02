@@ -27,7 +27,8 @@ quel, sans copie. Ce qui existe :
    `5` (population, cohésion, économie, logement, services, environnement, institutions), avec une valeur de repli en
    hexadécimal. Ces variables ne sont pas définies dans `atlas.css` : c'est la valeur de repli qui s'affiche. Il faut
    les y déclarer, pour qu'une rampe se règle à un seul endroit.
-2. **Les couleurs des porteurs de compétence**, validées le 20 novembre :
+2. **Les couleurs des porteurs de compétence**, choisies par Claude le 20 novembre, contrôlées pour la vision des
+   couleurs, à valider par T (décision 47) :
    - quatre teintes attribuées par coloriage des voisins : `#2a78d6`, `#eb6834`, `#1baf7a`, `#cdb000` ;
    - « la commune elle-même » : `#5f6b78` ;
    - « plusieurs structures », en trois gris.
@@ -63,10 +64,10 @@ tient la compétence et sur quel fondement. Elle ne recommande rien.
 
 | Rôle | Palette | Règle |
 |---|---|---|
-| Une valeur sur un territoire (aplat) | La rampe du thème, 5 classes (`--carte-<thème>-*`) | Une seule couche en aplat ; jamais pour un effectif (sauf C3) |
+| Une valeur sur un territoire (aplat) | La rampe du thème, 5 classes (`--carte-<thème>-*`) | Une seule couche en aplat ; jamais pour un effectif (sauf arbitrage C3) |
 | Un écart à une référence | Divergente (`--donnees-div-*`), gris au centre | Le centre est la référence nommée dans la légende |
 | Un porteur de compétence | Quatre teintes de voisinage, plus « soi » et « plusieurs » | Les couleurs distinguent des voisins et ne disent rien d'autre, ce que la légende rappelle |
-| Une famille de lieux | Catégorielle (`--donnees-cat-*`), une famille, une couleur | Réservée aux lieux ; jamais pour une donnée |
+| Une famille de lieux | Catégorielle (`--donnees-cat-*`) : onze familles (`contenus/acteurs-carte.yaml`) pour cinq teintes catégorielles (`--donnees-cat-1` à `-5`) : des familles partagent une teinte et se distinguent par leur pictogramme (justice et sécurité ; emploi et professions) ; le transport prend la teinte de référence ; les trois familles d'employeurs prennent l'encre neutre (`--encre-2`). Proposé par Claude, à valider par T | Réservée aux lieux ; jamais pour une donnée |
 | Un état de la donnée | Hachures (secret, non diffusé), gris `--donnees-sans` (pas de donnée) | Un zéro n'est jamais hachuré ; un secret n'est jamais coloré |
 | Un signal | `--attention-*`, `--fort-*`, avec une icône et un texte | Jamais une couleur seule |
 
@@ -79,12 +80,12 @@ C'est la grammaire de ta référence n° 4.
 
 | Objet | Famille | Couleur | Pictogramme | Numéro |
 |---|---|---|---|---|
-| Lieu (équipement, service, organisme) | Les familles de `contenus/acteurs-carte.yaml` : collectivité, État, justice, sécurité, social, emploi, professions, employeurs privés, publics et de l'économie sociale, transport… | Catégorielle, une par famille | Celui du type (registre `types`), sur un rond de la couleur de famille | Un numéro dans la liste du panneau, repris sur la carte quand les lieux sont peu nombreux (au plus 20 visibles) |
+| Lieu (équipement, service, organisme) | Les familles de `contenus/acteurs-carte.yaml` : collectivité, État, justice, sécurité, social, emploi, professions, employeurs privés, publics et de l'économie sociale, transport… | Catégorielle, cinq teintes pour onze familles (voir 2.3) | Celui du type (registre `types`), sur un rond de la couleur de famille ; c'est le pictogramme qui distingue deux familles de même teinte | Un numéro dans la liste du panneau, repris sur la carte quand les lieux sont peu nombreux (au plus 20 visibles) |
 | Institution | La nature juridique (commune, groupement, département, région, État, établissement) | Aucune couleur propre ; sur la lentille, la couleur de son ressort | Le blason ou le logo, si la licence le permet (décision 51) | — |
 | Relation | Les sept familles de `contenus/reseau.yaml` : gouvernance, compétence, hiérarchie, contrôle, argent, contrat, présence | Le trait (plein, tireté, pointillé) d'abord, la couleur ensuite | Le symbole de certitude | — |
 | Valeur | Les sept états (RG17) | La classe, ou les hachures | Le badge de nature (« Statistique publique ») | — |
 
-## 2.5 Le langage visuel validé et les décisions 43 à 61, portés sur la nouvelle carte (C5)
+## 2.5 Le langage visuel validé et les décisions 43 à 61, portés sur la nouvelle carte (arbitrage C5)
 
 | Décision ou acquis | Ce qu'elle était | Ce qu'elle devient sur MapLibre | Où le voir |
 |---|---|---|---|
@@ -118,12 +119,14 @@ Trois règles :
 | Recadrer | — | 0 | — | 0 | Inchangé |
 | Allumer une classe | Clic sur la ligne de légende ou la barre | Tab puis Entrée | Toucher | — | Nouveau ; un second clic éteint |
 | Ouvrir un lieu (équipement) | Clic sur le rond | Liste des lieux dans le panneau, Tab puis Entrée | Toucher | Clic (`choisirLieu`) | Inchangé ; son ressort s'allume |
-| Changer de disposition | Onglets | Tab puis flèches dans la liste d'onglets | Liste déroulante | Chiffres 1 à 7 (modes) | Quatre dispositions ; les raccourcis chiffrés restent, annoncés dans l'aide |
+| Changer de disposition | Onglets | Tab puis flèches dans la liste d'onglets | Liste déroulante | Chiffres 1 à 7 (modes), actifs sur toute la page | Quatre dispositions ; les raccourcis chiffrés restent, annoncés dans l'aide, actifs seulement au focus de la carte ou du panneau (critère WCAG 2.1.4 ; proposé, V2-30) |
+| Afficher ou masquer les lieux | Bouton « Lieux » | Tab puis Entrée ; `l` au focus de la carte | Bouton | `l` sur toute la page (`basculerLieux`, `SalleDesCartes.svelte`, lignes 939 et 940) | Gardé ; `l` seulement au focus de la carte (V2-30) |
+| Changer de lecture (compétences ou question) | Lentille « Compétences » | Tab puis Entrée ; `c` au focus de la carte | Bouton | `c` sur toute la page (`changerLecture`, mêmes lignes) | Remplacé par la lentille (V2-37) ; `c` seulement au focus de la carte (V2-30) |
 | Fermer, effacer | — | Échap : ferme ce qui est ouvert, puis vide la sélection | Bouton « fermer » | Échap (même ordre) | Inchangé |
-| Rechercher | Clic sur le champ | Ctrl K | Toucher le champ | — | Nouveau |
+| Rechercher | Clic sur le champ | Ctrl K ; « / » au focus de l'en-tête (V2-30) | Toucher le champ | Champ de l'en-tête sur toutes les pages (communes, intercommunalités, indicateurs, thèmes ; `+layout.svelte`, ligne 49) ; « / » sur toute la page | Nouveau : Ctrl K, les questions et les institutions dans l'index |
 | Panneau du téléphone | — | — | Tirer la poignée : trois hauteurs (basse, moyenne, haute) | Feuille du bas | Inchangé ; la poignée est aussi un bouton |
 
-## 2.7 Les quatre dispositions (C2)
+## 2.7 Les quatre dispositions (arbitrage C2)
 
 La charpente ne bouge pas : contexte en haut, rail à gauche, carte au centre, panneau à droite, temps en bas. Seuls le
 panneau et ce qui est mis en avant changent.
@@ -148,7 +151,7 @@ La version 1 en proposait sept. Ce qu'elles deviennent :
 | Arrivée sans contexte (adresse nue) | La Côte-d'Or en aplat sur la question par défaut ; le champ de recherche avec le texte « Votre commune, une institution, une question… » ; trois exemples cliquables sous le champ (une commune, une intercommunalité, une question) | Ni visite guidée, ni fenêtre d'accueil, ni demande de compte |
 | Arrivée par un lien partagé | Exactement la vue partagée : lieu, question, couche, sélection, disposition. Le bandeau de contexte dit ce qui est montré. | — |
 | Arrivée depuis un moteur de recherche (fiche statique d'une commune) | La fiche publique, avec « Ouvrir dans la salle » qui garde le lieu | — |
-| Premier survol, premier clic | Une aide d'une ligne, une seule fois, sous la carte : « Cliquer choisit ; « Entrer » ouvre le lieu. » Elle est retenue dans le navigateur (stockage local, une préférence de confort, sans compte). | Elle ne revient pas |
+| Premier survol, premier clic | Une ligne d'aide fixe, toujours à la même place : « Clic : choisir. « Entrer » : y aller. Maj + clic : comparer. », avec le lien « Aide au clavier » (`specification-elements.md`, 4.8) | Rien n'est mémorisé d'une visite à l'autre : une préférence enregistrée demande un compte (A1). Donc ni « ne plus afficher », ni bandeau de cookies |
 | Écran trop petit, ou WebGL 2 absent | Le tableau équivalent (CA-TAB), avec la même question et le même lieu | Un écran blanc |
 
 ## 2.9 L'étage public

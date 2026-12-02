@@ -45,13 +45,13 @@ demande un.
 | CA-CTX | Contexte partagé : lieu, sélection, question, couche, période, comparaison, disposition ; dans l'adresse | 0 bis |
 | CA-RECH | Recherche unifiée (Ctrl K) : lieux, institutions, questions, indicateurs ; plus tard adresses, équipements, élus | 1 |
 | CA-CMP | Comparer : semblables, voisines, intercommunalité, choix libre (Maj + clic) ; sans classement | 1 |
-| CA-TEMPS | Temps : frise, séries, millésimes ; versions des données | 1 |
+| CA-TEMPS | Temps : frise, séries, millésimes ; versions des données | 1 (proposé ; la version 1 disait 2 : V2-34) |
 | CA-PROV | Provenance : source, millésime, méthode, état de la valeur derrière chaque « ? » | 0 bis |
 | CA-EXPO | Exporter avec la preuve : carte avec légende et source, tableau, lien ; Word ; diaporama | 1 (PNG, CSV, lien), 1 fin (Word), 2 (diaporama) |
 | CA-TAB | Voir en tableau : l'équivalent accessible de chaque carte | 0 bis |
 | CA-SPAT | Analyse spatiale : distances, populations concernées, isochrones | 2 |
 | CA-GARD | Garder : épingler dans un dossier, avec la version des données | 2 (compte) |
-| CA-SIGN | Signaler une erreur ; déclarer (collectivités) | 2 (compte pour déclarer) |
+| CA-SIGN | Signaler une erreur ; déclarer (collectivités, degré « déclaré dans l'atelier » : V2-31) | 2 (compte pour déclarer) |
 
 ## Objets (dossier 2 de la version 1)
 
@@ -116,17 +116,24 @@ Plusieurs documents ont leurs propres séries. Pour éviter les homonymes, chaqu
 | Préfixe | Ce qu'il désigne | Où il est défini |
 |---|---|---|
 | S001 à S372 | Sources sous contrat | `contrats/sources.yaml` |
+| S361 à S368, et leurs suffixes (S363-B, S368-C…) | Fiches de préparation de sources, sans contrat pour S361, S362, S364, S365 et S366 ; suffixes posés par l'inventaire | `inventaire-conservation.md`, 2.4 |
 | HC01 à HC126 | Sources hors contrat, à charger ou évoquées | `inventaire-conservation.md`, section 2 |
 | H1 à H14 | Hypothèses à valider | `01-fond.md`, 1.4 (v1 : `07`, 7.8) |
 | D1 à D12 | Décisions de la version 1 | `../00-synthese.md`. Citées « décision D9 de la version 1 » |
-| A1 à E7 | Arbitrages du prompt v2, dont D1 à D6 (et D3 bis, D5 bis) | `../08-prompt-version-2.md`, section 4. Cités « arbitrage D5 » |
+| A1 à E7 | Arbitrages du prompt v2, dont D1 à D6 | `../08-prompt-version-2.md`, section 4. Cités « arbitrage D5 » |
+| D3 bis, D5 bis | Sous-questions posées par la version 2 (entrée des élus ; refus des données sensibles) | `decisions-ordonnees.md`, V2-12 et V2-11 |
 | [D1] à [D21], [A1]…, [T1]… | Sources documentaires de la recherche sur Claude Code, toujours entre crochets | `recherches/orchestration-claude-code.md`, section 6 |
-| V2-01 à V2-27 | Décisions soumises par la version 2 | `decisions-ordonnees.md` |
+| V2-01 à V2-39 | Décisions soumises par la version 2 | `decisions-ordonnees.md` |
+| INV1 à INV7 | Tes règles reprises comme invariants (aucune IA, pas de fonction étrangère, pas de reporting, niveau affiché, climat, voisines, coordonnées) | `reponses-aux-lacunes.md`, section 1 |
+| AN1 à AN6 | Méthodes d'analyse du moteur (disparités, concentration, densité, croisement, sensibilité, facteurs associés) | `reponses-aux-lacunes.md`, section 2 |
 | T0b-01 à T0b-33 | Tâches du cycle 0 bis | `cycle-0-bis.md` |
-| G, R, O, J, V, I suivis d'un numéro | Essais : carte et géographie, recherche, méthode, droit, validation, identité | `plan-essais.md` |
+| G, R, O, N, F, J, V, I suivis d'un numéro | Essais : carte et géographie, recherche, méthode, salle dans le navigateur, faits à vérifier, droit, validation, identité | `plan-essais.md` |
 | GF1 à GF12 | Garde-fous automatiques | `developpement-avec-claude.md`, section 7 |
 | EM1 à EM26 | Écarts entre la maquette et la spécification | `specification-elements.md`, 6.1 |
 | PV1 à PV16 | Points à vérifier de la spécification | `specification-elements.md`, section 7 |
+| CT1 à CT9 | Cas de test de référence de la spécification | `specification-elements.md`, 1.8 |
+| TR01 à TR69 ; EA01 à EA49 | Travaux construits ; travaux en attente | `inventaire-conservation.md`, 3.1 et 3.2 |
+| RA-01 à RA-52 | Trouvailles de la relecture adverse | `relecture-adverse.md` |
 | Décision 1 à 62 | Décisions de T dans `ATTENTES.md` | `ATTENTES.md`, section 4. Toujours écrites « décision 45 », jamais D45 |
 
 Les codes de colonne propres à un tableau (par exemple « V1 » pour la version 1, ou « E1, E2 » pour `ELEMENTS_1` et

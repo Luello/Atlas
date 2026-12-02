@@ -15,13 +15,13 @@ son adresse et sa date de consultation.
 
 | Mesure | Aujourd'hui | Cible | Comment | Source |
 |---|---|---|---|---|
-| Boucle rapide (`taches.py tests_rapides`) | 44 s | Moins d'une minute, lancée automatiquement avant chaque commit | Crochet avant commit (section 7) | Mesure ici (27 novembre) ; [D1], [D7] |
+| Boucle rapide (`taches.py tests-rapides`) | 44 s | Moins d'une minute, lancée automatiquement avant chaque commit | Crochet avant commit (section 7) | Mesure ici (27 novembre) ; [D1], [D7] |
 | Tests de la chaîne (marqueur `chaine`) | 20 min 35 s sur un poste chargé ; 9 min sur un poste libre | 5 min | Un échantillon synthétique plus petit pour les tests d'intégration ; les tests les plus lents repérés par `pytest --durations=20` (essai O9) | Mesure ici ; ta mesure ; raisonnement |
 | Publication complète | 5 min | Moins d'une minute pour une publication partielle par thème ; complète avant fusion seulement | Option `--theme` de la publication (tâche T0b-21) | Ta mesure ; raisonnement |
-| Captures cartographiques | Manuelles avant cette mission | 9 vues aux trois largeurs en moins d'une minute, à chaque modification de la carte | Le script de captures de la maquette (puppeteer-core) : 2,3 à 4,1 s par vue, mesuré | Mesure ici (28 novembre) |
+| Captures cartographiques | Manuelles avant cette mission | 14 vues aux trois largeurs en deux minutes au plus, à chaque modification de la carte | Le script de captures de la maquette (`maquettes/outils/capturer.mjs`, puppeteer-core) : 2,3 à 4,4 s par vue et 39 s pour 14 vues (série committée du 28 novembre) ; 2,6 à 11,7 s par vue et 78 s dans une série ultérieure du même jour (`maquettes/captures/bilan.json`) | Mesure ici (28 novembre) |
 | Résumés de contexte | 47 en 21 jours, plus de deux par jour de travail | Au plus un par tâche ; aucune décision perdue | Tâches à la taille d'une session ; état écrit dans des fichiers ; crochet après compaction | Mesure ici ; [D4], [A1] |
-| Plus gros fichier lu en entier | `SalleDesCartes.svelte`, 5 841 lignes, environ 60 000 jetons | Aucun fichier de plus de 400 lignes à lire en entier (seuil V2-04) | Découpage ; test de taille | Mesure ici ; [D4] |
-| Interruptions par la limite d'usage | 3 pendant cette mission (27 et 28 novembre), 4 agents arrêtés à chaque fois | Aucun travail perdu ; au plus 2 ou 3 agents à la fois | Écrire par sections ; reprendre l'agent au lieu d'en relancer un | Mesure ici |
+| Plus gros fichier lu en entier | `SalleDesCartes.svelte`, 5 841 lignes (229 Ko), environ 60 000 jetons (estimation d'après la taille, à mesurer par O2) | Aucun fichier de plus de 400 lignes à lire en entier (seuil V2-04) | Découpage ; test de taille | Mesure ici ; [D4] |
+| Interruptions par la limite d'usage | 4 pendant cette mission (27 au 29 novembre), 2 à 4 agents arrêtés à chaque fois | Aucun travail perdu ; au plus 2 ou 3 agents à la fois | Écrire par sections ; reprendre l'agent au lieu d'en relancer un | Mesure ici |
 
 ## 2. L'unité de travail : une tâche tient dans une session
 
@@ -51,7 +51,7 @@ Taille          : S (une heure), M (deux à trois heures), L (une session entiè
 
 Une tâche est terminée quand **tout** ce qui suit est vrai et montré :
 
-1. `tests_rapides` passe. La sortie est collée dans le compte rendu. [D1]
+1. `taches.py tests-rapides` passe. La sortie est collée dans le compte rendu. [D1]
 2. Chaque correction a son test, qui échouait avant (`CLAUDE.md`). [T5]
 3. Les contrôles des registres et `ruff` passent.
 4. Pour une modification visible :
@@ -81,8 +81,9 @@ Une tâche est terminée quand **tout** ce qui suit est vrai et montré :
 
 **Ce qui n'est pas lu à chaque séance** :
 
-- `ATTENTES.md` (130 Ko, environ 30 000 jetons). Il est découpé selon E5 : `docs/vision.md`, un registre des décisions,
-  une feuille de route. Seul le journal des demandes reste dans `ATTENTES.md`. [D4] ; mesure ici.
+- `ATTENTES.md` (130 Ko, mesuré ; environ 30 000 jetons, estimation d'après la taille, à mesurer par O2). Il est
+  découpé selon E5 : `docs/vision.md`, un registre des décisions, une feuille de route. Seul le journal des demandes
+  reste dans `ATTENTES.md`. [D4].
 - Les documents de conception, lus seulement quand la tâche les cite.
 
 **Les lignes périmées de `CLAUDE.md`** (« git init », « 13 sources », « 17 indicateurs ») sont à corriger. Je te
@@ -98,8 +99,8 @@ documentée), [D4], [A1].
 ## 4. L'économie de contexte
 
 - **Des fichiers courts** : 400 lignes au plus (V2-04). Un composant de 5 841 lignes coûte environ 60 000 jetons à
-  chaque lecture. Au-delà de 5 000 jetons, un fichier ne revient qu'en référence après une compaction. [D4] ;
-  mesure ici.
+  chaque lecture (estimation d'après sa taille, 229 Ko ; à mesurer par O2). Au-delà de 5 000 jetons, un fichier ne
+  revient qu'en référence après une compaction. [D4].
 - **Des index** : chaque dossier de plus de dix fichiers a un `LISEZMOI.md` d'une page, qui dit quel fichier fait
   quoi. Le schéma `maquettes/architecture.js` donne la carte des modules. [T1] (« une carte, pas un manuel »).
 - **Des contrats lisibles** : schémas JSON générés, plus courts à lire que le code qui les produit.
@@ -136,20 +137,21 @@ Source : `recherches/orchestration-claude-code.md`, recommandation 9.
 1. **Les contrats d'abord** : on change le schéma avant le code qui l'utilise. Deux sessions qui partagent un contrat
    ne commencent qu'une fois le contrat fusionné. [T7] ; raisonnement.
 2. **L'ordre de fusion** : contrats, puis chaîne, puis site. On fusionne dans `main` une branche à la fois, après
-   `tests_rapides` sur le résultat de la fusion.
-3. **Au plus deux ou trois agents à la fois.** Mesure ici : trois fois, la limite d'usage de cinq heures a arrêté
-   quatre agents en même temps. Les agents repris ont gardé leur travail ; ceux qui écrivaient leur fichier à la fin
+   `taches.py tests-rapides` sur le résultat de la fusion.
+3. **Au plus deux ou trois agents à la fois.** Mesure ici : quatre fois, la limite d'usage de cinq heures a arrêté
+   jusqu'à quatre agents en même temps. Les agents repris ont gardé leur travail ; ceux qui écrivaient leur fichier à la fin
    avaient tout perdu.
 4. **Un agent écrit son fichier par sections**, pas en un bloc à la fin. Mesure ici.
 
 ### L'essai d'orchestration réel (exigence 4 bis.5)
 
-**Ce qui est prêt.** Deux sessions, chacune dans son worktree, sur deux essais indépendants :
+**Ce qui est prévu.** Deux sessions, chacune dans son worktree, sur deux essais indépendants :
 
 - PMTiles et MapLibre sur la Côte-d'Or (essai G1) ;
 - isochrones de la Géoplateforme (essai G3).
 
-Leurs fichiers sont disjoints (`v2/essais/pmtiles/`, `v2/essais/isochrones/`).
+Leurs fichiers seront disjoints : `v2/essais/pmtiles/` et `v2/essais/isochrones/`, deux dossiers à créer au
+lancement de O15 (ils n'existent pas encore).
 
 **Ce qui est mesuré**, pour chaque session :
 
@@ -184,11 +186,11 @@ Ce qu'on en tire :
 
 | Étage | Commande | Durée | Quand | Source |
 |---|---|---|---|---|
-| Tests rapides (marqueur `not chaine`) | `.venv\Scripts\python.exe taches.py tests_rapides` | 44 s | À chaque tâche, avant chaque commit | Mesure ici ; [D1] |
+| Tests rapides (marqueur `not chaine`) | `.venv\Scripts\python.exe taches.py tests-rapides` | 44 s | À chaque tâche, avant chaque commit | Mesure ici ; [D1] |
 | Un seul fichier de test | `.venv\Scripts\python.exe -m pytest tests/test_x.py -q` | Quelques secondes | Pendant le travail | [D1] |
 | Chaîne complète | `taches.py tests` | 9 à 20 min | Avant la fusion dans `main`, par un sous-agent ou en fin de séance | Mesure ici ; [D5] |
 | Publication partielle | `taches.py publier --theme population` (à écrire) | Moins d'une minute (cible) | Après une modification d'une question | Raisonnement |
-| Captures cartographiques | `node capturer.mjs <dossier> [filtre]` (script de la maquette, à déplacer dans `scripts/`) | 2,3 à 4,1 s par vue | Après toute modification visible | Mesure ici |
+| Captures cartographiques | `node maquettes/outils/capturer.mjs <dossier> [filtre]` (après `npm install` dans `maquettes/outils/`) | 2,3 à 11,7 s par vue selon la série (28 novembre) | Après toute modification visible | Mesure ici |
 | Navigateur | Panneau navigateur de Claude Desktop, lecture de la page et de la console | — | Pour un comportement (clic, clavier) | [D10] |
 | Revue | Sous-agent `relecteur-regles`, puis `/code-review` avant les commits de fonctionnalité | — | Avant chaque commit | [D5], [D19], [A3] |
 
@@ -202,7 +204,7 @@ puppeteer-core avec `--use-angle=swiftshader --enable-unsafe-swiftshader`, puis 
 | GF1 | Réinjection de l'état après compaction | Crochet `SessionStart`, déclencheur `compact` | Affiche `git status --short`, les cinq derniers commits, `docs/etat.md` | Nul | [D7] |
 | GF2 | Fichiers protégés | Crochet `PreToolUse` sur Edit et Write | Refuse la modification d'`atlas.css`, des registres partagés et des seuils, avec le message « demander à T » | Nul | [D7], [D15] ; essai O4 |
 | GF3 | Vérification légère en fin de tour | Crochet `Stop` | Contrôle des registres et `ruff`, seulement si des fichiers ont changé | Quelques secondes par tour | [D1], [D7] ; essai O10 |
-| GF4 | Avant commit | Crochet git `pre-commit` | `tests_rapides`, contrôle des registres, test de taille | 44 s par commit | [D7] |
+| GF4 | Avant commit | Crochet git `pre-commit` | `taches.py tests-rapides`, contrôle des registres, test de taille | 44 s par commit | [D7] |
 | GF5 | Pas de poussée sans accord | Règle de permission `deny` sur `git push` | Rien ne part vers un dépôt distant sans toi (E2) | Nul | [D15] |
 | GF6 | Ajouter une source | Compétence `ajouter-source` | Contrat, vérification contre les valeurs réelles, test, commit par source | — | [D6] |
 | GF7 | Corriger un contrat | Compétence `corriger-contrat` | La procédure de `CLAUDE.md` (étape 4), avec la preuve | — | [D6] |
@@ -251,4 +253,4 @@ Source : [D1].
 | Fichiers trop gros | `SalleDesCartes.svelte`, 5 841 lignes | Seuil V2-04 ; découpage en commits de structure séparés des commits de comportement | [D4], [T4] |
 | Duplication et dérive des motifs | Trois composants de carte (`SalleDesCartes`, `CarteTactique` sans usage, la future carte MapLibre) | Un seul composant de carte (critère du C0b) ; détection des duplications ; passe d'un agent « jardinier » à chaque fin de cycle | [T1], [T9] |
 | Confiance excessive dans un sous-agent | Mesure ici : un sous-agent a proposé de modifier `CLAUDE.md` | Un sous-agent ne décide pas : ses propositions passent par toi | Raisonnement |
-| Quota épuisé en plein travail | Trois interruptions dans cette mission | Au plus deux ou trois agents à la fois ; écriture par sections ; reprise plutôt que relance | Mesure ici |
+| Quota épuisé en plein travail | Quatre interruptions dans cette mission | Au plus deux ou trois agents à la fois ; écriture par sections ; reprise plutôt que relance | Mesure ici |

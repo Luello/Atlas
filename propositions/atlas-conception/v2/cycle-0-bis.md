@@ -29,13 +29,13 @@ rapides » dans les fiches.
 
 | Lot | Tâches | Sessions (estimation) | Sur le chemin critique |
 |---|---|---|---|
-| A. Méthode et sauvegarde | T0b-01 à T0b-06 | 5 | Non, mais T0b-06 sert de référence à toute la suite |
-| B. Données gardées | T0b-07, T0b-08 | 1,5 | Non |
+| A. Méthode et sauvegarde | T0b-01 à T0b-06 | 5 | T0b-06 seulement : il sert de référence à toute la suite |
+| B. Données gardées | T0b-07, T0b-08 | 1,5 | T0b-07 seulement : T0b-21 l'attend |
 | C. Objets et identifiants | T0b-09 à T0b-12 | 3,5 | Oui (étape 1) |
 | D. Relations et contexte | T0b-13 à T0b-17 | 5 | Oui (étape 2) |
 | E. Carte MapLibre à parité | T0b-18 à T0b-30 | 12 | Oui (étape 3) |
 | F. Actifs humains préparés | T0b-31 à T0b-33 | 2,5 | Non, mais leur délai est extérieur |
-| **Total** | **33 tâches** | **29,5 sessions** | 20,5 sur le chemin critique |
+| **Total** | **33 tâches** | **29,5 sessions** | 22,5 sur le chemin critique, plus 13 h d'essais (G1, G2, R2, R3) |
 
 La première estimation de `03-technique-et-cycles.md` disait 26 sessions. Le découpage en trouve 29,5. Il ajoute ce
 qu'elle ne comptait pas : la préparation des actifs humains (lot F), la correction des carreaux Filosofi (T0b-08) et
@@ -212,11 +212,13 @@ Objectif        : chaque question de Montbard et de Dijon a sa capture de réfé
 Contrat         : entrées : le site construit ; sorties : 162 captures de référence (27 questions, deux
                   territoires, trois largeurs) hors du dépôt, avec leur liste et leur empreinte dans le dépôt ;
                   une tâche taches.py captures ; ne change pas : le site
-Fichiers        : scripts/captures/ (puppeteer-core, rendu WebGL logiciel), taches.py
+Fichiers        : scripts/captures/ (repris de v2/maquettes/outils/capturer.mjs : puppeteer-core, rendu
+                  WebGL logiciel), taches.py
 Dépend de       : aucune
 Tests à écrire  : la tâche signale un défilement de la page, une erreur de script, une capture vide
 Vérification    : taches.py captures ; chaque capture regardée sur une planche
-Preuve          : la planche, la durée (mesurée sur la maquette : 2,3 à 4,1 s par vue)
+Preuve          : la planche, la durée (mesurée sur la maquette le 28 novembre : 2,3 à 11,7 s par vue selon
+                  la série)
 Qui valide      : Claude seul
 Effort, modèle  : moyen
 Taille          : L
@@ -370,7 +372,8 @@ Contrat         : entrées : la maquette (fonction agir() de salle.js) ; sorties
 Fichiers        : site/src/lib/contexte.js (nouveau), tests/js/
 Dépend de       : T0b-10 (identifiants dans l'adresse)
 Tests à écrire  : l'adresse redonne le même contexte ; un lieu inconnu ne casse rien ; retour arrière du
-                  navigateur
+                  navigateur ; l'adresse porte toutes les clés du contexte (cf, per, k, o, sans compris) et
+                  une clé absente reprend sa valeur par défaut au retour arrière (écart EM8 de la maquette)
 Vérification    : les tests JavaScript ; les tests rapides
 Preuve          : la sortie des tests
 Qui valide      : Claude seul
@@ -585,7 +588,9 @@ Contrat         : entrées : le résultat de l'essai G2 ; la grammaire des geste
                   change pas : les gestes à la souris
 Fichiers        : site/src/lib/composants/carte/
 Dépend de       : T0b-28, essai G2
-Tests à écrire  : parcours au clavier automatisé sur une question
+Tests à écrire  : parcours au clavier automatisé sur une question ; le focus reste sur l'élément actionné
+                  après chaque intention (écart EM7) ; sous 768 px, donc au zoom de 200 %, chaque fonction
+                  reste accessible : fil d'Ariane, période, comparaison, Garder, couches, frise (écart EM6)
 Vérification    : parcours avec NVDA, noté
 Preuve          : le compte rendu du parcours
 Qui valide      : Claude seul ; T pour la grammaire des gestes (choix visible)

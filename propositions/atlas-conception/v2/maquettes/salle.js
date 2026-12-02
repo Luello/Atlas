@@ -17,7 +17,7 @@ const sansMouvement = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const THEMES = { population: 'Population', cohesion: 'Cohésion sociale', economie: 'Économie et emploi', logement: 'Logement',
   services: 'Services', environnement: 'Environnement', institutions: 'Institutions' };
 const DISPOSITIONS = { explorer: 'Explorer', diagnostiquer: 'Diagnostiquer et comparer', acteurs: 'Acteurs', preparer: 'Préparer' };
-// Familles de lieux : une famille, une couleur (palette catégorielle d'Atlas, cinq teintes ; à valider par T).
+// Familles de lieux : onze familles pour cinq teintes catégorielles ; deux familles de même teinte se distinguent par leur pictogramme ; employeurs en encre neutre (à valider par T).
 const COULEUR_FAMILLE = { collectivite: '--donnees-cat-1', etat: '--donnees-cat-4', social: '--donnees-cat-3', emploi: '--donnees-cat-2',
   justice: '--donnees-cat-5', securite: '--donnees-cat-5', professions: '--donnees-cat-2', transport: '--donnees-reference' };
 const CERTITUDE = { registre: ['●', 'inscrite dans un registre public'], droit: ['§', 'prévue par la loi'], declare: ['◐', 'déclarée'],

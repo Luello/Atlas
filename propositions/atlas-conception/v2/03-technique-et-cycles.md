@@ -9,15 +9,15 @@ sert. La carte d'imbrication (`carte-imbrication.md`) en donne les dépendances,
 
 | Mesure | Valeur | Source |
 |---|---|---|
-| Chaîne | 48 modules Python, 13 529 lignes | `proto/` |
+| Chaîne | 55 modules Python (dont 9 dans `proto/vues/`), 17 977 lignes | `proto/` (relecture adverse, RA-01) |
 | Site | 19 158 lignes Svelte et JavaScript, dont `SalleDesCartes.svelte` (5 841), `CarteTactique.svelte` (2 588, sans usage), `FenetreActeurs.svelte` (2 022) | `site/src/` |
 | Tests | 516 tests collectés | `pytest --collect-only` |
-| Boucle rapide (`tests_rapides`, sans le marqueur `chaine`) | 44 s | Mesure du 27 novembre |
+| Boucle rapide (`taches.py tests-rapides`, sans le marqueur `chaine`) | 44 s | Mesure du 27 novembre |
 | Tests de la chaîne (marqueur `chaine`) | 20 min 35 s, poste chargé ; 9 min selon ta mesure, poste libre | Mesure du 27 novembre ; prompt v2 |
 | Publication complète | 5 min | Prompt v2 |
 | Sortie publiée | 383 Mo, 5 675 fichiers | `donnees/sorties/site/` |
 | Sources sous contrat | 104 | `contrats/sources.yaml` |
-| Commits | 85, du 5 au 26 novembre | `git log` |
+| Commits | 85 sur `main`, du 5 au 26 novembre ; la version 2 sur la branche `conception-v2` (`b7ab254`, 28 novembre), non fusionnée | `git log` |
 | Résumés de contexte | 47 en 21 jours, soit plus de deux par jour de travail | Journaux des séances |
 
 ## 3.2 La migration progressive de la carte (D1)
@@ -76,7 +76,8 @@ perdu. C'est un actif difficile à reproduire (`defendabilite.md`).
 
 Volumes à servir (`recherches/verifications-geographiques.md`) :
 
-- 34 875 communes en métropole et dans les DROM ;
+- 34 875 communes en métropole et dans les DROM (le référentiel en compte 34 969, dont 94 dans les collectivités
+  d'outre-mer) ;
 - 49 386 IRIS ;
 - 51,5 millions de bâtiments ;
 - 44,5 millions d'établissements SIRENE, ouverts et fermés.
@@ -133,7 +134,9 @@ EUPL 1.2 (accepté). Les deux licences, EUPL 1.2 et MIT, sont autorisées pour u
 Les licences des données restent celles des producteurs. Chaque source a la sienne dans son contrat :
 
 - Licence Ouverte 2.0 pour la plupart ;
-- ODbL pour OpenStreetMap (V2-23) ;
+- ODbL pour OpenStreetMap et pour quatre sources déjà sous contrat : S002 (les contours des communes, qui feront
+  les tuiles du cycle 0 bis, T0b-18), S354 (taux du versement mobilité), S355 (horaires de la SNCF) et S358
+  (établissements employeurs). La question de V2-23 se pose donc dès T0b-18 ;
 - conditions propres à DVF (V2-22).
 
 ## 3.10 La sécurité dès la conception
@@ -172,6 +175,9 @@ tests et sa vérification (`developpement-avec-claude.md`, section 2).
   une fois. La taille des tâches était très inégale, et rien n'a été chronométré séparément.
 - **Estimé.** Une session dure de deux à quatre heures, ta relecture comprise. Une journée de travail compte deux ou
   trois sessions.
+- **Estimé.** La durée calendaire compte deux ou trois sessions par jour ouvré, cinq jours par semaine, plus un tiers
+  pour ta relecture, l'attente de tes décisions et les essais. Elle vaut donc sessions ÷ (10 à 15) × 4/3, en
+  semaines.
 
 Les chiffres ci-dessous sont des **estimations** (raisonnement), comptées en tenant compte de l'existant. Ils seront
 recalés après les cinq premières tâches du cycle 0 bis, sur les durées mesurées (`cycle-0-bis.md`).
@@ -181,23 +187,24 @@ recalés après les cinq premières tâches du cycle 0 bis, sur les durées mesu
 | Cycle | Ce qui existe déjà | Sessions de développement | Travail humain hors développement | Durée calendaire si une seule session à la fois |
 |---|---|---|---|---|
 | C0b Fondations | Chaîne, contrats, contexte maquetté, 516 tests | 29,5 (33 tâches, détail dans `cycle-0-bis.md` ; la première estimation disait 26) | Juriste : 3 à 5 jours (circuits) ; expert H4 : 1 jour ; ta relecture des 20 communes | 3 à 4 semaines |
-| C1 Lire et relier | Questions, lectures, relations, groupes de semblables, fiches | 35 à 45 | Séances H7 et H8 (5 × 45 min) ; relecture de la lentille par le juriste | 5 à 7 semaines |
-| C2 Analyser et garder | Kits ABS et ROB, export Word, carreaux, IRIS | 45 à 60 | Raccordement ProConnect (délai extérieur inconnu, H12) ; analyse de risques ; dossier d'homologation | 8 à 10 semaines, plus le délai de ProConnect |
-| C3 Anticiper | Points d'attention, anomalies, 11 obligations vérifiées | 25 à 35 | Juriste : 32 obligations (H10) ; toi : les règles des signaux | 5 à 6 semaines |
-| C4 Préparer les arbitrages | Dossiers (C2) | 20 à 30 | Le territoire volontaire ; l'hébergement qualifié | 4 à 6 semaines, après les accords |
+| C1 Lire et relier | Questions, lectures, relations, groupes de semblables, fiches | 35 à 45 | Séances H7 et H8 (5 × 45 min) ; relecture de la lentille par le juriste | 3 à 6 semaines |
+| C2 Analyser et garder | Kits ABS et ROB, export Word, carreaux, IRIS | 45 à 60 | Raccordement ProConnect (délai extérieur inconnu, H12) ; analyse de risques ; dossier d'homologation | 4 à 8 semaines, plus le délai de ProConnect |
+| C3 Anticiper | Points d'attention, anomalies, 11 obligations vérifiées | 25 à 35 | Juriste : 32 obligations (H10) ; toi : les règles des signaux | 2 à 5 semaines |
+| C4 Préparer les arbitrages | Dossiers (C2) | 20 à 30 | Le territoire volontaire ; l'hébergement qualifié | 2 à 4 semaines, après les accords |
 | C5 Suivre | Tout | 25 à 35 | Le porteur (H13) | Conditionné |
 
 **Le parallélisme.** Il peut réduire ces durées d'un quart à un tiers, mais seulement sur les tâches aux fichiers
-disjoints. C'est une estimation, que l'essai V2-02 mesurera. La recherche met en garde contre le parallélisme sur des
+disjoints. C'est une estimation, que l'essai O15 mesurera (il attend V2-02). La recherche met en garde contre le parallélisme sur des
 tâches liées (`recherches/orchestration-claude-code.md`, recommandation 9).
 
 ### Par essai
 
-Le coût de chaque essai est dans `plan-essais.md`. Il y a 51 essais :
+Le coût de chaque essai est dans `plan-essais.md` (section 9). Il y a 57 essais :
 
-- environ 82 heures de travail de Claude (carte et géographie, recherche, méthode, identité) ;
+- environ 89 heures de travail de Claude (carte et géographie, recherche, méthode, maquette, faits à vérifier,
+  identité) ;
 - 10 à 12 jours de juriste (six relectures) ;
-- environ 4,5 jours de séances et d'expertise, préparation comprise.
+- environ 6,5 jours de séances, d'expertise et de préparation.
 
 Les coûts des essais géographiques viennent de `recherches/verifications-geographiques.md` ; les autres sont des
 estimations.
@@ -225,8 +232,12 @@ feuille de route en tire deux pistes qui avancent ensemble dès le cycle 0 bis.
 | 7. Dossiers | 8 | Garder, Préparer, les kits |
 | 8. Moteur d'analyse | 12 | Les spécifications, les décisions 52 à 61 |
 
-Cela fait 63,5 sessions sur le chemin critique, dont 20,5 au cycle 0 bis, soit 21 à 32 jours de travail à deux ou trois sessions par jour. Ce
-total compte une seule session à la fois et exclut le délai de ProConnect.
+Cela fait 65,5 sessions sur le chemin critique, dont 22,5 au cycle 0 bis : les étapes 1 à 3 (20,5), plus les
+captures de référence (T0b-06) et l'archivage des versions (T0b-07), dont dépendent les étapes 2 et 3. S'y ajoutent
+13 heures d'essais (G1, G2, R2, R3), soit environ quatre sessions. Le total, environ 69,5 sessions, fait 23 à 35
+jours de travail à deux ou trois sessions par jour. Il compte une seule session à la fois et exclut le délai de
+ProConnect. La première version de ce calcul (63,5 sessions) oubliait T0b-06, T0b-07 et les essais (relecture
+adverse, RA-32).
 
 **Les dépendances extérieures** de la version 1 restent :
 

@@ -17,7 +17,7 @@ ne va sur l'ancienne carte.
 | Vie des entreprises (lot 12) : SIRENE, procédures collectives | S347 et S372 chargées ; décisions 60 et 61 à valider | Lentille Acteurs au C1 ; « ce qui a changé » au C3 | Tes décisions 60 et 61 |
 | Kits de documents 3 à 8 (PLU, artificialisation, PLH, PCAET, CTG, risques) | Kit 1 (ABS) livré ; kit 2 (ROB) en partie ; 3 à 8 planifiés (`kits-documents.md`) | « Mes dossiers » au C2. Leurs données entrent dès le C1 dans les questions, ce qui les sert sans compte. | Ta décision 6 (ordre des kits) |
 | Tableau de bord (cadrans, ce qui a changé, mon suivi) | En attente (décision 3) | Jauges au niveau ① (C1), « ce qui a changé » (C3), « mon suivi » (C2) | V2-06 |
-| Les 40 sources de priorité 1 | 6 fiches bloquées, 33 sans fiche (inventaire EA26) | Acquisition en parallèle, une source par tâche, selon le gabarit de `cycle-0-bis.md` | Les fiches bloquées attendent des producteurs (accès, licence) |
+| Les 40 sources de priorité 1 | 6 fiches bloquées, les dates SIRENE, 33 sources sans fiche (inventaire EA26) | Acquisition en parallèle, une source par tâche, selon le gabarit de `cycle-0-bis.md` | Les fiches bloquées attendent des producteurs (accès, licence) |
 
 ## 1.2 Atlas face aux outils existants
 
@@ -94,7 +94,7 @@ ci-dessous est prêt ; il attend V2-13.
 | H4 Comparaisons et points d'attention pertinents | 20 communes relues par un expert de la Côte-d'Or | Groupes d'au moins 30 membres pour au moins 95 % des communes (tenu) ; taux d'acceptation des points relevé | C0b | Un expert de la DDT ou de l'agence technique |
 | H5 Le modèle d'ABS fait gagner du temps | Documents produits pour trois CCAS | Avis favorable des CCAS, comparé à leur dernière analyse | C2 | Trois CCAS |
 | H6 Calendrier des obligations exact | Dix obligations, 30 communes contrôlées à la main | Zéro erreur | C3 | Toi et un juriste |
-| H7 L'essentiel d'une commune en cinq minutes, sans compte | Séance de tâches (protocole ci-dessous) | Quatre personnes sur cinq trouvent les trois chiffres et qui tient deux compétences, en cinq minutes, sans aide | C1 | Deux secrétaires de mairie, un maire, un DGS |
+| H7 L'essentiel d'une commune en cinq minutes, sans compte | Séance de tâches (protocole ci-dessous) | Quatre personnes sur cinq trouvent les trois chiffres et qui tient deux compétences, en cinq minutes, sans aide | C1 | Trois secrétaires de mairie, un maire, un DGS d'intercommunalité (V2-13) |
 | H8 Phrases comprises sans contresens | Questionnaire écrit sur dix phrases types, puis séance | Aucun contresens sur les phrases retenues | C0b (écrit), C1 (séance) | Les mêmes |
 | H9 Aucun service ne donne déjà les obligations par commune | Revue de l'existant | Fait en partie (`positionnement.md`) ; à compléter sur les obligations | C3 | Moi |
 | H10 Base légale des obligations | Légifrance, 43 obligations | 11 sur 43 vérifiées ; 32 restent | C3 | Un juriste |
@@ -142,7 +142,7 @@ pousse à surévaluer ce public. Les chiffres de `ref_communes` (population de r
 | | Communes de moins de 3 500 habitants | Population qui y vit | Communes de moins de 1 000 habitants | Population qui y vit |
 |---|---|---|---|---|
 | Côte-d'Or | 680 sur 698 (97 %) | 240 707 sur 540 100 (45 %) | 625 (90 %) | 153 088 (28 %) |
-| France (référentiel) | 31 673 sur 34 969 (91 %) | 21,0 millions sur 69,0 millions (30 %) | 24 864 (71 %) | 8,7 millions (13 %) |
+| France (référentiel, collectivités d'outre-mer comprises) | 31 673 sur 34 969 (91 %) | 21,0 millions sur 69,0 millions (30 %) | 24 864 (71 %) | 8,7 millions (13 %) |
 
 Ce que cela change :
 
@@ -151,8 +151,9 @@ Ce que cela change :
 - **Une secrétaire de mairie sert souvent plusieurs communes** (à vérifier : part des secrétaires de mairie à temps
   partagé en Côte-d'Or ; source possible : centre de gestion de la fonction publique territoriale). Le nombre de
   personnes à servir est donc plus petit que le nombre de communes.
-- **Leurs compétences sont souvent ailleurs.** Dans la CC du Montbardois, la collecte des déchets, la GEMAPI et le
-  développement économique sont exercés par la communauté de communes (`competences.json`). La question « qui tient
+- **Leurs compétences sont souvent ailleurs.** Dans la CC du Montbardois, la collecte des déchets et le développement
+  économique sont exercés par la communauté de communes ; pour la GEMAPI, le registre nomme la CC et deux EPAGE à la
+  carte (SEQUANA, Armançon), sans trancher (`competences.json`). La question « qui tient
   quoi » sert donc d'abord ces communes : c'est un argument pour LE-COMP, pas pour plus d'indicateurs.
 - **Les intercommunalités et l'État sont des publics plus concentrés** : 19 intercommunalités en Côte-d'Or, un
   sous-préfet par arrondissement. Ils travaillent plus souvent sur ces sujets, et ils prescrivent l'outil aux
@@ -171,7 +172,7 @@ Deux gestes, deux circuits. Aucun ne modifie une donnée publiée sans relecture
 | Qui | Tout le monde ; sans compte pour signaler, avec un compte pour suivre la réponse | Un agent habilité de la collectivité concernée (ProConnect et habilitation, V2-12) |
 | Sur quoi | Une valeur, un lien, un nom, une compétence, un lieu | Une relation (« nous exerçons telle compétence », « nous adhérons à tel syndicat »), un équipement, un projet |
 | Ce qui est demandé | Ce qui est faux, ce qui serait juste, la source si on l'a | La relation, sa date d'effet, la pièce qui la fonde (délibération, statuts) |
-| Où ça va | File de modération (AT-CONTRIB) | File de modération, puis le graphe avec la certitude « déclaré » |
+| Où ça va | File de modération (AT-CONTRIB) | File de modération, puis le graphe avec la certitude « déclaré dans l'atelier » (V2-31 : le « déclaré » du registre veut dire que l'organisme publie lui-même la relation) |
 | Qui modère | L'équipe du porteur ; le producteur de la donnée si l'erreur vient de lui | L'équipe du porteur, qui vérifie la pièce |
 | Ce qui est publié | La correction, si l'erreur est à Atlas ; sinon un renvoi vers le producteur, avec la date du signalement | La relation, avec « déclaré par [collectivité], le [date], pièce : [lien] » |
 | Délai visé | 10 jours ouvrés pour une réponse (estimation, à fixer avec le porteur) | 20 jours ouvrés (estimation) |
@@ -193,9 +194,9 @@ crée). Il ne dit jamais « vous devez » sans la règle, son article et sa date
 | Famille | Exemples | Source | État |
 |---|---|---|---|
 | Budgétaires | Débat d'orientation budgétaire dans les deux mois avant le vote du budget (communes de 3 500 habitants ou plus) ; vote du budget avant le 15 avril (30 avril l'année du renouvellement) ; compte de l'exercice avant le 30 juin | CGCT, articles L2312-1, L1612-2, L1612-12 | L2312-1 vérifié (kit ROB) ; les autres à vérifier |
-| Électorales | Municipales de mars 2026 (passées) ; présidentielle de 2027 ; départementales et régionales (date à vérifier : un report à 2028 a été débattu) | Ministère de l'Intérieur | À vérifier, sauf les municipales de 2026 (résultats chargés, S333 à S338) |
+| Électorales | Municipales de mars 2026 (passées) ; présidentielle de 2027 ; départementales et régionales (date à vérifier : un report à 2028 a été débattu) | Ministère de l'Intérieur | À vérifier, sauf les municipales de 2026 (résultats chargés, S333 à S335 ; S336 pour les législatives de 2024, S337 et S338 pour les sénatoriales de 2026) |
 | Contrats | Contrats de relance et de transition écologique (CRTE), contrat de plan État-région 2021-2027, conventions territoriales globales avec la CAF | ANCT, préfecture, CAF | Dates de fin à charger ; sources à identifier |
-| Documents d'urbanisme et de planification | Bilan du PLU, analyse du SCoT, PLH et PCAET pour six ans | Code de l'urbanisme, code de la construction, code de l'environnement ; Géoportail de l'urbanisme pour les dates d'approbation | Articles à vérifier ; dates d'approbation à charger (inventaire H13) |
+| Documents d'urbanisme et de planification | Bilan du PLU, analyse du SCoT, PLH et PCAET pour six ans | Code de l'urbanisme, code de la construction, code de l'environnement ; Géoportail de l'urbanisme pour les dates d'approbation | Articles à vérifier ; dates d'approbation à charger (inventaire HC13) |
 | Appels et marchés | Avis de marchés à venir, dates limites | BOAMP (inventaire HC102) | À charger (lot 11) |
 | Obligations calculables | Les 43 obligations de `propositions/obligations.yaml` | Légifrance | 11 vérifiées sur 43 (H10) |
 
@@ -211,7 +212,7 @@ maintenance, il devient faux en un an, et donc dangereux. Les durées ci-dessous
 
 | Objet à maintenir | Rythme | Ce qui est fait | Qui | Charge estimée par an |
 |---|---|---|---|---|
-| 104 contrats de sources | Selon la source : mensuel (SIRENE), trimestriel (élus), annuel (recensement, BPE, comptes) | Lancer l'acquisition ; lire `rapport_acquisition.yaml` et `verification.yaml` ; corriger un contrat quand un producteur change un format ; un commit par source corrigée | Un data engineer, avec Claude | 25 à 40 jours (estimation : une demi-journée par source et par an, plus les changements de format) |
+| 104 contrats de sources | Selon la source : mensuel (SIRENE), trimestriel (élus), annuel (recensement, BPE, comptes) | Lancer l'acquisition ; lire `rapport_acquisition.yaml` et `verification.yaml` ; corriger un contrat quand un producteur change un format ; un commit par source corrigée | Un data engineer, avec Claude | 52 à 70 jours (estimation : une demi-journée par source et par an, soit 52 jours, plus les changements de format) |
 | Référentiel géographique | Annuel (1er janvier) | Nouvelles communes, table de passage, contours, recalcul des populations (contrôle H3) | Idem | 5 jours |
 | Règles de droit (compétences, obligations) | Au fil des textes ; revue annuelle | Relire les règles touchées par un texte nouveau (veille Légifrance, V2-14) ; relecture juridique | Un juriste | 10 à 15 jours |
 | Graphe des acteurs | Trimestriel ; à chaque déclaration | Recharger BANATIC et les élus ; modérer les déclarations ; documenter les liens | Un documentaliste | 30 à 60 jours selon le volume de déclarations |
@@ -219,7 +220,7 @@ maintenance, il devient faux en un an, et donc dangereux. Les durées ci-dessous
 | Site et atelier | Continu | Mises à jour de sécurité, dépendances, accessibilité, support | Un développeur | 40 à 60 jours |
 | Homologation, RGAA, registre des traitements | Annuel, ou à chaque changement majeur | Revue ; audit d'accessibilité externe (prestataire) | Le porteur | 5 jours, plus l'audit |
 
-**Total estimé** : 125 à 195 jours de travail par an pour la Côte-d'Or, hors support aux utilisateurs. Le passage à
+**Total estimé** : 152 à 225 jours de travail par an pour la Côte-d'Or, hors support aux utilisateurs. Le passage à
 la France change surtout le graphe des acteurs et la modération, qui croissent avec le nombre de collectivités.
 Les sources et les règles sont nationales et ne croissent pas.
 

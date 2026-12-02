@@ -1,4 +1,4 @@
-# Atlas : conception, version 2 (28 novembre 2026)
+# Atlas : conception, version 2 (28 novembre 2026, revue le 29)
 
 Cette version 2 répond à ton prompt du 26 novembre (`../08-prompt-version-2.md`). Elle reprend la version 1
 (`../00-synthese.md` à `../07-technique-et-feuille-de-route.md`) et comble les lacunes de la section 3 du prompt. Elle
@@ -32,8 +32,9 @@ prompt que tu n'as pas modifiés valent accord (A1 à A7, B1 à B3, C1 à C6, D1
    de 3 500 habitants, mais elles ne regroupent que 45 % de la population, contre 30 % en France. Le premier public à
    convaincre est donc l'intercommunalité, qui touche toutes ses communes.
 4. **Exports et extrait Word passent au cycle 1** (CA-EXPO). Un export repris dans un dossier de subvention prouve
-   l'usage (H14). Le calendrier des échéances et les lentilles Finances et Risques passent au cycle 3. La frise et les
-   séries passent au cycle 1 (CA-TEMPS) ; la version 1 les plaçait au cycle 2.
+   l'usage (H14). Le calendrier des échéances et les lentilles Finances et Risques passent au cycle 3. Je propose de
+   passer la frise et les séries au cycle 1 (CA-TEMPS, V2-34, à valider par toi) ; la version 1 les plaçait au
+   cycle 2.
 5. **La carte migre question par question**, derrière un interrupteur (`?carte=maplibre`). Chaque question a un
    critère de parité, et l'ancienne carte n'est retirée qu'un cycle plus tard (`03-technique-et-cycles.md`, 3.2). La
    recherche propose MapLibre 6, qui exige WebGL 2 ; le tableau équivalent sert de repli (V2-24).
@@ -61,8 +62,8 @@ prompt que tu n'as pas modifiés valent accord (A1 à A7, B1 à B3, C1 à C6, D1
    | Cycle 4 | 20 à 30 |
    | Cycle 5 | 25 à 35 |
 
-   Le chemin critique compte 63,5 sessions, soit 21 à 32 jours de travail. Ces chiffres seront recalés après les cinq
-   premières tâches.
+   Le chemin critique compte environ 69,5 sessions, essais compris, soit 23 à 35 jours de travail. Ces chiffres
+   seront recalés après les cinq premières tâches.
 
 ## Ce que la mission a trouvé en route
 
@@ -85,6 +86,18 @@ Ces faits ont été vérifiés dans le code ou les données. Ils appellent une d
   - le tableau des comparés montrait un classement non demandé.
 
   Le détail est dans `maquettes/LISEZMOI.md`.
+- **La relecture adverse a trouvé 52 défauts** dans les documents de la version 2 (`relecture-adverse.md`), dont
+  quatre bloquants :
+  - la commande de vérification citée partout (`tests_rapides`) échouait : la tâche s'appelle `tests-rapides` ;
+  - V2-10 te demandait de choisir des libellés de thèmes « absents du registre » : ils existent
+    (`contenus/dimensions.yaml`) ;
+  - « 36 961 anciens codes » : il y en a 1 992, le reste est la table d'identité ;
+  - des décisions qui arrêtent une tâche du cycle 0 bis manquaient ou étaient mal rangées.
+
+  Les 52 sont corrigés ou expliqués le 2 décembre ; la suite donnée à chacun est à la fin du fichier. Douze
+  décisions nouvelles en sortent (V2-28 à V2-39).
+- **56 exigences restaient sans réponse** dans la matrice de couverture. Elles ont toutes une réponse
+  (`reponses-aux-lacunes.md`) : 46 complètes, 7 partielles, 3 reportées à un cycle.
 
 ## Guide de lecture
 
@@ -97,15 +110,17 @@ Ces faits ont été vérifiés dans le code ou les données. Ils appellent une d
 | `03-technique-et-cycles.md` | L1 | Mesures, migration de la carte, refonte de la chaîne, recherche, tâches asynchrones, observabilité, déploiement, cache, licence, sécurité, règles contre la dette, chiffrage, feuille de route en deux pistes |
 | `carte-imbrication.md` | L1 | Matrices objets × questions et objets × capacités × espaces × cycles ; chaque fonction avec ses données, ses dépendances et ce qu'elle nourrit ; schémas ; chemin critique et orphelins |
 | `inventaire-conservation.md` | L1 | Les 104 sources sous contrat, les 126 sources hors contrat (HC01 à HC126), les travaux construits ou en attente, les décisions 1 à 62 : place et état de chacun |
-| `decisions-ordonnees.md` | L1 | Les 27 décisions V2-01 à V2-27, rangées en bloquantes maintenant, avant le cycle 1, avant le cycle 2, et différées |
-| `matrice-couverture.md` | L1 (4 bis.1) | Chaque exigence d'`ELEMENTS_1`, d'`ELEMENTS_2`, du cahier, d'`ATTENTES.md` et de la version 1, avec où et comment elle est traitée |
+| `decisions-ordonnees.md` | L1 | Les 39 décisions V2-01 à V2-39, rangées en bloquantes maintenant, avant le cycle 1, avant le cycle 2, et différées ; chacune avec l'option écartée et ce que je fais sans ta réponse |
+| `matrice-couverture.md` | L1 (4 bis.1) | Chaque exigence d'`ELEMENTS_1`, d'`ELEMENTS_2`, du cahier, d'`ATTENTES.md` et de la version 1 (831), avec où et comment elle est traitée |
+| `reponses-aux-lacunes.md` | L1 (4 bis.1) | La réponse aux 56 exigences que la version 2 laissait sans réponse : tes règles reprises comme invariants (INV1 à INV7), les méthodes d'analyse (AN1 à AN6), les relations permises entre objets, les projets, le décompte des gestes, la technique |
+| `relecture-adverse.md` | L1 (relecture adverse) | Les 52 trouvailles de la relecture (RA-01 à RA-52), et la suite donnée à chacune |
 | `specification-elements.md` | L1 (4 bis.2) | Les 21 zones et 8 fonctions de la salle, spécifiées jusqu'au bout : données, cinq états, gestes, liens, accessibilité, test |
-| `matrice-interets.md` | L1 (4 bis.3) | Les intérêts directs de chaque élément, au moins dix ou une justification |
+| `matrice-interets.md` | L1 (4 bis.3) | Les intérêts directs de 219 éléments (4 234 en tout) : 154 en ont dix ou plus ; les 65 autres sont fusionnés, enrichis ou justifiés, aucun n'est supprimé |
 | `defendabilite.md` | L1 (4 bis.4) | Fonction par fonction : refaisable en deux jours, en semaines, ou actif difficile à reproduire |
 | `maquettes/architecture.html` | L1 (4 bis.7) | Le schéma d'architecture navigable : 25 modules, flux, zones de l'écran qu'ils servent |
 | `developpement-avec-claude.md` | L2 | La stratégie de développement avec Claude |
 | `maquettes/salle.html`, `LISEZMOI.md`, `captures/` | L3 | La salle en Explorer, Diagnostiquer et Acteurs (fiche d'institution, lentille compétences), à 1 440, 1 000 et 375 px, sur données réelles ; ce qui est réel et ce qui est simulé ; les captures et leur bilan |
-| `plan-essais.md` | L4 | 51 essais : chaque point « à vérifier », son essai, son critère, son coût |
+| `plan-essais.md` | L4 | 57 essais : chaque point « à vérifier », son essai, son critère, son coût |
 | `cycle-0-bis.md` | L5 | Le cycle 0 bis en 33 tâches, avec leurs dépendances, leur ordre et le recalage après les cinq premières |
 | `recherches/` | 4 bis.6 et faits | Positionnement (30 outils), orchestration de Claude Code (sources citées), vérifications géographiques, identité, hébergement et droit |
 
@@ -120,10 +135,10 @@ Ces faits ont été vérifiés dans le code ou les données. Ils appellent une d
 
 | Groupe | Décisions | La plus urgente |
 |---|---|---|
-| Bloquantes maintenant | V2-01 dépôt distant ; V2-02 confiance au dépôt dans Claude Desktop ; V2-03 garde-fous ; V2-04 seuil de taille des fichiers ; V2-05 points signalés ; V2-06 tableau de bord ; V2-21 Filosofi | V2-01 : tout le travail repose sur un seul disque |
-| Avant l'ouverture publique (cycle 1) | V2-07 porteur ; V2-08 presse locale (B4) ; V2-09 nuances politiques ; V2-10 libellés des thèmes ; V2-27 sens de « incertain » | V2-07 : le porteur décide du DSFR |
-| Avant l'atelier (cycle 2) | V2-11 hébergement (D5, D5 bis) ; V2-12 entrée des élus ; V2-13 séances avec de vrais utilisateurs | V2-13 : sans séances, H7 et H8 restent des convictions |
-| Différées | V2-14 à V2-20, V2-22 à V2-26 | — |
+| Bloquantes maintenant (elles arrêtent une tâche du cycle 0 bis) | V2-01 dépôt distant ; V2-02 confiance au dépôt dans Claude Desktop ; V2-03 garde-fous ; V2-04 seuil de taille des fichiers ; V2-05 points signalés ; V2-06 tableau de bord ; V2-21 Filosofi ; V2-24 version de MapLibre ; V2-19 découpe d'`ATTENTES.md` et `CLAUDE.md` ; V2-13 séances avec de vrais utilisateurs ; V2-27 sens de « incertain » ; V2-23 données sous ODbL ; V2-32 entrée des 88 couches sans question ; V2-33 contrat commun des objets et établissements ; V2-31 sens de « déclaré » ; V2-29 choix d'interface de la spécification ; V2-30 raccourcis d'un caractère ; V2-36 champ des intentions | V2-01 : tout le travail repose sur un seul disque |
+| Avant l'ouverture publique (cycle 1) | V2-07 porteur ; V2-08 presse locale (B4) ; V2-09 nuances politiques ; V2-10 libellés des thèmes ; V2-28 nom d'un élu sur la fiche d'institution ; V2-34 frise au cycle 1 ; V2-35 entrée des finances (P6) ; V2-37 lentille « Compétences » | V2-07 : le porteur décide du DSFR |
+| Avant l'atelier (cycle 2) | V2-11 hébergement (D5, D5 bis) ; V2-12 entrée des élus | V2-11 : sans hébergeur, pas d'atelier |
+| Différées | V2-14 à V2-18, V2-20, V2-22, V2-25, V2-26, V2-38, V2-39 | — |
 
 Pour chaque décision, `decisions-ordonnees.md` donne ce qu'elle bloque, ma proposition, les options écartées et ce que
 je fais si tu ne réponds pas.
@@ -136,7 +151,8 @@ je fais si tu ne réponds pas.
   cycle 0 bis, avec la tâche T0b-10.
 - **Des écarts de la maquette restent ouverts** (EM6 à EM8, EM11 à EM19, EM22 à EM24). Ils sont listés dans
   `specification-elements.md` (6.1) avec la correction attendue. Les trois plus importants sont les fonctions perdues
-  sous 768 px, le focus perdu à chaque action et l'adresse incomplète. Ce sont des exigences du cycle 0 bis.
+  sous 768 px, le focus perdu à chaque action et l'adresse incomplète. Ils sont repris dans les tests de T0b-15
+  (EM8) et de T0b-29 (EM6, EM7).
 - **L'essai d'orchestration réel** (deux sessions parallèles, O15) n'a pas pu être lancé : l'application refuse de
   démarrer une session tant que tu n'as pas fait confiance au dépôt (V2-02). Les mesures faites ici portent sur les
   sous-agents (`developpement-avec-claude.md`, section 5).

@@ -138,6 +138,137 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
   pendant des semaines.
 - **Sans réponse.** Rien n'est modifié, et la page reste fausse.
 
+### V2-24. La version de MapLibre
+
+- **Ce qu'elle bloque.** L'essai G1 et le composant de carte (T0b-19, vague 6 du cycle 0 bis).
+- **Proposition.** MapLibre 6 (BSD-3), qui exige WebGL 2. Le tableau équivalent (CA-TAB) sert de repli quand WebGL 2
+  manque (essai R3). La maquette utilise la 4.7.1 : sans incidence sur ce qu'elle démontre.
+- **Écartée.** Rester en version 4, qui accepte WebGL 1 : on garderait une version que le projet ne fait plus évoluer
+  (à vérifier dans le journal des versions de MapLibre, avec G1).
+- **Sans réponse.** G1 se fait avec MapLibre 6. Si G1 échoue sur le téléphone de référence, je te le soumets avant
+  T0b-19.
+
+### V2-19. La découpe d'`ATTENTES.md` (E5, accepté) et les lignes périmées de `CLAUDE.md`
+
+- **Ce qu'elle bloque.** T0b-02 (vague 1 du cycle 0 bis).
+- **Proposition.** La découpe d'`ATTENTES.md` est acceptée (E5) et se fait dans T0b-02. Pour `CLAUDE.md`, je te
+  soumets le texte avant d'y toucher : « git init », « 13 sources » et « 17 indicateurs » sont périmés.
+- **Sans réponse.** T0b-02 découpe `ATTENTES.md` ; `CLAUDE.md` reste tel quel, et ses lignes périmées sont listées
+  dans le bilan de la tâche.
+
+### V2-13. Les séances avec de vrais utilisateurs (H7, H8)
+
+- **Ce qu'elle bloque.** La préparation des séances (T0b-33, vague 0 du cycle 0 bis : le recrutement a un délai
+  extérieur) et la mesure de H7 et H8 avant la fin du cycle 1.
+- **Le fait.** Le registre des hypothèses note : « Tests avec des utilisateurs non autorisés à ce jour (choix « écrit
+  uniquement ») ».
+- **Proposition.** Tu autorises cinq séances de 45 minutes avant la fin du cycle 1, selon le protocole de
+  `01-fond.md`, section 1.4 : trois secrétaires de mairie, un maire, un DGS d'intercommunalité. Personne n'est
+  contacté sans ton accord. H11 (le rendez-vous préparé par un agent de l'État) se teste à part, au cycle 2, avec
+  l'essai V3 et un autre accord.
+- **Écartée.** Pas de séance : H7 (« comprendre l'essentiel en cinq minutes ») reste une conviction, pas une mesure.
+- **Sans réponse.** Le protocole est prêt (T0b-33), et rien ne se passe.
+
+### V2-27. Le sens de « incertain » pour une relation
+
+- **Ce qu'elle bloque.** La table des relations (T0b-13, vague 5 du cycle 0 bis) et la publication du graphe au
+  cycle 1.
+- **Le fait.** Deux sens coexistent :
+  - pour la version 1 (`02`, 2.4), « incertain » est une **hypothèse**, jamais publiée, gardée dans un dossier et
+    signée ;
+  - dans le registre du prototype (`contenus/reseau.yaml`), « incertain » veut dire que **le registre ne permet pas de
+    trancher** (syndicat à la carte, syndicats emboîtés). Les deux possibilités sont montrées, et 8 des 81 relations de
+    la CC du Montbardois sont publiées avec ce degré (`carte-imbrication.md`).
+- **Proposition.** Garder le sens du prototype : c'est un fait documenté, celui d'une ambiguïté du registre, et le
+  cacher ferait croire à une seule possibilité. Créer à part une nature « hypothèse », réservée aux dossiers de
+  l'atelier, jamais publiée.
+- **Écartée.** Appliquer la règle de la version 1 telle quelle. Les 8 relations disparaîtraient de l'étage public,
+  et la carte des compétences montrerait une seule structure là où le registre en laisse deux possibles.
+- **Sans réponse.** La table des relations garde le sens du prototype, et rien de ce qui est publié ne change.
+
+### V2-23. Les données sous ODbL (OpenStreetMap et quatre sources déjà sous contrat)
+
+- **Ce qu'elle bloque.** Les tuiles du cycle 0 bis (T0b-18) : les contours des communes (S002) sont sous ODbL 1.0,
+  comme S354 (taux du versement mobilité), S355 (horaires de la SNCF) et S358 (établissements employeurs).
+- **Proposition.** Une archive de tuiles par source et par type d'objet ; les objets sous ODbL à part, avec leur
+  attribution et la mention de la licence ; une relecture d'un juriste pour les tuiles qui mêleraient des sources
+  (essai J5).
+- **Écartée.** Une seule archive pour tout : la licence ODbL pourrait s'étendre à la base produite entière (à
+  vérifier par le juriste).
+- **Sans réponse.** T0b-18 produit une archive des seuls contours S002, avec l'attribution ODbL ; aucun mélange.
+
+### V2-32. L'entrée des 88 couches sans question, avant la bascule
+
+- **Ce qu'elle bloque.** La bascule vers un seul composant de carte (T0b-30, vague 12 du cycle 0 bis).
+- **Le fait.** 88 couches publiées sur 158 ne sont rattachées à aucune question. Elles servent aujourd'hui « Lire le
+  territoire » et l'explorateur de cartes (`carte-imbrication.md`, 2.3 et 6.3). Avec l'ancienne carte, elles
+  disparaîtraient.
+- **Proposition.** Un gestionnaire de couches dans le rail (version 1, 07, 7.5), rangé par thème, qui ouvre toute
+  couche publiée en Explorer. Les 88 couches gardent ainsi une entrée sans attendre une question pour chacune.
+- **Écartée.** Une question pour chacune avant la bascule : il faudrait écrire des dizaines de questions, que tu dois
+  relire, avant le cycle 1.
+- **Sans réponse.** T0b-30 n'a pas lieu tant que les 88 couches n'ont pas d'entrée : l'ancienne carte reste en
+  service.
+
+### V2-33. Le contrat commun des objets : quel module, et les établissements
+
+- **Ce qu'elle bloque.** Les types (T0b-11) et le premier pas du chemin critique de la version 1 : le contrat commun
+  n'a aucun module dans le schéma d'architecture (`carte-imbrication.md`, 3 et 6.2).
+- **Proposition.** Deux réponses :
+  - un module de la chaîne, au nom à choisir par toi, publie les objets au contrat commun (identifiant préfixé, type,
+    validité, géométrie ou rattachement) ; je l'ajoute au schéma avec T0b-10 ;
+  - un établissement SIRENE (EHPAD, crèche) est un **équipement** (lieu physique qui rend un service, identifiant
+    SIRET), rattaché à l'**institution** qui le gère (identifiant SIREN). L'inventaire le rangeait en « Institution,
+    lieu » (S347).
+- **Écartée.** L'établissement comme simple rôle d'une institution : la question `population/ages` ne pourrait plus
+  poser une crèche sur la carte.
+- **Sans réponse.** Je garde ces deux réponses, marquées « à valider par T », et T0b-11 les écrit dans les types.
+
+### V2-31. Le sens de « déclaré » pour une relation
+
+- **Ce qu'elle bloque.** La table des relations (T0b-13), avec V2-27.
+- **Le fait.** Dans le registre du prototype (`contenus/reseau.yaml`), « déclaré » veut dire que l'organisme publie
+  lui-même la relation dans son fichier ; une relation de la CC du Montbardois porte ce degré. Le modèle de
+  contribution (`01-fond.md`, 1.6) emploie le même mot pour une déclaration faite dans l'atelier, avec une pièce et
+  une modération.
+- **Proposition.** Garder « déclaré » au sens du registre. Un degré nouveau, « déclaré dans l'atelier », sert aux
+  contributions, avec la pièce et le nom du modérateur ; il n'est publié qu'après modération.
+- **Écartée.** Un seul mot pour les deux : on ne saurait plus si l'organisme a publié la relation ou si quelqu'un l'a
+  saisie.
+- **Sans réponse.** T0b-13 garde le sens du registre ; le degré de l'atelier attend le cycle 2.
+
+### V2-29. Les choix d'interface proposés par la spécification (PV16)
+
+- **Ce qu'elle bloque.** La salle sur le contexte (T0b-16) et le composant de carte (T0b-19), qui appliquent
+  `specification-elements.md`.
+- **Proposition.** Les accepter en bloc, à revoir après les essais N1 et N2 et les séances : deux motifs d'état (un
+  pour le secret ou la non-diffusion, un pour l'absence de source) ; un menu « Plus » au téléphone ; Maj + flèches
+  pour comparer ; Maj + Entrée pour garder ; ↑ et ↓ sur la poignée ; Maj + glisser réservé au lasso ; une question
+  par défaut à l'ouverture ; aucune présélection de territoire.
+- **Sans réponse.** Je les applique, marqués « à valider par T » dans la spécification.
+
+### V2-30. Les raccourcis d'un seul caractère
+
+- **Ce qu'elle bloque.** Le clavier et le lecteur d'écran (T0b-29).
+- **Le fait.** Le site a aujourd'hui des raccourcis d'un caractère actifs sur toute la page : les chiffres 1 à 7, `l`
+  et `c` dans la salle (`SalleDesCartes.svelte`, lignes 927 à 940), « / » sur toutes les pages (`+layout.svelte`). Le
+  critère WCAG 2.1.4 demande qu'on puisse les couper ou les remapper, ou qu'ils ne soient actifs qu'au focus.
+  `specification-elements.md` (1.4) et `02-design.md` (2.6) se contredisaient.
+- **Proposition.** Les raccourcis d'un caractère (chiffres, `l`, `c`) ne sont actifs que quand le focus est dans la
+  carte ou dans son panneau. La recherche s'ouvre par Ctrl K partout, et par « / » seulement au focus de l'en-tête.
+  Rien n'est mémorisé sans compte : pas d'interrupteur à retenir d'une visite à l'autre.
+- **Écartée.** Un interrupteur pour couper les raccourcis : il serait à régler à chaque visite.
+- **Sans réponse.** Je garde la proposition, marquée « à valider par T » ; le site actuel ne change pas avant T0b-29.
+
+### V2-36. Un champ distinct pour les intentions dans le schéma d'architecture
+
+- **Ce qu'elle bloque.** Le magasin du contexte (T0b-15) et le contrôle du schéma (`architecture.js`).
+- **Le fait.** Le champ `nourrit` mêle deux flux : des données (CH-PUB → PU-HOTE) et des intentions (PU-RECH →
+  PU-CTX), d'où une boucle apparente (`carte-imbrication.md`, 4.5).
+- **Proposition.** Un second champ pour les intentions vers PU-CTX ; son nom est à choisir par toi (je n'en invente
+  pas).
+- **Sans réponse.** Le schéma garde `nourrit` seul, avec une note sur la boucle PU-CTX → PU-RECH → PU-CTX.
+
 ## 2. Bloquantes avant l'ouverture publique (cycle 1)
 
 ### V2-07. Le porteur envisagé (H13), et ce qu'il impose au design
@@ -191,30 +322,73 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
 - **Sans réponse.** L'affichage reste dans le prototype. Le point est inscrit au plan d'essais (`plan-essais.md`,
   essai J2).
 
-### V2-10. Les libellés des sept thèmes
+### V2-10. Les libellés des sept thèmes : ceux du registre, ou plus courts ?
 
-- **Ce qu'elle bloque.** Le rail de la salle et la recherche. Le registre publié ne donne pas de libellé de thème ; la
-  maquette en propose sept.
-- **Proposition.** Population ; Cohésion sociale ; Économie et emploi ; Logement ; Services ; Environnement ;
-  Institutions.
-- **Sans réponse.** Je garde ces libellés, marqués « à valider par T ». Les thèmes et libellés du registre
-  `indicateurs_v1.yaml` ne se décident pas ici (`CLAUDE.md`).
+- **Ce qu'elle bloque.** Le rail de la salle et la recherche.
+- **Le fait.** Les libellés existent et sont publiés : `contenus/dimensions.yaml` donne le nom des sept dimensions,
+  repris dans `analyse.json` et `meta.json`, avec les mêmes identifiants que les thèmes de `questions.json`. La
+  première version de cette décision disait le contraire (relecture adverse, RA-04). La maquette, elle, affiche des
+  libellés plus courts.
 
-### V2-27. Le sens de « incertain » pour une relation
+  | Thème | Registre (`dimensions.yaml`) | Maquette (`salle.js`) |
+  |---|---|---|
+  | `population` | Population et âges | Population |
+  | `cohesion` | Cohésion sociale et solidarités | Cohésion sociale |
+  | `economie` | Économie, emploi et agriculture | Économie et emploi |
+  | `logement` | Logement et habitat | Logement |
+  | `services` | Services, santé et mobilités | Services |
+  | `environnement` | Environnement, foncier et énergie | Environnement |
+  | `institutions` | Institutions, finances et gouvernance | Institutions |
 
-- **Ce qu'elle bloque.** La table des relations (T0b-13) et la publication du graphe au cycle 1.
-- **Le fait.** Deux sens coexistent :
-  - pour la version 1 (`02`, 2.4), « incertain » est une **hypothèse**, jamais publiée, gardée dans un dossier et
-    signée ;
-  - dans le registre du prototype (`contenus/reseau.yaml`), « incertain » veut dire que **le registre ne permet pas de
-    trancher** (syndicat à la carte, syndicats emboîtés). Les deux possibilités sont montrées, et 8 des 81 relations de
-    la CC du Montbardois sont publiées avec ce degré (`carte-imbrication.md`).
-- **Proposition.** Garder le sens du prototype : c'est un fait documenté, celui d'une ambiguïté du registre, et le
-  cacher ferait croire à une seule possibilité. Créer à part une nature « hypothèse », réservée aux dossiers de
-  l'atelier, jamais publiée.
-- **Écartée.** Appliquer la règle de la version 1 telle quelle. Les 8 relations disparaîtraient de l'étage public,
-  et la carte des compétences montrerait une seule structure là où le registre en laisse deux possibles.
-- **Sans réponse.** La table des relations garde le sens du prototype, et rien de ce qui est publié ne change.
+- **Proposition.** Garder les libellés du registre partout où il y a la place (titres, recherche, fiches), et les
+  formes courtes seulement dans le rail étroit de la carte, avec le libellé complet en infobulle et pour les lecteurs
+  d'écran.
+- **Écartée.** Remplacer les libellés du registre par les formes courtes : « Économie et emploi » perdrait
+  l'agriculture, « Environnement » le foncier et l'énergie. Les libellés du registre sont partagés avec le dossier de
+  conception et ne se décident pas ici (`CLAUDE.md`).
+- **Sans réponse.** Je garde la proposition, marquée « à valider par T ». La maquette affiche aujourd'hui les formes
+  courtes partout ; T0b-16 reprendra les libellés du registre hors du rail.
+### V2-28. Le nom d'un élu sur la fiche d'institution (PV15)
+
+- **Ce qu'elle bloque.** La fiche d'institution publique (PU-COMP, cycle 1).
+- **Le fait.** La maquette écrit « Élu (voir la fiche du conseil) », sans nom. Le site montre déjà les élus du
+  répertoire national des élus, avec leurs fonctions, des initiales et un lien vers leurs déclarations à la HATVP
+  (`ATTENTES.md`, 15 novembre). RG31 interdit tout ce qui est personnel sur les pages publiques.
+- **Proposition.** Sur la fiche d'institution, la fonction seule (« présidence de la CC ») et un lien vers la fiche du
+  conseil, où le site montre déjà les élus en fonction. Le nom n'est pas répété ailleurs.
+- **Écartée.** Le nom partout où l'élu agit : chaque relation porterait une donnée nominative de plus, à tenir à jour à
+  chaque changement d'élu.
+- **Sans réponse.** La fiche reste sans nom, comme dans la maquette.
+
+### V2-34. La frise et les séries : cycle 1 ou cycle 2
+
+- **Ce qu'elle bloque.** Le contenu du cycle 1 (CA-TEMPS, PU-TEMPS).
+- **Le fait.** La version 1 plaçait la frise au cycle 2 (inventaire TR40, EA06, EA42). La version 2 la propose au
+  cycle 1, parce que la période fait déjà partie du contexte (T0b-15) et que 24 séries sont publiées.
+- **Proposition.** La frise et les séries au cycle 1 ; « ce qui a changé » au cycle 3.
+- **Écartée.** Garder le cycle 2 : la période resterait dans le contexte sans geste pour la choisir.
+- **Sans réponse.** Le cycle 1 se prépare avec la frise, marquée « proposé, à valider par T ».
+
+### V2-35. L'entrée des finances (P6) avant le cycle 3
+
+- **Ce qu'elle bloque.** Le parcours P6 (le financier, U6) au cycle 1.
+- **Le fait.** La lentille Finances (LE-FIN) est au cycle 3, alors que les données sont chargées (comptes de l'OFGL) et
+  que U6 est servi dès le cycle 1 (`carte-imbrication.md`, 7).
+- **Proposition.** Ouvrir P6 au cycle 1 par la disposition Diagnostiquer et les couches financières déjà publiées ;
+  la lentille garde le cycle 3.
+- **Écartée.** Avancer la lentille au cycle 1 : un module de plus sur le chemin critique.
+- **Sans réponse.** P6 entre par Diagnostiquer au cycle 1.
+
+### V2-37. La lentille « Compétences » : colorer la carte, ou ouvrir Acteurs
+
+- **Ce qu'elle bloque.** La disposition Acteurs (DI-ACT) et la lentille LE-COMP au cycle 1.
+- **Le fait.** Dans la maquette, activer la lentille fait passer en Acteurs (`salle.js`, intention `lentille`) : la
+  lentille et la disposition sont la même chose. La version 1 range les lentilles parmi les capacités accessibles
+  depuis n'importe quel contexte (04, 4.2).
+- **Proposition.** Une lentille qui colore la carte selon le porteur de la compétence, dans la disposition en cours ;
+  Acteurs garde le détail (relations, sources, degrés).
+- **Écartée.** Un simple raccourci vers Acteurs : une lentille qui ne serait pas une lentille.
+- **Sans réponse.** La maquette garde son comportement ; le cycle 1 construit la lentille qui colore.
 
 ## 3. Bloquantes avant l'atelier (cycle 2)
 
@@ -241,32 +415,22 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
 - **Écartée.** Un compte local d'Atlas : un mot de passe de plus à gérer, et une sécurité à porter seul.
 - **Sans réponse.** Les élus n'entrent pas dans l'atelier au cycle 2. Ils gardent tout l'étage public.
 
-### V2-13. Les séances avec de vrais utilisateurs (H7, H8, H11)
-
-- **Le fait.** Le registre des hypothèses note : « Tests avec des utilisateurs non autorisés à ce jour (choix « écrit
-  uniquement ») ».
-- **Proposition.** Tu autorises cinq séances de 45 minutes avant la fin du cycle 1, selon le protocole de
-  `01-fond.md`, section 1.4 : deux secrétaires de mairie, un maire, un DGS d'intercommunalité, un agent de l'État.
-  Personne n'est contacté sans ton accord.
-- **Écartée.** Pas de séance : H7 (« comprendre l'essentiel en cinq minutes ») reste une conviction, pas une mesure.
-- **Sans réponse.** Le protocole est prêt, et rien ne se passe.
 
 ## 4. Différées (à trancher plus tard, sans bloquer)
 
-| Code | Décision | Quand | Proposition |
-|---|---|---|---|
-| V2-14 | Légifrance : fichiers LEGI sans compte, ou API PISTE (compte à créer par toi) | Avant le cycle 3 | Fichiers LEGI : calcul hors ligne, sans quota ni compte |
-| V2-15 | Le territoire volontaire pour les données internes (A5) | Avant le cycle 4 | Une intercommunalité de Côte-d'Or, à trouver avec le porteur |
-| V2-16 | Symboles proportionnels pour les effectifs (C3) | Accepté ; à revoir après les séances | Effectifs seulement, surface proportionnelle |
-| V2-17 | La typologie des acteurs en six rôles, jugée faible par toi | Cycle 1 | La remplacer par les sept familles de relations sourcées (`contenus/reseau.yaml`), déjà dans la fenêtre Acteurs |
-| V2-18 | Le nombre de questions dans la décision 45 (25) et dans le registre (27) | Prochaine relecture d'ATTENTES | Corriger la décision 45 d'après le registre (27) |
-| V2-19 | La découpe d'`ATTENTES.md` (E5, accepté) et les lignes périmées de `CLAUDE.md` | Première tâche de méthode | Te soumettre le texte avant de toucher à `CLAUDE.md` (« git init », « 13 sources », « 17 indicateurs ») |
-| V2-20 | Le code sans usage : `CarteTactique.svelte`, `SchemaLiens`, la route tactique, S306 non lue | Pendant la migration de la carte | Retirer après la parité, dans un commit à part, avec ton accord |
-| V2-22 | Les ventes immobilières (DVF) sur l'étage public | Avant tout calque DVF | Aucune vente individuelle sur une page publique indexable (conditions de réutilisation de DVF : ni indexation, ni réidentification) ; des agrégats seulement ; durée de conservation à fixer (`recherches/verifications-geographiques.md`) |
-| V2-23 | Les données OpenStreetMap (ODbL) | Avant tout objet OSM | Une archive par source et par type d'objet ; les objets OSM à part, sous ODbL ; relecture d'un juriste pour les tuiles mêlant des sources |
-| V2-25 | Les sources bloquées faute de licence affichée : dotations (S364), bases fiscales (S363, forme B) | Cycle 1 | Selon la CNIL, une information publique se réutilise même sans licence affichée, en citant la source et la date (`recherches/verifications-identite-hebergement-droit.md`). À faire confirmer par un juriste, puis lever le blocage source par source |
-| V2-26 | La licence du code (D6) | Accepté (EUPL 1.2) | La recherche confirme que l'EUPL 1.2 et la MIT sont toutes deux autorisées pour un code public ; l'EUPL reste proposée |
-| V2-24 | La version de MapLibre | Cycle 0 bis | MapLibre 6 (BSD-3), qui exige WebGL 2 ; le tableau équivalent (CA-TAB) sert de repli quand WebGL 2 manque. La maquette utilise la 4.7.1 : sans incidence sur ce qu'elle démontre |
+| Code | Décision | Quand | Proposition | Écartée | Sans réponse |
+|---|---|---|---|---|---|
+| V2-14 | Légifrance : fichiers LEGI sans compte, ou API PISTE (compte à créer par toi) | Avant le cycle 3 | Fichiers LEGI : calcul hors ligne, sans quota ni compte | L'API PISTE : un compte et un quota, pour des textes qui changent peu | Les échéances restent « à vérifier » et ne sont pas publiées (H10) |
+| V2-15 | Le territoire volontaire pour les données internes (A5) | Avant le cycle 4 | Une intercommunalité de Côte-d'Or, à trouver avec le porteur | Une commune seule : trop peu de données internes pour juger le cycle 4 | Le cycle 4 ne commence pas |
+| V2-16 | Symboles proportionnels pour les effectifs (arbitrage C3) | Accepté ; à revoir après les séances | Effectifs seulement, surface proportionnelle | Des aplats pour les effectifs : ils donnent plus de poids aux grandes communes peu peuplées | Les symboles restent tels qu'acceptés |
+| V2-17 | La typologie des acteurs en six rôles, jugée faible par toi | Cycle 1 | La remplacer par les sept familles de relations sourcées (`contenus/reseau.yaml`), déjà dans la fenêtre Acteurs | Garder les six rôles : une typologie que tu as jugée faible | Les six rôles restent dans les documents de la version 1, les sept familles dans le site |
+| V2-18 | Le nombre de questions dans la décision 45 (25) et dans le registre (27) | Prochaine relecture d'ATTENTES | Corriger la décision 45 d'après le registre (27) | Revenir à 25 questions : il faudrait retirer deux questions publiées | La décision 45 garde son chiffre, avec une note qui renvoie au registre |
+| V2-20 | Le code sans usage : `CarteTactique.svelte`, `SchemaLiens`, la route tactique, S306 non lue | Pendant la migration de la carte | Retirer après la parité, dans un commit à part, avec ton accord | Retirer tout de suite : on perdrait une référence avant la parité | Le code reste, sans usage |
+| V2-22 | Les ventes immobilières (DVF) sur l'étage public | Avant tout calque DVF | Aucune vente individuelle sur une page publique indexable (conditions de réutilisation de DVF : ni indexation, ni réidentification) ; des agrégats seulement ; durée de conservation à fixer (`recherches/verifications-geographiques.md`) | Les ventes au point sur l'étage public : contraire aux conditions de DVF | Aucun calque DVF |
+| V2-25 | Les sources bloquées faute de licence affichée : dotations (S364), bases fiscales (S363, forme B) | Cycle 1 | Selon la CNIL, une information publique se réutilise même sans licence affichée, en citant la source et la date (`recherches/verifications-identite-hebergement-droit.md`). À faire confirmer par un juriste, puis lever le blocage source par source | Attendre une licence affichée par le producteur : délai inconnu | Les deux sources restent bloquées |
+| V2-38 | Deux champs nouveaux dans le registre des indicateurs : `representations` et `calcul` (`reponses-aux-lacunes.md`, 7) | Avant le moteur d'analyse (C2) ; T0b-10 peut les prévoir dans les schémas | Les ajouter, au vocabulaire fermé, contrôlés par les schémas | Les déduire du type de l'indicateur à chaque usage : la règle serait éparpillée dans le code | Le registre ne change pas ; les schémas n'ont pas ces champs |
+| V2-39 | Deux réglages des méthodes d'analyse : le seuil de corrélation des « facteurs associés », et le nom des communes dans la concentration (`reponses-aux-lacunes.md`, 2) | Avant le moteur d'analyse (C2) | Seuil fixé par toi (seuil statistique) ; communes non nommées sur l'étage public, nommées dans l'atelier | Nommer les communes partout : la phrase deviendrait un classement (RG20) | Les facteurs associés ne s'affichent pas ; la concentration s'affiche sans noms |
+| V2-26 | La licence du code (D6) | Accepté (EUPL 1.2) | La recherche confirme que l'EUPL 1.2 et la MIT sont toutes deux autorisées pour un code public ; l'EUPL reste proposée | La MIT : plus courte, mais sans réciprocité | L'EUPL 1.2 s'applique |
 
 ## Ce que tu peux me donner, et qui accélère tout
 

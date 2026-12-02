@@ -1,0 +1,9 @@
+{
+  "name": "outils-maquette-v2",
+  "private": true,
+  "type": "module",
+  "description": "Captures et contrôles de la maquette v2 (puppeteer-core et Chrome installé, carte WebGL par SwiftShader)",
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

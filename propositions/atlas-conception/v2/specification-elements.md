@@ -19,13 +19,18 @@ une règle.
 
 | Référence | Rôle ici | Lecture |
 |---|---|---|
-| `v2/maquettes/salle.html`, `salle.js` (716 lignes), `salle.css`, `architecture.js` | Référence de comportement | En entier |
+| `v2/maquettes/salle.html`, `salle.js` (716 lignes le 27 novembre ; 741 après les corrections du 28), `salle.css`, `architecture.js` | Référence de comportement | En entier |
 | `v2/maquettes/donnees.js` et `construire_donnees.py` | Ce que la maquette embarque | Script en entier ; données contrôlées par lecture Python |
 | `donnees/sorties/site/` (fichiers publiés par la chaîne) | Sources exactes des éléments | Contrôles ciblés (forme des valeurs, états, classes, lectures) |
 | `proto/regles.py`, `proto/cartographie.py`, `proto/publication.py` | Sept états, classes, mots des états | Recherches ciblées |
 | `site/src/lib/composants/SalleDesCartes.svelte` (5 841 lignes) | Comportement actuel du site | Recherches ciblées : clavier, pointeur, molette, survol, légende, adresse, onglets, téléphone |
 | `site/src/lib/composants/Recherche.svelte`, `site/src/routes/+layout.svelte`, `site/src/lib/texte.js` | Recherche et CSV du site | Recherche en entier ; le reste par recherches |
 | `04-experience.md` (version 1) | Contexte partagé, grammaire, états, dispositions | En entier |
+
+**Date de la maquette décrite.** Le corps de ce document décrit la maquette du 27 novembre. Les renvois
+`salle.js:NNN` suivent sa numérotation d'alors (716 lignes). Les écarts corrigés le 28 novembre (section 6.1)
+sont marqués « corrigé (EMn) » là où le document disait « M échoue » ; les autres « M échoue » restent ouverts.
+Les numéros de ligne n'ont pas été relevés à nouveau sur la version corrigée.
 
 ### 1.3 Degré de vérification
 
@@ -42,13 +47,14 @@ une règle.
 - **Changer de lieu** : bouton « Entrer » du panneau, ou touche Entrée quand la carte a le focus. Le fil d'Ariane
   sert à remonter.
 - **Téléphone** : toucher = sélectionner ; la feuille du bas montre la commune et propose « Entrer ».
-- **Pas de double-clic** : la maquette le désactive (`salle.js:185-186`). Aucune fonction n'en dépend.
+- **Pas de double-clic** : la maquette le désactive (`salle.js:185-186` le 27 novembre, `200-201` après correction). Aucune fonction n'en dépend.
 - **Maj + clic** : ajoute un territoire à la comparaison (CA-CMP). Au toucher et au clavier, le bouton « Comparer »
   du panneau fait la même chose : aucun geste n'est seul à porter une fonction.
 - **Échap** : ferme ce qui est ouvert (dialogue, menu, liste de recherche, lieu ouvert), puis efface le filtre de
   classe, puis la sélection. Un seul niveau par appui.
-- **Aucun raccourci d'une seule lettre** actif partout (critère WCAG 2.1.4). Seuls Ctrl K et « / » ouvrent la
-  recherche.
+- **Aucun raccourci d'un seul caractère actif sur toute la page** (critère WCAG 2.1.4) : les chiffres, `l` et `c` ne
+  sont actifs qu'au focus de la carte ou de son panneau ; Ctrl K ouvre la recherche partout, « / » seulement au focus
+  de l'en-tête. Proposé, à valider par T (V2-30) : le site actuel les active sur toute la page.
 
 ### 1.5 Textes d'état communs
 
@@ -105,7 +111,7 @@ La couche publiée ne porte pas le code de l'état. Elle porte soit `{k, t, v}` 
   une lecture ; sept contiennent `{nom}` ; cinq n'ont qu'un côté (`dessus` seul pour
   `part-des-forets-et-milieux-semi-naturels`, `part-des-menages-d-une-personne`, `part-des-terres-agricoles`,
   `part-des-territoires-artificialises` ; `dessous` seul pour `taux-d-epargne-brute`) : de l'autre côté, aucune
-  lecture. M écrit alors « undefined » à la fin de la phrase (`salle.js:103`).
+  lecture. M écrivait alors « undefined » à la fin de la phrase (`salle.js:103`) : corrigé (EM3).
 
 ### 1.8 Tests : types et jeu de référence
 
@@ -116,15 +122,15 @@ inventée.
 
 | Cas | Territoire | Couche | Valeur publiée | Attendu |
 |---|---|---|---|---|
-| R1 | Montbard (21425) | `indice-de-vieillissement` | `{k: 4, t: "193"}` | Classe « 153 ou plus » |
-| R2 | CC du Montbardois (242101491) et Côte-d'Or | même couche | 174 et 100 | Deux chiffres de la synthèse |
-| R3 | Ancey (21013) | même couche | `{k: 0, t: "51"}` | Classe « Moins de 70 », teinte de la première classe |
-| R4 | Aloxe-Corton (21010) | même couche | `{m: "Non diffusé"}` | Traits ; « Non diffusé » |
-| R5 | Charmes (21146) | `vacance-de-plus-de-deux-ans-dans-le-parc-prive` | `{k: 0, t: "0,0"}` | Teinte de la classe 0 ; « 0,0 » |
-| R6 | Agencourt (21001) | même couche | `{m: "Secret statistique"}` | Traits ; mot repris tel quel |
-| R7 | Montigny-sur-Aube (21432) | `capacite-de-desendettement` | `{m: "Hors du champ"}` | Points ; « Hors du champ » |
-| R8 | Montbard | compétence `habitat` | `null` dans `par_commune` | « Aucune structure ne la déclare ici dans le registre » |
-| R9 | Montbard | compétence `eau` | deux porteurs (liste) | « Plusieurs structures », les deux nommées |
+| CT1 | Montbard (21425) | `indice-de-vieillissement` | `{k: 4, t: "193"}` | Classe « 153 ou plus » |
+| CT2 | CC du Montbardois (242101491) et Côte-d'Or | même couche | 174 et 100 | Deux chiffres de la synthèse |
+| CT3 | Ancey (21013) | même couche | `{k: 0, t: "51"}` | Classe « Moins de 70 », teinte de la première classe |
+| CT4 | Aloxe-Corton (21010) | même couche | `{m: "Non diffusé"}` | Traits ; « Non diffusé » |
+| CT5 | Charmes (21146) | `vacance-de-plus-de-deux-ans-dans-le-parc-prive` | `{k: 0, t: "0,0"}` | Teinte de la classe 0 ; « 0,0 » |
+| CT6 | Agencourt (21001) | même couche | `{m: "Secret statistique"}` | Traits ; mot repris tel quel |
+| CT7 | Montigny-sur-Aube (21432) | `capacite-de-desendettement` | `{m: "Hors du champ"}` | Points ; « Hors du champ » |
+| CT8 | Montbard | compétence `habitat` | `null` dans `par_commune` | « Aucune structure ne la déclare ici dans le registre » |
+| CT9 | Montbard | compétence `eau` | deux porteurs (liste) | « Plusieurs structures », les deux nommées |
 
 ### 1.9 Forme des fiches
 
@@ -165,7 +171,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Chargement | La fiche n'est pas encore là : le fil se construit depuis l'index des communes (commune → intercommunalité, champ `epci` des contours). Jamais de fil vide. |
 | Vide | Ne s'applique pas : le fil contient au moins « Côte-d'Or ». |
 | Erreur | Fiche illisible : même repli que le chargement, sans message (le fil reste juste). |
-| Indisponible | France et région : texte simple, pas un bouton, avec un texte pour les lecteurs d'écran « (pas encore disponible : un seul département chargé) ». La France entière dépend de la décision D9. |
+| Indisponible | France et région : texte simple, pas un bouton, avec un texte pour les lecteurs d'écran « (pas encore disponible : un seul département chargé) ». La France entière dépend de la décision D9 de la version 1. |
 | Permission | Ne s'applique pas (public). |
 | Souris | Clic sur un parent : intention `lieu` ; le lieu principal change ; la carte se recadre en 600 ms (0 ms si mouvement réduit). Le dernier élément n'est pas cliquable. |
 | Clavier | Tab sur chaque parent ; Entrée ou Espace l'active. |
@@ -261,7 +267,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | N'écrit rien ; pas d'entrée d'historique. |
 | Liens | Carte (image du canevas, `preserveDrawingBuffer`, `salle.js:137`), légende, couche courante, tableau, moteur de contexte (lien). |
 | Accessibilité | `aria-haspopup="menu"`, `aria-expanded`, `role="menu"` et `menuitem`, `aria-disabled`. Annonces : « Image téléchargée : {fichier}. », « Tableau téléchargé : {fichier}. », « Lien de la vue copié. ». Noms de fichiers : `{couche}-{lieu}.png` et `.csv`, sans date. |
-| Test | E (cas R1) : Tableau → fichier de 719 lignes (en-tête compris) ; ligne 21425 : `etat` = `valeur`, `valeur` = « 192,58 », `classe` = « 153 ou plus » ; ligne 21010 : `etat` = `non_diffuse_maille`, `valeur` vide. E (cas R5) : ligne 21146 : `etat` = `zero`, `valeur` = « 0 ». E : Image → la bande de légende contient les cinq classes et « Non diffusé (169) ». A : menu parcouru au clavier seul. |
+| Test | E (cas CT1) : Tableau → fichier de 719 lignes (en-tête compris) ; ligne 21425 : `etat` = `valeur`, `valeur` = « 192,58 », `classe` = « 153 ou plus » ; ligne 21010 : `etat` = `non_diffuse_maille`, `valeur` vide. E (cas CT5) : ligne 21146 : `etat` = `zero`, `valeur` = « 0 ». E : Image → la bande de légende contient les cinq classes et « Non diffusé (169) ». A : menu parcouru au clavier seul. |
 | Écart avec le site | Pas d'export dans `SalleDesCartes.svelte`. Le site exporte ailleurs l'image d'un graphique (`site/src/lib/image.js:80-150`), des CSV (pages comparer, indicateur, sources) et un document Word (`site/src/lib/docx.js`, kits « Produire » ; contenu exact à vérifier). |
 | Cycle | C1 (image, tableau, lien) ; fin du C1 (Word) ; C2 (diaporama). |
 
@@ -272,7 +278,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Rubrique | Spécification |
 |---|---|
 | Rôle | Entrer par une question (CH-QUEST) : choisir un thème (7), une question (27), puis la couche de la carte (1 à 4 par question). |
-| Données et source | `cartes/questions.json` → `themes.<thème>[]` : `id`, `nom`, `question`, `couches[]`, `lieux[]`, `politiques[]`, `series[]`, `vues[]` (registre `contenus/sous-themes.yaml`). Titre de chaque couche : `cartes/couches/<id>.json` → `titre`. Libellés des thèmes : absents du registre ; ceux de `salle.js:17-18` sont proposés par la maquette, à valider par T. Pastille de couleur du thème : teinte de la 4e classe de la première couche de la première question (`salle.js:313-314`). |
+| Données et source | `cartes/questions.json` → `themes.<thème>[]` : `id`, `nom`, `question`, `couches[]`, `lieux[]`, `politiques[]`, `series[]`, `vues[]` (registre `contenus/sous-themes.yaml`). Titre de chaque couche : `cartes/couches/<id>.json` → `titre`. Libellés des thèmes : `contenus/dimensions.yaml` (`nom` des sept dimensions, publiés dans `analyse.json` et `meta.json`) ; la maquette (`salle.js:17-18`) en affiche des formes courtes, à trancher par T (V2-10). Pastille de couleur du thème : teinte de la 4e classe de la première couche de la première question (`salle.js:313-314`). |
 | Module | CH-QUEST (contenu), PU-CTX (état) |
 | Chargement | CHG-1 : sept pastilles et quatre lignes en squelette. Changement de couche : CHG-2 sur la carte et la légende. |
 | Vide | Question sans aucune couche publiée : « Aucune couche publiée pour cette question pour l'instant. » La carte garde ses contours. |
@@ -307,7 +313,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Écrit `d` et `pol` (dans l'adresse en DI-ACT, `salle.js:55`) ; remplace. |
 | Liens | Carte (teintes des porteurs, `salle.js:194-209`), légende des porteurs, survol, panneau (« Qui tient quoi » et fiche d'institution), note de la frise, item période. |
 | Accessibilité | `aria-pressed` sur « Compétences », `aria-disabled` sur les deux autres. Les couleurs des porteurs (quatre teintes, coloriage des voisins) ne disent rien d'autre que « structures voisines » : le nom est toujours écrit dans le survol, la légende et le panneau. |
-| Test | C : `d=explorer`, clic sur « Compétences » → `d=acteurs`, `pol=mobilite`, légende titrée « Mobilité et transports ». C (cas R8) : `pol=habitat`, survol de Montbard → « Aucune structure ne la déclare ici dans le registre » (M écrit « non renseigné », `salle.js:249` : texte à unifier). C (cas R9) : `pol=eau` → Montbard en teinte « plusieurs structures », deux noms au panneau. |
+| Test | C : `d=explorer`, clic sur « Compétences » → `d=acteurs`, `pol=mobilite`, légende titrée « Mobilité et transports ». C (cas CT8) : `pol=habitat`, survol de Montbard → « Aucune structure ne la déclare ici dans le registre » (M écrit « non renseigné », `salle.js:249` : texte à unifier). C (cas CT9) : `pol=eau` → Montbard en teinte « plusieurs structures », deux noms au panneau. |
 | Écart avec le site | Le site a une « lecture » compétence (touche C ; adresse `l=competence&p=<politique>`, `SalleDesCartes.svelte:799-802`) ; la première compétence vient du thème (ligne 821). |
 | Cycle | LE-COMP : C1. LE-FIN et LE-RISQ : C3. |
 
@@ -316,7 +322,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Rubrique | Spécification |
 |---|---|
 | Rôle | Montrer une couche en aplat, le secret en motif, les calques de périmètre, les lieux de la question (au plus une couche de symboles), la sélection, la comparaison, le lieu principal ; en DI-ACT, qui tient la compétence. |
-| Données et source | **Contours** : M lit `brut_S002` (IGN) dans l'entrepôt, 698 communes, coordonnées à 4 décimales ; limites des intercommunalités et du département calculées (segment non partagé = limite, `construire_donnees.py:83-89`) ; centre de chaque commune (barycentre du plus grand polygone). **Spéc. :** tuiles PMTiles des contours publiées par CH-PUB (France entière : décision D9), séparées des valeurs. **Valeurs** : `cartes/couches/<couche>.json`. Pas de fond de plan (plan BD TOPO prévu au C1, `LISEZMOI.md`). **Ordre des calques** (`salle.js:151-166`) : fond ; aplat ; motif du secret ; contours (0,25 à 0,9 px) ; ressort d'un lieu ouvert (`--terre`, 2,2 px) ; intercommunalités (`--encre-2`, 1 à 2,2 px) ; département (`--encre`, 1,6 px) ; lieu principal (`--action`, 3,2 px) ; comparaison (tirets 2 / 1,2) ; survol (1,4 px) ; sélection (3,4 px) ; lieux (cercles de la couleur de la famille) ; lieu ouvert (anneau de 9 px). |
+| Données et source | **Contours** : M lit `brut_S002` (IGN) dans l'entrepôt, 698 communes, coordonnées à 4 décimales ; limites des intercommunalités et du département calculées (segment non partagé = limite, `construire_donnees.py:83-89`) ; centre de chaque commune (barycentre du plus grand polygone). **Spéc. :** tuiles PMTiles des contours publiées par CH-PUB (France entière : décision D9 de la version 1), séparées des valeurs. **Valeurs** : `cartes/couches/<couche>.json`. Pas de fond de plan (plan BD TOPO prévu au C1, `LISEZMOI.md`). **Ordre des calques** (`salle.js:151-166`) : fond ; aplat ; motif du secret ; contours (0,25 à 0,9 px) ; ressort d'un lieu ouvert (`--terre`, 2,2 px) ; intercommunalités (`--encre-2`, 1 à 2,2 px) ; département (`--encre`, 1,6 px) ; lieu principal (`--action`, 3,2 px) ; comparaison (tirets 2 / 1,2) ; survol (1,4 px) ; sélection (3,4 px) ; lieux (cercles de la couleur de la famille) ; lieu ouvert (anneau de 9 px). |
 | Module | PU-CARTE |
 | Chargement | Premier affichage : contours en `--donnees-sans`, puis les classes à l'arrivée des valeurs. Changement de couche : l'aplat précédent reste, à 50 % d'opacité, jusqu'aux nouvelles valeurs ; aucun indicateur tournant. M : tout est embarqué ; cadrage sur le lieu au chargement (`salle.js:168`). |
 | Vide | Couche sans aucune valeur : toutes les communes en motif d'état ; la légende le dit (3.4). Aucun lieu de la question dans la zone : une ligne dans la légende « Aucun lieu de ce type dans {zone}. » (le « plus proche, à N km » de v1 4.8 demande un calcul que la chaîne ne publie pas : à vérifier). |
@@ -329,9 +335,9 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Clic : `s`, remplace. Maj + clic : `cmp`, remplace. Lieu : `o` (**spéc.**, ajoute ; M : hors de l'adresse, remplace). Entrée : `l`, ajoute. Le cadre visible n'est pas dans l'état (v1 4.6). **Calques** : « Limites des intercommunalités » et « Lieux de la question », cochés par défaut ; M les applique hors du moteur (`salle.js:680`) et hors de l'adresse ; **spéc. :** intention `calque`, adresse `sans=epci,lieux`, remplace. |
 | Liens | Survol ; légende (classe allumée : les autres communes à 16 % d'opacité, `salle.js:151` et `216`) ; tableau du panneau (ligne allumée au survol) ; répartition (barre ↔ classe) ; panneau ; exporter ; lieux de la question (4.5) ; fil d'Ariane (recadrage). |
 | Accessibilité | Équivalent complet : « Voir la carte en tableau » (4.2). **Spéc. :** `role="region"`, `aria-roledescription="carte"`, nom « Carte : {couche}, par commune, Côte-d'Or » (comme `SalleDesCartes.svelte:1944` ; M n'a que `aria-describedby`, `salle.html:89-90`). Texte d'aide relié : « Flèches : passer à la commune voisine dans cette direction. Entrée : entrer dans la commune choisie. Échap : effacer la sélection. Maj et clic : ajouter à la comparaison. » La couleur n'est jamais seule : sélection = trait épais, comparaison = tirets, lieu principal = trait de couleur et épais, secret = motif. Contraste des traits sur les aplats foncés : à vérifier. Boutons de zoom de 36 px (`salle.css:89`). Mouvement réduit : cadrages et déplacements sans animation (`salle.js:122`, `280`) ; les boutons de zoom de MapLibre : à vérifier. |
-| Test | C (cas R3) : Ancey a la teinte de « Moins de 70 ». **M échoue** : elle est en `--donnees-sans` (1.7 ; `salle.js:211`). C (cas R5) : Charmes coloré, hors du filtre `secret`. C (cas R6) : Agencourt en traits. E : clic sur Montbard → `s=21425`, `history.length` inchangé, annonce « Montbard choisie. 193 pour 100 jeunes. Entrée pour y entrer. » ; Entrée (focus sur la carte) → `l=c:21425`, `history.length` + 1. E : double-clic sur Montbard → ni zoom ni changement de `l`. E : Maj + clic sur Semur-en-Auxois (21603) → `cmp=21603`, contour en tirets. U : `voisinDans("21425", 1, 0)` renvoie une commune dont le centre est à l'est de celui de Montbard. |
+| Test | C (cas CT3) : Ancey a la teinte de « Moins de 70 ». M échouait : elle était en `--donnees-sans` (1.7 ; `salle.js:211`) ; corrigé (EM1). C (cas CT5) : Charmes coloré, hors du filtre `secret`. C (cas CT6) : Agencourt en traits. E : clic sur Montbard → `s=21425`, `history.length` inchangé, annonce « Montbard choisie. 193 pour 100 jeunes. Entrée pour y entrer. » ; Entrée (focus sur la carte) → `l=c:21425`, `history.length` + 1. E : double-clic sur Montbard → ni zoom ni changement de `l`. E : Maj + clic sur Semur-en-Auxois (21603) → `cmp=21603`, contour en tirets. U : `voisinDans("21425", 1, 0)` renvoie une commune dont le centre est à l'est de celui de Montbard. |
 | Écart avec le site | Carte en SVG (`SalleDesCartes.svelte:1939-1950`), déplacement et pincement maison (lignes 698-749), molette vers le pointeur (754-768). Un clic sur une commune **change de page** (`goto`, ligne 747) : clic = changer de lieu, contraire à C4. Flèches = déplacer (943-946) ; 0 = recadrer ; L = lieux (939). Niveaux « Intercommunalités / Communes » (2125-2128), quartiers IRIS, calques (relief, sol, carreaux), plan BD TOPO (868-869) : absents de M. Deux motifs pour les états (1953-1958, 577). |
-| Cycle | C0b (essai MapLibre et PMTiles, E-01) ; C1 (mise en service, plan BD TOPO). |
+| Cycle | C0b (essai MapLibre et PMTiles, G1) ; C1 (mise en service, plan BD TOPO). |
 
 ### 3.4 `legende` : la légende
 
@@ -351,7 +357,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Écrit la classe allumée. **Spéc. :** dans l'adresse (`k=<indice>`), remplace (M : hors de l'adresse). |
 | Liens | Carte (estompage), répartition (même classe, `aria-pressed` synchronisé), « Où ? » (3.9), image exportée (légende dessinée), tableau de la carte (colonne Classe). |
 | Accessibilité | Nom « Légende : {titre} ». Annonce au filtre : « {libellé} : {n} communes allumées. » Chaque ligne a un libellé et un effectif : la teinte n'est pas seule. Défile au-delà de la hauteur de la carte moins 120 px (`salle.css:82`). |
-| Test | C (cas R1) : cinq lignes « Moins de 70 » (103), « De 70 à moins de 92 » (106), « De 92 à moins de 115 » (107), « De 115 à moins de 153 » (108), « 153 ou plus » (105), puis « Non diffusé » (169) en traits. C : clic sur « Moins de 70 » → classe 0 ; Ancey pleine, Montbard à 16 %. **M échoue** : la ligne porte `data-classe="1"` et allume les communes de « De 70 à moins de 92 ». E (375 px) : source visible légende repliée. |
+| Test | C (cas CT1) : cinq lignes « Moins de 70 » (103), « De 70 à moins de 92 » (106), « De 92 à moins de 115 » (107), « De 115 à moins de 153 » (108), « 153 ou plus » (105), puis « Non diffusé » (169) en traits. C : clic sur « Moins de 70 » → classe 0 ; Ancey pleine, Montbard à 16 %. M échouait : la ligne portait `data-classe="1"` et allumait les communes de « De 70 à moins de 92 » ; corrigé (EM1). E (375 px) : source visible légende repliée. |
 | Écart avec le site | Légende repliable (bouton), non filtrable par classe ; deux motifs ; porteurs cliquables ; « Chargement… » ; pastille de provenance ; source toujours visible (`SalleDesCartes.svelte:2288-2334`). |
 | Cycle | C1. |
 
@@ -373,7 +379,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Aucun effet, aucune entrée d'historique. |
 | Liens | Trait de survol sur la commune ; ligne du tableau du panneau allumée (`[data-code]`, `salle.js:255`). Le commentaire de M dit que la barre de la répartition s'allume aussi : c'est faux (les barres portent `data-classe`). **Spéc. :** la barre de la classe de la commune survolée prend un contour. |
 | Accessibilité | `aria-hidden="true"` (`salle.html:91`) : contenu redondant avec le panneau et les annonces. |
-| Test | C : survol d'Aloxe-Corton (cas R4) → « Aloxe-Corton », « Indice de vieillissement : Non diffusé », sans unité. C (cas R8) → texte du non déclaré. E (DI-DIAG, Montbard choisie) : survol de Montbard → la ligne 21425 du tableau porte la classe `allume`. |
+| Test | C : survol d'Aloxe-Corton (cas CT4) → « Aloxe-Corton », « Indice de vieillissement : Non diffusé », sans unité. C (cas CT8) → texte du non déclaré. E (DI-DIAG, Montbard choisie) : survol de Montbard → la ligne 21425 du tableau porte la classe `allume`. |
 | Écart avec le site | Fiche de survol plus riche (`SalleDesCartes.svelte:2131-2182`) : rang, nom, couche, valeur, unité, `o`, phrase d'action ; lieux, zones, quartiers ; passe à gauche quand le pointeur vise le coin droit. |
 | Cycle | C1. |
 
@@ -396,7 +402,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Entrer : `l`, **ajoute**. Comparer : `cmp`, remplace. |
 | Liens | Carte (sélection, lieu principal), fil d'Ariane, tableau des comparés, dialogue de comparaison, exporter. |
 | Accessibilité | Panneau nommé « Panneau : {nom} » (M : « Panneau du territoire »). Grille de trois chiffres : une colonne sous 360 px de largeur de panneau (zoom 200 %). |
-| Test | U (cas R1) : « Indice de vieillissement à Montbard : 193 pour 100 jeunes (2023). On y compte plus de personnes de 65 ans ou plus que de jeunes de moins de 20 ans. » U (cas R4) : « Aloxe-Corton, indice de vieillissement (2023) : « Non diffusé ». Trop peu de cas pour publier une valeur sûre à cette échelle. » (M met le mot en minuscules, `salle.js:100`) U : lecture d'une couche à `{nom}` (`evolution-annuelle-moyenne-de-la-population`) → aucun « {nom} » dans la phrase (**M échoue**, `salle.js:103`) ; valeur égale au seuil → pas de lecture (M dit « augmente »). U : Le Val-Larrey (21272) → « au Val-Larrey ». C (cas R2) : chiffres 193, 174, 100. C : `l=c:21425` → pas de bouton « Entrer ». |
+| Test | U (cas CT1) : « Indice de vieillissement à Montbard : 193 pour 100 jeunes (2023). On y compte plus de personnes de 65 ans ou plus que de jeunes de moins de 20 ans. » U (cas CT4) : « Aloxe-Corton, indice de vieillissement (2023) : « Non diffusé ». Trop peu de cas pour publier une valeur sûre à cette échelle. » (M met le mot en minuscules, `salle.js:100`) U : lecture d'une couche à `{nom}` (`evolution-annuelle-moyenne-de-la-population`) → aucun « {nom} » dans la phrase (**M échoue**, `salle.js:103`) ; valeur égale au seuil → pas de lecture (M dit « augmente »). U : Le Val-Larrey (21272) → « au Val-Larrey ». C (cas CT2) : chiffres 193, 174, 100. C : `l=c:21425` → pas de bouton « Entrer ». |
 | Écart avec le site | Onglet « L'essentiel » (`SalleDesCartes.svelte:2375-2389`) ; phrase calculée côté serveur (`site/src/lib/server/territoire.js:147-149`). |
 | Cycle | C0b (provenance, phrase) ; C1. |
 
@@ -440,7 +446,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Aucun effet ; l'ouverture n'est pas dans l'adresse. |
 | Liens | Légende (même source), exporter (méthode reprise dans le CSV, colonne `source`), pages de Sources et méthode (ES-SM). |
 | Accessibilité | `<details>` et `<summary>` natifs : « ③ Exploration : méthode, sources, limites ». |
-| Test | C (cas R1) : contient « Cinq classes à effectifs voisins, établies sur les communes du département » et « Source : INSEE · millésime 2023 · fiche de l'indicateur : d05-indice-de-vieillissement ». E : le lien mène à une page qui répond (statut 200). |
+| Test | C (cas CT1) : contient « Cinq classes à effectifs voisins, établies sur les communes du département » et « Source : INSEE · millésime 2023 · fiche de l'indicateur : d05-indice-de-vieillissement ». E : le lien mène à une page qui répond (statut 200). |
 | Écart avec le site | Le site a la pastille de provenance (`Provenance`, `SalleDesCartes.svelte:2314`) et les pages de sources ; détail du panneau à vérifier. |
 | Cycle | C0b. |
 
@@ -462,7 +468,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | « Où ? » : classe, remplace. Les deux autres : aucun effet. DI-ACT : `pol`, remplace. |
 | Liens | Légende et répartition (classe), explication, carte, fiche d'institution, lieux de la question (rôles). |
 | Accessibilité | Nom accessible complet : « Où ? Les communes de la même classe ». Défilement doux, ou immédiat si mouvement réduit (`salle.js:666-667`). |
-| Test | C (cas R1, question `population/ages`) : la réponse liste « Petite enfance, social et santé » ; pour Montbard, `social` vaut `null` → « Aucune structure ne la déclare ici dans le registre » ; puis trois rôles, dont « Accompagnent les familles et l'autonomie : Protection maternelle et infantile, maison départementale de l'autonomie. » C (cas R3) : « Où ? » à Ancey → classe 0 allumée (**M échoue**). |
+| Test | C (cas CT1, question `population/ages`) : la réponse liste « Petite enfance, social et santé » ; pour Montbard, `social` vaut `null` → « Aucune structure ne la déclare ici dans le registre » ; puis trois rôles, dont « Accompagnent les familles et l'autonomie : Protection maternelle et infantile, maison départementale de l'autonomie. » C (cas CT3) : « Où ? » à Ancey → classe 0 allumée (M échouait ; corrigé, EM1). |
 | Écart avec le site | Le site a l'onglet « Acteurs » et la fenêtre « Acteurs » (`FenetreActeurs.svelte`) ; la fermeture par trois questions est nouvelle. |
 | Cycle | C1. |
 
@@ -484,7 +490,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | Classe ; remplace (**spéc. :** dans l'adresse). |
 | Liens | Légende, carte, survol (contour de la barre, 3.5), « Où ? ». |
 | Accessibilité | Le repère est un trait (une forme). **Spéc. :** la note dit « le trait sous la barre » ; M dit « le trait orange » (`salle.js:436`), couleur seule. Libellés raccourcis (« 70–92 »). |
-| Test | C (cas R1) : cinq barres 103, 106, 107, 108, 105 et une barre « Non diffusé » 169 ; trait sous « 153 ou plus » (**M** le met sous « De 115 à moins de 153 »). E : clic sur la première barre → la première ligne de la légende passe à `aria-pressed="true"`, adresse `k=0`. |
+| Test | C (cas CT1) : cinq barres 103, 106, 107, 108, 105 et une barre « Non diffusé » 169 ; trait sous « 153 ou plus » (M le mettait sous « De 115 à moins de 153 » ; corrigé, EM1). E : clic sur la première barre → la première ligne de la légende passe à `aria-pressed="true"`, adresse `k=0`. |
 | Écart avec le site | `EspaceAnalyse.svelte` (`architecture.js:65`) non lu : à vérifier. |
 | Cycle | C1. |
 
@@ -505,8 +511,8 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Toucher | Toucher le bouton du nom. |
 | Contexte et historique | Sélection : remplace. Le tri reste dans la vue, hors de l'adresse. |
 | Liens | Carte (survol dans les deux sens), dialogue de comparaison (groupe), Maj + clic (4.4). |
-| Accessibilité | `<caption>` « Territoires comparés : {couche} » (M : un `h3`). **Ordre par défaut (spéc.) :** la commune, puis les autres par ordre alphabétique ; M trie d'emblée par valeur décroissante (`salle.js:443`), ce qui affiche un classement sans que l'utilisateur l'ait demandé (RG20). Les états vont en fin de liste dans les deux sens (M les met en tête en tri croissant). |
-| Test | C (cas R1, semblables) : Montbard, Châtillon-sur-Seine, Nuits-Saint-Georges, Semur-en-Auxois, puis CC du Montbardois (174) et Côte-d'Or (100). C (voisines) : la liste contient Arrans, Crépand et Marmagne (**M échoue**). U : tri croissant → « Non diffusé » en dernier. |
+| Accessibilité | `<caption>` « Territoires comparés : {couche} » (M : un `h3`). **Ordre par défaut (spéc.) :** la commune, puis les autres par ordre alphabétique ; M triait d'emblée par valeur décroissante (`salle.js:443`), ce qui affichait un classement sans que l'utilisateur l'ait demandé (RG20) ; corrigé (EM5). Les états vont en fin de liste dans les deux sens (M les met en tête en tri croissant). |
+| Test | C (cas CT1, semblables) : Montbard, Châtillon-sur-Seine, Nuits-Saint-Georges, Semur-en-Auxois, puis CC du Montbardois (174) et Côte-d'Or (100). C (voisines) : la liste contient Arrans, Crépand et Marmagne (M échouait ; corrigé, EM9). U : tri croissant → « Non diffusé » en dernier. |
 | Écart avec le site | Page « Comparer » du site, avec export CSV (`site/src/routes/comparer/+page.svelte:87`) : comportement à vérifier. |
 | Cycle | C1. |
 
@@ -542,7 +548,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Chargement | Deux fichiers : CHG-1. |
 | Vide | Aucune compétence déclarée : « Aucune compétence du registre n'est déclarée. » (`salle.js:492`). Type sans relation : non listé. |
 | Erreur | ERR. |
-| Indisponible | Fiche non publiée : « La fiche de {nom} n'est pas encore publiée. » **M montre la CC du Montbardois pour toute institution** (`salle.js:530`) : voir le test. |
+| Indisponible | Fiche non publiée : « La fiche de {nom} n'est pas encore publiée. » M montrait la CC du Montbardois pour toute institution (`salle.js:530`) ; corrigé (EM2) : le panneau dit que la fiche n'est pas embarquée. |
 | Permission | Ne s'applique pas (public). |
 | Souris | « Entrer » : `l=e:242101491`, ajoute. Clic sur une compétence : `pol`. Clic sur une structure : M choisit la première compétence qu'elle porte (`salle.js:662`), sans rien dire si aucune ; la note dit pourtant « Cliquer une structure allume son périmètre ». **Spéc. :** le clic souligne son périmètre sur la carte ; sans périmètre connu : « Périmètre non publié pour {nom}. » Groupes repliables ; « Exerce pour les communes » ouvert ; 14 lignes, puis **spéc. :** un bouton « Voir les {n} autres » (M : texte « et {n} autres »). |
 | Clavier | Boutons et résumés. |
@@ -550,7 +556,7 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | `l` (ajoute), `pol` (remplace) ; le périmètre souligné reste dans la vue. |
 | Liens | Carte, lentille, « (fiche) » de 3.9, fil d'Ariane. |
 | Accessibilité | Symboles de certitude ● § ◐ ≈ ? : M donne le sens en `title` seulement (`salle.js:496`). **Spéc. :** symbole masqué aux lecteurs d'écran et mot en texte caché (« inscrite dans un registre public », « prévue par la loi », « déclarée », « déduite », « incertaine »). |
-| Test | C : `d=acteurs`, `l=e:242101491`, sans sélection → « CC du Montbardois », « 9 981 habitants », « 33 communes membres », « SIREN 242101491 » ; groupe « Exerce pour les communes (28) » ouvert. E : Dijon (21231) en DI-ACT, « (fiche) » de Dijon Métropole → le panneau ne montre pas la CC du Montbardois (**M échoue**). |
+| Test | C : `d=acteurs`, `l=e:242101491`, sans sélection → « CC du Montbardois », « 9 981 habitants », « 33 communes membres », « SIREN 242101491 » ; groupe « Exerce pour les communes (28) » ouvert. E : Dijon (21231) en DI-ACT, « (fiche) » de Dijon Métropole → le panneau ne montre pas la CC du Montbardois (M échouait ; corrigé, EM2). |
 | Écart avec le site | `FenetreActeurs.svelte`, `ChaineActeurs.svelte` (`architecture.js:68`) : non relus ici. |
 | Cycle | C1. |
 
@@ -572,9 +578,9 @@ code. Quand la spécification reprend la maquette sans changement, la rubrique l
 | Contexte et historique | **Spéc. :** `per=<début>-<fin>` dans l'adresse ; remplace. |
 | Liens | Série (Explorer et Diagnostiquer), carte (quand une couche aura plusieurs millésimes), item période du bandeau. |
 | Accessibilité | `<footer aria-label="Temps">` ; noms « Début de la période », « Fin de la période ». |
-| Test | C : début sur 1990 → la série commence en 1990 et l'année affichée vaut 1990 (**M échoue** sur l'année affichée) ; adresse `per=1990-2023`. A : NVDA lit « Début de la période, 1990 ». |
+| Test | C : début sur 1990 → la série commence en 1990 et l'année affichée vaut 1990 (**M échoue** sur l'année affichée : EM13, ouvert) ; adresse `per=1990-2023`. A : NVDA lit « Début de la période, 1990 ». |
 | Écart avec le site | `SalleDesCartes.svelte` n'a ni frise ni curseur (aucune occurrence). |
-| Cycle | C1. |
+| Cycle | C1 (proposé, à valider par T : V2-34 ; la version 1 disait C2). |
 
 ### 3.15 `feuille` : le panneau au téléphone
 
@@ -675,7 +681,7 @@ l'état les applique, écrit l'adresse, puis tout se redessine (`rendre`, `salle
 | Contexte et historique | Sélection : remplace. Après le choix, le focus va au titre du panneau. |
 | Liens | Carte, panneau, légende (classes), tableau CSV (mêmes colonnes). |
 | Accessibilité | Dialogue nommé ; `<caption>` ; `<th scope="col">` ; tableau défilant (60 % de la hauteur, `salle.css:155`). |
-| Test | C (cas R3) : la ligne d'Ancey indique « Moins de 70 » (**M** : « — »). E : ouvrir, aller à Montbard au clavier, Entrée → dialogue fermé, `s=21425`. A : axe-core sans violation dans le dialogue. |
+| Test | C (cas CT3) : la ligne d'Ancey indique « Moins de 70 » (M affichait « — » ; corrigé, EM1). E : ouvrir, aller à Montbard au clavier, Entrée → dialogue fermé, `s=21425`. A : axe-core sans violation dans le dialogue. |
 | Écart avec le site | Rien dans la salle du site ; les graphiques du site ont « Voir les données en tableau » (`graphiques/Tableau.svelte`). |
 | Cycle | C0b. |
 
@@ -852,7 +858,7 @@ maquette quand elle diffère de la spécification.
 | Touche | Élément | Effet | Contexte | Hist. | M |
 |---|---|---|---|---|---|
 | Ctrl K, Cmd K | Partout | Focus dans la recherche | — | — | — |
-| / | Partout hors d'un champ | Focus dans la recherche | — | — | Absent |
+| / | Au focus de l'en-tête (proposé, V2-30 ; le site l'active partout hors d'un champ) | Focus dans la recherche | — | — | Absent |
 | ↓, ↑ | Recherche | Option active | — | — | — |
 | Entrée | Recherche | Choisit l'option active, sinon la première | selon le type | R ou A | — |
 | Échap | Recherche | Ferme la liste, puis vide le champ | — | — | Ferme seulement |
@@ -934,7 +940,7 @@ fiche n'est pas embarquée, mais le périmètre n'est pas encore souligné. Les 
 
 ### 6.2 Ce que la maquette simule ou restreint (déclaré dans `LISEZMOI.md`)
 
-- Un seul département (les contours de la Côte-d'Or) ; la France entière dépend de D9.
+- Un seul département (les contours de la Côte-d'Or) ; la France entière dépend de la décision D9 de la version 1.
 - Aucun fond de plan ; plan BD TOPO au C1.
 - Index de recherche embarqué, sans anciennes communes ni codes postaux.
 - Une seule fiche d'institution (CC du Montbardois) ; 37 fiches de communes (CC du Montbardois, Dijon, trois
@@ -942,7 +948,7 @@ fiche n'est pas embarquée, mais le périmètre n'est pas encore souligné. Les 
 - Garder et Préparer : permission expliquée, rien n'est enregistré.
 - Export Word, lentilles Finances et Risques : visibles et inertes, avec leur cycle.
 - Frise : elle règle les séries ; la carte n'a qu'un millésime.
-- Historique des compétences : registre en vigueur seul (modèle bitemporel au C1).
+- Historique des compétences : registre en vigueur seul (modèle bitemporel proposé au cycle 0 bis, T0b-13).
 
 ### 6.3 Ce que la maquette ne fait pas encore (demandé par cette spécification)
 
@@ -974,8 +980,8 @@ fiche n'est pas embarquée, mais le périmètre n'est pas encore souligné. Les 
 | PV12 | Fichier qui donne le code Sxxx d'une couche (la couche ne porte que « INSEE ») | `registres/indicateurs_prototype.yaml`, par la `fiche` |
 | PV13 | « Le plus proche, à N km » quand un lieu manque : la chaîne publie-t-elle cette donnée ? | `cartes/acteurs.json`, `bilan` |
 | PV14 | Comportement du site pour la répartition, la page « Comparer », la fiche d'institution et l'extrait Word | `EspaceAnalyse.svelte`, `routes/comparer`, `FenetreActeurs.svelte`, `docx.js` |
-| PV15 | Affichage du nom d'un élu dans son rôle public sur la fiche d'institution (RG31) | Décision de T |
-| PV16 | Choix proposés par ce document : deux motifs d'état, menu « Plus », Maj + flèches, Maj + Entrée, ↑ et ↓ sur la poignée, Maj + glisser réservé au lasso, question par défaut, aucune présélection | Décision de T |
+| PV15 | Affichage du nom d'un élu dans son rôle public sur la fiche d'institution (RG31) | Décision de T (V2-28) |
+| PV16 | Choix proposés par ce document : deux motifs d'état, menu « Plus », Maj + flèches, Maj + Entrée, ↑ et ↓ sur la poignée, Maj + glisser réservé au lasso, question par défaut, aucune présélection | Décision de T (V2-29) |
 
 ## 8. Bilan
 
@@ -985,5 +991,6 @@ fiche n'est pas embarquée, mais le périmètre n'est pas encore souligné. Les 
 - **Écarts de la maquette : 26** (6.1), dont cinq graves : classes décalées d'un rang (un zéro y paraît sans donnée),
   fiche d'institution fausse, lectures cassées, phrase d'état unique, tableau trié par valeur d'emblée.
 - **Points à vérifier : 16** (section 7), dont 9 sur MapLibre et le toucher, à régler par un essai dans un navigateur,
-  et 2 décisions de T (PV15, PV16).
+  et 2 décisions de T (PV15, PV16). Les essais sont N1 à N3 de `plan-essais.md` (section 7) ; les décisions, V2-28 et
+  V2-29.
 - Rien n'a été exécuté dans un navigateur pour ce document.

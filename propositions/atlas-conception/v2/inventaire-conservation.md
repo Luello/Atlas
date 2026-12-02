@@ -75,7 +75,7 @@ Les cycles sont ceux de la version 1 (`07-technique-et-feuille-de-route.md`, sec
 Elle suit le modèle de connaissances de la version 1 (`02-modele-de-connaissances.md`) : **objet** (Territoire,
 Équipement, Infrastructure, Service, Zonage, Valeur, Institution, Personne, Mandat, Compétence, Réglementation,
 Dispositif, Document stratégique, Politique publique, Projet, Financement, Décision, Événement), **question** de
-`contenus/sous-themes.yaml` (27 questions, citées par leur identifiant, par exemple `population.evolution`),
+`contenus/sous-themes.yaml` (27 questions, citées par leur identifiant `theme/question`, par exemple `population/evolution`),
 **couche** ou **capacité** (lentille, comparer, temps, analyse spatiale, export, dossier).
 
 ## 1. Les 104 sources sous contrat
@@ -86,110 +86,110 @@ par T** (décision citée).
 
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
-| S001 | Référentiel géographique (COG 2026, EPCI, populations de référence) | INSEE, DGCL ; paquet Etalab | chargée et publiée | C, I, P, V1 | Territoire (référentiel, table de passage de 36 961 anciens codes) · toutes les questions · sélecteur, fil d'Ariane | C0b (v1 : « identifiants et contrats d'abord ») |
+| S001 | Référentiel géographique (COG 2026, EPCI, populations de référence) | INSEE, DGCL ; paquet Etalab | chargée et publiée | C, I, P, V1 | Territoire (référentiel, table de passage de 36 961 codes, dont 1 992 anciens codes) · toutes les questions · sélecteur, fil d'Ariane | C0b (v1 : « identifiants et contrats d'abord ») |
 | S002 | Contours des communes 2026 (100 m) | data.gouv.fr, d'après Admin Express (IGN) ; ODbL | chargée et publiée (fond de carte ; identifiant cité seulement dans `meta.json`) | C, I, V1 | Territoire (géométrie) · tuiles des communes | C0b (v1 : tuiles PMTiles) |
 | S015 | Grille communale de densité à 7 niveaux | INSEE | chargée et publiée | C, I | Territoire (attribut) · groupes de semblables · comparer | C0b (parité) |
-| S023 | Recensement 2023, population par sexe et âge (POP1) | INSEE | chargée et publiée | C, N, I | Valeur · `population.evolution`, `population.ages` · aplats, répartitions | C0b (parité) |
-| S024 | Populations municipales, 1968 à 2023 | INSEE | chargée et publiée | C, N, I | Valeur (série) · `population.evolution` · aplat, temps | C0b (parité) |
-| S025 | Série historique du recensement (naissances et décès entre deux recensements) | INSEE | chargée et publiée | C, A, N, I, P | Valeur · `population.evolution` | C0b (parité) |
-| S026 | Recensement 2023, déplacements domicile-travail | INSEE | chargée et publiée | C, N, I | Valeur · `economie.navettes`, `services.deplacements` | C0b (parité) |
-| S027 | Recensement 2023, emploi au lieu de travail | INSEE | chargée et publiée | C, N, I | Valeur · `economie.emploi` · jauge du bandeau (concentration d'emploi) | C0b (parité) |
-| S028 | Naissances domiciliées | INSEE | chargée et publiée | C, A, N, I, P | Valeur · `population.evolution` ; piste « élèves et naissances » (`cohesion.formation`) | C0b (parité) ; piste au C1 (proposé) |
-| S029 | Recensement 2023, population active | INSEE | chargée et publiée | C, N, I | Valeur · `economie.navettes` | C0b (parité) |
-| S030 | Recensement 2023, ménages et couples | INSEE | chargée et publiée | C, N, I | Valeur · `population.menages` | C0b (parité) |
-| S032 | Recensement 2023, familles | INSEE | chargée et publiée | C, N, I | Valeur · `population.menages` | C0b (parité) |
-| S033 | Revenus localisés (Filosofi), commune | INSEE | chargée et publiée | C, A, N, I, P | Valeur · `cohesion.revenus` · jauge (taux de pauvreté) | C0b (parité) |
-| S034 | Foyers allocataires des Caf par prestation | Cnaf | chargée et publiée (par le registre des indicateurs) | C, N, I | Valeur · `population.ages`, `cohesion.revenus`, `logement.acces` · kit ABS | C0b (parité) |
-| S042 | Établissements et effectifs salariés (Flores), 17 secteurs | INSEE | chargée et publiée | C, N, I | Valeur · `economie.emploi` | C0b (parité) |
-| S049 | Créations d'entreprises (SIDE) | INSEE | chargée et publiée | C, N, I | Valeur · `economie.entreprises` | C0b (parité) |
-| S065 | Recensement 2023, logement | INSEE | chargée et publiée | C, N, I | Valeur · `logement.parc`, `population.menages` | C0b (parité) |
-| S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | chargée et publiée | C, N, I | Valeur · `logement.parc` · jauge (vacance) ; piste « vacance qui dure » construite à la commune | C0b (parité) ; à l'IRIS au C1 (proposé) |
-| S068 | Logements autorisés et commencés (Sitadel, séries communales) | SDES | chargée et publiée | C, N, I | Valeur · `logement.construction` | C0b (parité) |
-| S069 | Statistiques DVF (ventes et prix par commune) | Etalab, d'après la DGFiP | chargée et publiée | C, N, I, P, V1 | Valeur · `logement.acces` | C0b (parité) |
-| S071 | Diagnostics de performance énergétique (DPE) | ADEME | chargée et publiée | C, N, I, P | Valeur · `logement.energie` (étiquettes F et G) | C0b (parité) |
-| S075 | Communes et inventaire SRU | Ministère de la Transition écologique | chargée et publiée | C, N, I, P | Valeur, Dispositif · `logement.acces` | C0b (parité) |
-| S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | chargée et publiée | C, N, I, P, V1 | Valeur · `environnement.foncier`, `logement.construction` · jauge ; kit artificialisation | C0b (parité) |
-| S079 | Sites de Cartofriches | Cerema | chargée et publiée (comptes par commune ; positions non posées sur la carte, T) | C, N, I, P | Zonage ou lieu · `environnement.foncier` | C0b (parité) ; positions au C2 (proposé) |
-| S085 | Base permanente des équipements 2025 (nombres par commune) | INSEE | chargée et publiée | C, N, I, P, V1 | Équipement (compté) · `population.ages`, `services.soins`, `services.proximite` | C0b (parité) ; version géolocalisée au C2 (v1), voir 2.2 |
-| S096 | Accessibilité potentielle localisée (APL) aux généralistes | DREES | chargée et publiée | C, N, I, P, V1 | Valeur · `services.soins` · jauge | C0b (parité) |
-| S105 | Annuaire de l'éducation | Éducation nationale | chargée et publiée | C, N, I, V1 | Équipement (UAI) · `cohesion.formation`, `services.proximite` | C0b (parité) |
-| S106 | Effectifs d'élèves par école | DEPP | chargée et publiée | C, N, I, V1 | Valeur, Équipement · `cohesion.formation` | C0b (parité) |
-| S111 | Recensement 2023, diplômes et formation | INSEE | chargée et publiée | C, N, I | Valeur · `cohesion.formation` | C0b (parité) |
-| S112 | Délinquance enregistrée par commune | SSMSI | chargée et publiée | C, N, I | Valeur · `cohesion.droit` · flèches de hausse et de baisse | C0b (parité) |
-| S116 | Arrêtés de catastrophe naturelle (GASPAR) | Ministère de la Transition écologique (Géorisques) | chargée et publiée | C, N, I, V1 | Événement · `environnement.risques` | C0b (parité) ; « ce qui a changé » au C3 (v1) |
-| S117 | Risques majeurs par commune (GASPAR, DDRM) | idem | chargée et publiée | C, N, I, V1 | Zonage (à la commune) · `environnement.risques` · kit risques | C0b (parité) |
-| S133 | Consommation d'électricité et de gaz par commune | Agence ORE | chargée et publiée | C, N, I | Valeur · `environnement.energie`, `logement.energie` | C0b (parité) |
-| S135 | Registre des installations de production d'électricité | ODRÉ (RTE, Enedis…) | chargée et publiée | C, N, I | Équipement, Valeur · `environnement.energie` | C0b (parité) |
-| S148 | Haut et très haut débit fixe | Arcep | chargée et publiée | C, N, I, V1 | Valeur · `services.proximite` | C0b (parité) |
-| S151 | Comptes des communes (OFGL) | OFGL, DGCL, DGFiP | chargée et publiée | C, N, I, P, V1 | Financement · `institutions.finances` · jauge (épargne brute) ; kit ROB | C0b (parité) |
-| S209 | Projets aidés (DETR, DSIL, DPV, DSID) | DGCL | chargée et publiée | C, N, I, P, V1, S | Projet, Financement (relation « argent ») · `institutions.etat` · kit subvention | C0b (parité) ; relations au C1 (proposé) |
-| S210 | Impôt sur le revenu par collectivité (IRCOM) | DGFiP | chargée et publiée | C, N, I, P, V1 | Valeur · `cohesion.revenus` | C0b (parité) |
-| S301 | Répertoire national des élus, conseillers municipaux | Ministère de l'Intérieur | chargée et publiée | C, N, I, V1 | Personne, Mandat · `institutions.democratie` · fenêtre Acteurs, organigramme | C0b (parité) ; fiche d'objet au C1 (v1) |
+| S023 | Recensement 2023, population par sexe et âge (POP1) | INSEE | chargée et publiée | C, N, I | Valeur · `population/evolution`, `population/ages` · aplats, répartitions | C0b (parité) |
+| S024 | Populations municipales, 1968 à 2023 | INSEE | chargée et publiée | C, N, I | Valeur (série) · `population/evolution` · aplat, temps | C0b (parité) |
+| S025 | Série historique du recensement (naissances et décès entre deux recensements) | INSEE | chargée et publiée | C, A, N, I, P | Valeur · `population/evolution` | C0b (parité) |
+| S026 | Recensement 2023, déplacements domicile-travail | INSEE | chargée et publiée | C, N, I | Valeur · `economie/navettes`, `services/deplacements` | C0b (parité) |
+| S027 | Recensement 2023, emploi au lieu de travail | INSEE | chargée et publiée | C, N, I | Valeur · `economie/emploi` · jauge du bandeau (concentration d'emploi) | C0b (parité) |
+| S028 | Naissances domiciliées | INSEE | chargée et publiée | C, A, N, I, P | Valeur · `population/evolution` ; piste « élèves et naissances » (`cohesion/formation`) | C0b (parité) ; piste au C1 (proposé) |
+| S029 | Recensement 2023, population active | INSEE | chargée et publiée | C, N, I | Valeur · `economie/navettes` | C0b (parité) |
+| S030 | Recensement 2023, ménages et couples | INSEE | chargée et publiée | C, N, I | Valeur · `population/menages` | C0b (parité) |
+| S032 | Recensement 2023, familles | INSEE | chargée et publiée | C, N, I | Valeur · `population/menages` | C0b (parité) |
+| S033 | Revenus localisés (Filosofi), commune | INSEE | chargée et publiée | C, A, N, I, P | Valeur · `cohesion/revenus` · jauge (taux de pauvreté) | C0b (parité) |
+| S034 | Foyers allocataires des Caf par prestation | Cnaf | chargée et publiée (par le registre des indicateurs) | C, N, I | Valeur · `population/ages`, `cohesion/revenus`, `logement/acces` · kit ABS | C0b (parité) |
+| S042 | Établissements et effectifs salariés (Flores), 17 secteurs | INSEE | chargée et publiée | C, N, I | Valeur · `economie/emploi` | C0b (parité) |
+| S049 | Créations d'entreprises (SIDE) | INSEE | chargée et publiée | C, N, I | Valeur · `economie/entreprises` | C0b (parité) |
+| S065 | Recensement 2023, logement | INSEE | chargée et publiée | C, N, I | Valeur · `logement/parc`, `population/menages` | C0b (parité) |
+| S066 | Logements vacants du parc privé (LOVAC) | Cerema, DGALN | chargée et publiée | C, N, I | Valeur · `logement/parc` · jauge (vacance) ; piste « vacance qui dure » construite à la commune | C0b (parité) ; à l'IRIS au C1 (proposé) |
+| S068 | Logements autorisés et commencés (Sitadel, séries communales) | SDES | chargée et publiée | C, N, I | Valeur · `logement/construction` | C0b (parité) |
+| S069 | Statistiques DVF (ventes et prix par commune) | Etalab, d'après la DGFiP | chargée et publiée | C, N, I, P, V1 | Valeur · `logement/acces` | C0b (parité) |
+| S071 | Diagnostics de performance énergétique (DPE) | ADEME | chargée et publiée | C, N, I, P | Valeur · `logement/energie` (étiquettes F et G) | C0b (parité) |
+| S075 | Communes et inventaire SRU | Ministère de la Transition écologique | chargée et publiée | C, N, I, P | Valeur, Dispositif · `logement/acces` | C0b (parité) |
+| S077 | Consommation d'espaces naturels, agricoles et forestiers | Cerema | chargée et publiée | C, N, I, P, V1 | Valeur · `environnement/foncier`, `logement/construction` · jauge ; kit artificialisation | C0b (parité) |
+| S079 | Sites de Cartofriches | Cerema | chargée et publiée (comptes par commune ; positions non posées sur la carte, T) | C, N, I, P | Zonage ou lieu · `environnement/foncier` | C0b (parité) ; positions au C2 (proposé) |
+| S085 | Base permanente des équipements 2025 (nombres par commune) | INSEE | chargée et publiée | C, N, I, P, V1 | Équipement (compté) · `population/ages`, `services/soins`, `services/proximite` | C0b (parité) ; version géolocalisée au C2 (v1), voir 2.2 |
+| S096 | Accessibilité potentielle localisée (APL) aux généralistes | DREES | chargée et publiée | C, N, I, P, V1 | Valeur · `services/soins` · jauge | C0b (parité) |
+| S105 | Annuaire de l'éducation | Éducation nationale | chargée et publiée | C, N, I, V1 | Équipement (UAI) · `cohesion/formation`, `services/proximite` | C0b (parité) |
+| S106 | Effectifs d'élèves par école | DEPP | chargée et publiée | C, N, I, V1 | Valeur, Équipement · `cohesion/formation` | C0b (parité) |
+| S111 | Recensement 2023, diplômes et formation | INSEE | chargée et publiée | C, N, I | Valeur · `cohesion/formation` | C0b (parité) |
+| S112 | Délinquance enregistrée par commune | SSMSI | chargée et publiée | C, N, I | Valeur · `cohesion/droit` · flèches de hausse et de baisse | C0b (parité) |
+| S116 | Arrêtés de catastrophe naturelle (GASPAR) | Ministère de la Transition écologique (Géorisques) | chargée et publiée | C, N, I, V1 | Événement · `environnement/risques` | C0b (parité) ; « ce qui a changé » au C3 (v1) |
+| S117 | Risques majeurs par commune (GASPAR, DDRM) | idem | chargée et publiée | C, N, I, V1 | Zonage (à la commune) · `environnement/risques` · kit risques | C0b (parité) |
+| S133 | Consommation d'électricité et de gaz par commune | Agence ORE | chargée et publiée | C, N, I | Valeur · `environnement/energie`, `logement/energie` | C0b (parité) |
+| S135 | Registre des installations de production d'électricité | ODRÉ (RTE, Enedis…) | chargée et publiée | C, N, I | Équipement, Valeur · `environnement/energie` | C0b (parité) |
+| S148 | Haut et très haut débit fixe | Arcep | chargée et publiée | C, N, I, V1 | Valeur · `services/proximite` | C0b (parité) |
+| S151 | Comptes des communes (OFGL) | OFGL, DGCL, DGFiP | chargée et publiée | C, N, I, P, V1 | Financement · `institutions/finances` · jauge (épargne brute) ; kit ROB | C0b (parité) |
+| S209 | Projets aidés (DETR, DSIL, DPV, DSID) | DGCL | chargée et publiée | C, N, I, P, V1, S | Projet, Financement (relation « argent ») · `institutions/etat` · kit subvention | C0b (parité) ; relations au C1 (proposé) |
+| S210 | Impôt sur le revenu par collectivité (IRCOM) | DGFiP | chargée et publiée | C, N, I, P, V1 | Valeur · `cohesion/revenus` | C0b (parité) |
+| S301 | Répertoire national des élus, conseillers municipaux | Ministère de l'Intérieur | chargée et publiée | C, N, I, V1 | Personne, Mandat · `institutions/democratie` · fenêtre Acteurs, organigramme | C0b (parité) ; fiche d'objet au C1 (v1) |
 | S302 | Répertoire national des élus, conseillers communautaires | idem | chargée et publiée | C, N, I, V1 | Personne, Mandat (délégués de la commune, décision 31) | C0b (parité) ; C1 (v1) |
 | S303 | Répertoire national des élus, conseillers départementaux | idem | chargée et publiée | C, N, I, V1 | Personne, Mandat | C0b (parité) ; C1 (v1) |
 | S304 | Répertoire national des élus, députés | idem | chargée et publiée | C, N, I, V1 | Personne, Mandat | C0b (parité) ; C1 (v1) |
 | S305 | Répertoire national des élus, sénateurs | idem | chargée et publiée (page du département ; identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Personne, Mandat · décision 12 (répertoire ou résultats de 2026) | C0b (parité) ; C1 (v1) |
 | S306 | Code officiel géographique 2026, communes et leur canton | INSEE | **chargée non publiée** : seule sa fiche de source est publiée ; aucun module ni registre ne la lit (les cantons viennent de S307) | C, I | Territoire (canton) · à rattacher au référentiel, ou à garder comme contrôle de S307 (proposé) | C0b (proposé : décider si la chaîne la lit) |
 | S307 | Correspondance communes, cantons, circonscriptions | Ministère de l'Intérieur | chargée et publiée (élus du canton et de la circonscription) | C, I | Territoire (canton, circonscription) · calque de périmètre | C0b (parité) ; calques au C1 (proposé, v1 4.4 sans cycle) |
-| S308 | Municipales 2026, participation au premier tour | idem | chargée et publiée (par le registre des indicateurs) | C, N, I | Valeur · `institutions.democratie` | C0b (parité) |
-| S309 | Petites villes de demain | ANCT | chargée et publiée | C, N, I, V1 | Dispositif · `institutions.etat`, `economie.entreprises` · parcours 6.10 | C0b (parité) ; « ce qui a changé depuis » au C3 (v1) |
-| S310 | Action cœur de ville | Caisse des Dépôts, d'après l'ANCT | chargée et publiée (identifiant cité seulement dans `meta.json`) | C, N, I | Dispositif · `institutions.etat` | C0b (parité) |
-| S311 | France services | ANCT | chargée et publiée (identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Service · `cohesion.droit`, `services.proximite`, `institutions.etat` | C0b (parité) ; distances au C2 (v1, parcours 6.2) |
+| S308 | Municipales 2026, participation au premier tour | idem | chargée et publiée (par le registre des indicateurs) | C, N, I | Valeur · `institutions/democratie` | C0b (parité) |
+| S309 | Petites villes de demain | ANCT | chargée et publiée | C, N, I, V1 | Dispositif · `institutions/etat`, `economie/entreprises` · parcours 6.10 | C0b (parité) ; « ce qui a changé depuis » au C3 (v1) |
+| S310 | Action cœur de ville | Caisse des Dépôts, d'après l'ANCT | chargée et publiée (identifiant cité seulement dans `meta.json`) | C, N, I | Dispositif · `institutions/etat` | C0b (parité) |
+| S311 | France services | ANCT | chargée et publiée (identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Service · `cohesion/droit`, `services/proximite`, `institutions/etat` | C0b (parité) ; distances au C2 (v1, parcours 6.2) |
 | S312 | Aires d'attraction des villes 2020 | INSEE | chargée et publiée | C, I, V1 | Territoire (fonctionnel) · calque de périmètre ; groupes de semblables | C0b (parité) |
-| S313 | Recensement 2023, catégories socioprofessionnelles | INSEE | chargée et publiée | C, N, I | Valeur · `economie.emploi` | C0b (parité) |
-| S314 | Flux domicile-travail entre communes | INSEE | chargée et publiée | C, N, I, P, V1 | Valeur (origine-destination) · `economie.navettes` | C0b (parité) ; flux au C2 (v1 : « réutilise flux ») |
-| S315 | APL aux infirmiers, kinésithérapeutes, dentistes, sages-femmes | DREES | chargée et publiée | C, N, I, P, V1 | Valeur · `services.soins` | C0b (parité) |
-| S316 | Capacités d'hébergement touristique | INSEE | chargée et publiée | C, I | Valeur · `economie.emploi` (vue économie, planche « activité économique ») | C0b (parité) |
-| S317 | Orientation technico-économique des communes (OTEX 2020) | ADEME (TACCT), d'après Agreste | chargée et publiée | C, N, I | Valeur (catégorie) · `economie.agriculture` · couche « orientation agricole » | C0b (parité) |
-| S318 | Chefs d'exploitation de 55 ans ou plus | idem | chargée et publiée (identifiant cité seulement dans `meta.json`) | C, N, I | Valeur · `economie.agriculture` (piste « reprises à venir ») | C0b (parité) |
-| S319 | Surface agricole irriguée | idem | chargée et publiée (idem) | C, N, I | Valeur · `economie.agriculture` | C0b (parité) |
-| S320 | Surface agricole et exploitations par culture (intercommunalité) | idem | chargée et publiée | C, N, I | Valeur · `economie.agriculture` | C0b (parité) |
-| S321 | État écologique des cours d'eau | ADEME (TACCT), d'après les agences de l'eau | chargée et publiée | C, N, I | Valeur · `environnement.eau` | C0b (parité) |
-| S322 | Projections de population 2018-2070 (Omphale), départements et régions | INSEE | chargée et publiée | C, N, I, V1, S | Valeur (projection) · `population.evolution` (département) | C0b (parité) ; C3 (v1 : projections) |
-| S323 | Projections par sexe et âge (Omphale) | INSEE | chargée et publiée | C, N, I, V1, S | Valeur (projection) · `population.ages` | C0b (parité) ; C3 (v1) |
+| S313 | Recensement 2023, catégories socioprofessionnelles | INSEE | chargée et publiée | C, N, I | Valeur · `economie/emploi` | C0b (parité) |
+| S314 | Flux domicile-travail entre communes | INSEE | chargée et publiée | C, N, I, P, V1 | Valeur (origine-destination) · `economie/navettes` | C0b (parité) ; flux au C2 (v1 : « réutilise flux ») |
+| S315 | APL aux infirmiers, kinésithérapeutes, dentistes, sages-femmes | DREES | chargée et publiée | C, N, I, P, V1 | Valeur · `services/soins` | C0b (parité) |
+| S316 | Capacités d'hébergement touristique | INSEE | chargée et publiée | C, I | Valeur · `economie/emploi` (vue économie, planche « activité économique ») | C0b (parité) |
+| S317 | Orientation technico-économique des communes (OTEX 2020) | ADEME (TACCT), d'après Agreste | chargée et publiée | C, N, I | Valeur (catégorie) · `economie/agriculture` · couche « orientation agricole » | C0b (parité) |
+| S318 | Chefs d'exploitation de 55 ans ou plus | idem | chargée et publiée (identifiant cité seulement dans `meta.json`) | C, N, I | Valeur · `economie/agriculture` (piste « reprises à venir ») | C0b (parité) |
+| S319 | Surface agricole irriguée | idem | chargée et publiée (idem) | C, N, I | Valeur · `economie/agriculture` | C0b (parité) |
+| S320 | Surface agricole et exploitations par culture (intercommunalité) | idem | chargée et publiée | C, N, I | Valeur · `economie/agriculture` | C0b (parité) |
+| S321 | État écologique des cours d'eau | ADEME (TACCT), d'après les agences de l'eau | chargée et publiée | C, N, I | Valeur · `environnement/eau` | C0b (parité) |
+| S322 | Projections de population 2018-2070 (Omphale), départements et régions | INSEE | chargée et publiée | C, N, I, V1, S | Valeur (projection) · `population/evolution` (département) | C0b (parité) ; C3 (v1 : projections) |
+| S323 | Projections par sexe et âge (Omphale) | INSEE | chargée et publiée | C, N, I, V1, S | Valeur (projection) · `population/ages` | C0b (parité) ; C3 (v1) |
 | S324 | Populations légales | INSEE | chargée et publiée | C, N, I, S | Valeur · seuils légaux (registre des obligations) | C0b (parité) ; simulation de seuils au C3 (v1) |
-| S325 | Population par âge, à l'IRIS | INSEE | chargée et publiée | C, N, I, V1 | Territoire (IRIS), Valeur · `population.ages` | C1 (v1 : zoom sémantique jusqu'à l'IRIS) |
-| S326 | Logements, à l'IRIS | INSEE | chargée et publiée (vue « quartiers » ; identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Territoire (IRIS), Valeur · `logement.parc` | C1 (v1) |
-| S327 | Actifs et chômage, à l'IRIS | INSEE | chargée et publiée (idem) | C, I, V1 | Territoire (IRIS), Valeur · `economie.emploi` | C1 (v1) |
-| S328 | Familles, à l'IRIS | INSEE | chargée et publiée (idem) | C, N, I, V1 | Territoire (IRIS), Valeur · `population.menages` | C1 (v1) |
-| S329 | Revenus et pauvreté par IRIS (Filosofi 2021) | INSEE | chargée et publiée (idem) | C, N, I, V1 | Territoire (IRIS), Valeur · `cohesion.revenus` | C1 (v1) |
+| S325 | Population par âge, à l'IRIS | INSEE | chargée et publiée | C, N, I, V1 | Territoire (IRIS), Valeur · `population/ages` | C1 (v1 : zoom sémantique jusqu'à l'IRIS) |
+| S326 | Logements, à l'IRIS | INSEE | chargée et publiée (vue « quartiers » ; identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Territoire (IRIS), Valeur · `logement/parc` | C1 (v1) |
+| S327 | Actifs et chômage, à l'IRIS | INSEE | chargée et publiée (idem) | C, I, V1 | Territoire (IRIS), Valeur · `economie/emploi` | C1 (v1) |
+| S328 | Familles, à l'IRIS | INSEE | chargée et publiée (idem) | C, N, I, V1 | Territoire (IRIS), Valeur · `population/menages` | C1 (v1) |
+| S329 | Revenus et pauvreté par IRIS (Filosofi 2021) | INSEE | chargée et publiée (idem) | C, N, I, V1 | Territoire (IRIS), Valeur · `cohesion/revenus` | C1 (v1) |
 | S330 | Contours des IRIS de la Côte-d'Or | IGN, INSEE | chargée et publiée | C, I, V1 | Territoire (IRIS, géométrie) · tuiles des IRIS | C1 (v1) |
-| S331 | Monuments historiques (Mérimée) | Ministère de la Culture | chargée et publiée | C, N, I, V1 | Équipement (lieu, maquette isométrique) · `environnement.patrimoine` | C0b (parité) |
-| S332 | Musées de France (Muséofile) | Ministère de la Culture | chargée et publiée | C, N, I, V1 | Équipement (lieu) · `environnement.patrimoine` | C0b (parité) |
-| S333 | Municipales 2026, élus au premier tour | Ministère de l'Intérieur | chargée et publiée (nuances ; identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Personne, nuance du conseil · `institutions.democratie` (décision 10) | C0b (parité) |
+| S331 | Monuments historiques (Mérimée) | Ministère de la Culture | chargée et publiée | C, N, I, V1 | Équipement (lieu, maquette isométrique) · `environnement/patrimoine` | C0b (parité) |
+| S332 | Musées de France (Muséofile) | Ministère de la Culture | chargée et publiée | C, N, I, V1 | Équipement (lieu) · `environnement/patrimoine` | C0b (parité) |
+| S333 | Municipales 2026, élus au premier tour | Ministère de l'Intérieur | chargée et publiée (nuances ; identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Personne, nuance du conseil · `institutions/democratie` (décision 10) | C0b (parité) |
 | S334 | Municipales 2026, élus au second tour | idem | chargée et publiée (idem) | C, N, I, V1 | idem | C0b (parité) |
 | S335 | Municipales 2026, listes du premier tour (libellés des nuances) | idem | chargée et publiée (idem) | C, N, I, V1 | Nuance (libellés officiels) | C0b (parité) |
 | S336 | Législatives 2024, second tour par circonscription | idem | chargée et publiée (idem) | C, N, I, V1 | Personne, nuance des députés (décision 11 : vote par commune, voir 2.5) | C0b (parité) |
 | S337 | Sénatoriales 2026, sénateurs élus | idem | chargée et publiée (idem) | C, N, I, V1 | Personne, nuance (décision 12) | C0b (parité) |
 | S338 | Sénatoriales 2026, candidatures (libellés des nuances) | idem | chargée et publiée (idem) | C, N, I, V1 | Nuance | C0b (parité) |
-| S340 | Occupation du sol par commune (CORINE 2018, niveau 1) | OFB, d'après CORINE | chargée et publiée (couche « sol dominant » ; identifiant cité seulement dans `meta.json`) | C, N, I | Valeur (catégorie) · `environnement.foncier`, `economie.agriculture` | C0b (parité) |
-| S341 | Image principale des monuments et musées (Wikidata, Commons) | contributeurs de Wikidata et Wikimedia Commons | chargée et publiée (779 photos créditées ; 2 photos de sièges) | C, N, I | Équipement (vignette photo) · `environnement.patrimoine` ; fiche d'institution | C0b (parité) |
+| S340 | Occupation du sol par commune (CORINE 2018, niveau 1) | OFB, d'après CORINE | chargée et publiée (couche « sol dominant » ; identifiant cité seulement dans `meta.json`) | C, N, I | Valeur (catégorie) · `environnement/foncier`, `economie/agriculture` | C0b (parité) |
+| S341 | Image principale des monuments et musées (Wikidata, Commons) | contributeurs de Wikidata et Wikimedia Commons | chargée et publiée (779 photos créditées ; 2 photos de sièges) | C, N, I | Équipement (vignette photo) · `environnement/patrimoine` ; fiche d'institution | C0b (parité) |
 | S342 | Groupements, adhésions et compétences (BANATIC) | DGCL | chargée et publiée | C, N, I, V1 | Institution, Compétence, relations « gouvernance » et « compétence » · lentille compétences | C0b (parité) ; C1 (v1 : lentille et chaînes vérifiables) |
 | S343 | Répertoire national des élus, conseillers régionaux | Ministère de l'Intérieur | chargée et publiée | C, N, I, V1 | Personne, Mandat | C0b (parité) ; C1 (v1) |
 | S344 | Annuaire de l'administration (Service-public.fr) | DILA | chargée et publiée (1 033 organismes posés par thème) | C, N, I, V1, T | Institution, Service · lieux du thème, fenêtre Acteurs | C0b (parité) ; fiche d'objet au C1 (v1) |
 | S345 | Représentants d'intérêts établis dans le département | HATVP | chargée et publiée | C, N, I, V1 | Institution · rangée « professions et représentants » de la fenêtre Acteurs | C0b (parité) |
 | S346 | Liste des déclarations publiées | HATVP | chargée et publiée (lien dans « Qui décide » ; identifiant cité seulement dans `meta.json`) | C, N, I, V1 | Personne (lien vers la déclaration) | C0b (parité) |
-| S347 | Répertoire SIRENE, établissements du département | INSEE | chargée et publiée (14 602 employeurs posés ; ouvertures et fermetures, décision 60) | C, A, N, I, V1, T | Institution, lieu · `economie.emploi`, `economie.entreprises` | C0b (parité) ; à l'échelle nationale, base de l'atelier au C2 (v1, 7.4) |
-| S348 | Répertoire national des associations (Waldec) | Ministère de l'Intérieur | chargée et publiée | C, N, I, V1 | Institution · `cohesion.droit` | C0b (parité) |
+| S347 | Répertoire SIRENE, établissements du département | INSEE | chargée et publiée (14 602 employeurs posés ; ouvertures et fermetures, décision 60) | C, A, N, I, V1, T | Institution, lieu · `economie/emploi`, `economie/entreprises` | C0b (parité) ; à l'échelle nationale, base de l'atelier au C2 (v1, 7.4) |
+| S348 | Répertoire national des associations (Waldec) | Ministère de l'Intérieur | chargée et publiée | C, N, I, V1 | Institution · `cohesion/droit` | C0b (parité) |
 | S349 | Estompage du relief (BD ALTI), image de la Côte-d'Or | IGN | chargée et publiée (calque) | C, I | Calque du fond | C0b (parité) |
-| S350 | CORINE Land Cover, image de la Côte-d'Or | Copernicus ; ministère de la Transition écologique | chargée et publiée (calque) | C, N, I | Calque du fond · `environnement.foncier` (familles, décision 32) | C0b (parité) |
-| S351 | Filosofi carroyé à 200 m, carreaux du département | INSEE | chargée et publiée (calque « habitants au carreau ») | C, N, I, V1 | Territoire (carreau), Valeur · `cohesion.revenus` (seuils, décision 32) | C1 (v1 : carreaux) ; populations concernées au C2 (v1) |
-| S352 | Commande publique consolidée (DECP, decp.info) | acheteurs publics ; consolidation Colmo | chargée et publiée (décisions 22, 33 à 35) | C, N, I, V1 | Projet, relation « contrat » (titulaires) · `economie.emploi`, `institutions.etat` | C0b (parité) ; relations contractuelles au C1 (proposé) |
+| S350 | CORINE Land Cover, image de la Côte-d'Or | Copernicus ; ministère de la Transition écologique | chargée et publiée (calque) | C, N, I | Calque du fond · `environnement/foncier` (familles, décision 32) | C0b (parité) |
+| S351 | Filosofi carroyé à 200 m, carreaux du département | INSEE | chargée et publiée (calque « habitants au carreau ») | C, N, I, V1 | Territoire (carreau), Valeur · `cohesion/revenus` (seuils, décision 32) | C1 (v1 : carreaux) ; populations concernées au C2 (v1) |
+| S352 | Commande publique consolidée (DECP, decp.info) | acheteurs publics ; consolidation Colmo | chargée et publiée (décisions 22, 33 à 35) | C, N, I, V1 | Projet, relation « contrat » (titulaires) · `economie/emploi`, `institutions/etat` | C0b (parité) ; relations contractuelles au C1 (proposé) |
 | S353 | Balances comptables nature-fonction | DGFiP | chargée et publiée (décisions 37 et 38) | C, N, I, P, V1 | Financement (dépenses par fonction) · chaîne d'acteurs ; piste « ce que coûte chaque politique » | C0b (parité) ; piste au C1 (proposé) |
-| S354 | Taux du versement mobilité | Urssaf ; **ODbL** | chargée et publiée (décision 39) | C, N, I, V1 | Financement · `services.deplacements` | C0b (parité) |
-| S355 | Horaires des transports publics (GTFS) | réseaux, via transport.data.gouv.fr ; Licence Ouverte et **ODbL** (SNCF) | chargée et publiée (36 gares, arrêts et lignes ; décision 40) | C, N, I, V1, T | Infrastructure (arrêts, lignes), Institution (transporteur) · `services.deplacements` ; piste « offre réelle » | C0b (parité) ; piste au C1 (proposé) |
+| S354 | Taux du versement mobilité | Urssaf ; **ODbL** | chargée et publiée (décision 39) | C, N, I, V1 | Financement · `services/deplacements` | C0b (parité) |
+| S355 | Horaires des transports publics (GTFS) | réseaux, via transport.data.gouv.fr ; Licence Ouverte et **ODbL** (SNCF) | chargée et publiée (36 gares, arrêts et lignes ; décision 40) | C, N, I, V1, T | Infrastructure (arrêts, lignes), Institution (transporteur) · `services/deplacements` ; piste « offre réelle » | C0b (parité) ; piste au C1 (proposé) |
 | S356 | BD TOPO : routes, voies ferrées, eau, zones, quartiers et lieux-dits | IGN | chargée et publiée, à valider par T (décisions 45 et 46) | C, A, N, I, V1 | Infrastructure, Zonage · plan sous la commune | C0b (v1 : fond BD TOPO en tuiles ou Plan IGN) |
 | S357 | Armoiries des communes (Wikidata, Commons) | contributeurs de Wikidata et Commons | chargée et publiée, à valider par T (décision 51 ; 440 blasons) | C, A | Territoire (vignette) · fenêtre Acteurs | C0b (parité) |
-| S358 | Établissements employeurs et salariés du privé, par activité | Urssaf ; **ODbL** | chargée et publiée, à valider par T (décision 50) | C, A, N, P | Valeur (série) · `economie.emploi` · écarts par secteur, aplat d'évolution | C0b (parité) |
-| S359 | Inscrits à France Travail (catégories A, B, C) | Dares, France Travail | chargée et publiée, à valider par T (décision 52) | C, A, N | Valeur (série) · `economie.emploi`, `cohesion.revenus` | C0b (parité) |
-| S360 | Logements des bailleurs sociaux (RPLS) | SDES | chargée et publiée, à valider par T (décision 53) | C, A, N, P | Valeur · `logement.acces`, `logement.energie` | C0b (parité) |
-| S363 | Taux votés de la fiscalité directe locale (forme A) | DGFiP | chargée et publiée, à valider par T (décision 57) | C, A, N, P, V1 | Financement · `institutions.fiscalite` · trois couches ; kit ROB. Formes B, C et CFE : section 2.4 | C0b (parité) |
-| S367 | Décès domiciliés par commune et par année | INSEE | chargée et publiée, à valider par T (décision 54) | C, A, N, P | Valeur (série) · `population.evolution` · barres annuelles | C0b (parité) |
-| S368 | Migrations résidentielles, principaux indicateurs (partie A) | INSEE | chargée et publiée, à valider par T (décision 56) | C, A, N, P | Valeur · `population.arrivees`. Parties B et C : section 2.4 | C0b (parité) |
-| S369 | Comptes des groupements à fiscalité propre (OFGL) | OFGL, DGCL, DGFiP | chargée et publiée, à valider par T (décision 59 ; pas encore de couche) | C, A, N, V1 | Financement · `institutions.finances` · fiche « Ses moyens », tableau des moyens | C0b (parité) ; couche au C1 (proposé) |
-| S370 | Comptes des départements (OFGL) | idem | chargée et publiée, à valider par T (décision 59 ; seul le département pilote) | C, A, N, V1 | Financement · `institutions.finances` | C0b (parité) |
-| S371 | Salariés selon la sphère de l'économie (Flores) | INSEE | chargée et publiée, à valider par T (décision 61) | C, A | Valeur · `economie.emploi` · couche « sphère présentielle » | C0b (parité) |
-| S372 | Procédures collectives (BODACC), département | DILA, d'après les greffes | chargée et publiée, à valider par T (décisions 23 et 61 ; comptes sans nom) | C, A, N | Événement (compté) · `economie.entreprises` | C0b (parité) ; « ce qui a changé » au C3 (v1) |
+| S358 | Établissements employeurs et salariés du privé, par activité | Urssaf ; **ODbL** | chargée et publiée, à valider par T (décision 50) | C, A, N, P | Valeur (série) · `economie/emploi` · écarts par secteur, aplat d'évolution | C0b (parité) |
+| S359 | Inscrits à France Travail (catégories A, B, C) | Dares, France Travail | chargée et publiée, à valider par T (décision 52) | C, A, N | Valeur (série) · `economie/emploi`, `cohesion/revenus` | C0b (parité) |
+| S360 | Logements des bailleurs sociaux (RPLS) | SDES | chargée et publiée, à valider par T (décision 53) | C, A, N, P | Valeur · `logement/acces`, `logement/energie` | C0b (parité) |
+| S363 | Taux votés de la fiscalité directe locale (forme A) | DGFiP | chargée et publiée, à valider par T (décision 57) | C, A, N, P, V1 | Financement · `institutions/fiscalite` · trois couches ; kit ROB. Formes B, C et CFE : section 2.4 | C0b (parité) |
+| S367 | Décès domiciliés par commune et par année | INSEE | chargée et publiée, à valider par T (décision 54) | C, A, N, P | Valeur (série) · `population/evolution` · barres annuelles | C0b (parité) |
+| S368 | Migrations résidentielles, principaux indicateurs (partie A) | INSEE | chargée et publiée, à valider par T (décision 56) | C, A, N, P | Valeur · `population/arrivees`. Parties B et C : section 2.4 | C0b (parité) |
+| S369 | Comptes des groupements à fiscalité propre (OFGL) | OFGL, DGCL, DGFiP | chargée et publiée, à valider par T (décision 59 ; pas encore de couche) | C, A, N, V1 | Financement · `institutions/finances` · fiche « Ses moyens », tableau des moyens | C0b (parité) ; couche au C1 (proposé) |
+| S370 | Comptes des départements (OFGL) | idem | chargée et publiée, à valider par T (décision 59 ; seul le département pilote) | C, A, N, V1 | Financement · `institutions/finances` | C0b (parité) |
+| S371 | Salariés selon la sphère de l'économie (Flores) | INSEE | chargée et publiée, à valider par T (décision 61) | C, A | Valeur · `economie/emploi` · couche « sphère présentielle » | C0b (parité) |
+| S372 | Procédures collectives (BODACC), département | DILA, d'après les greffes | chargée et publiée, à valider par T (décisions 23 et 61 ; comptes sans nom) | C, A, N | Événement (compté) · `economie/entreprises` | C0b (parité) ; « ce qui a changé » au C3 (v1) |
 
 Les identifiants S361, S362, S364, S365 et S366 n'ont pas de contrat : ce sont des fiches (section 2.4).
 
@@ -240,58 +240,58 @@ et S360, tous chargés ; seul FINESS (HC24) ne l'est pas.
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
 | HC01 | Base adresse nationale (BAN) | IGN, Etalab | évoquée seulement (p1 dans I) | K, V1, I, T | Géocodage des lieux sans coordonnées ; recherche d'adresse (parcours 6.7) ; clé d'interopérabilité | C1 (v1) |
-| HC02 | Services de la Géoplateforme : géocodage, isochrones, tuiles vectorielles du Plan IGN | IGN | évoquée seulement ; quotas à vérifier (essai E7 de `08`) | V1 (03, 05, 07), 08 | Fond de carte ; analyse spatiale (isochrones) | fond au C0b (v1, 7.3) ; isochrones au C2 (v1) |
-| HC03 | Référentiel national des bâtiments (RNB) | non vérifié (v1 : « existence et licence à vérifier ») | évoquée seulement ; essai E7 | V1, 08 | Infrastructure (identifiant de bâtiment, relie BD TOPO, DPE, cadastre) | C2 (proposé) |
+| HC02 | Services de la Géoplateforme : géocodage, isochrones, tuiles vectorielles du Plan IGN | IGN | évoquée seulement ; vérifié par `recherches/verifications-geographiques.md` : fonds sans clé ni limite de débit, isochrones à 5 par seconde ; à mesurer sur la Côte-d'Or (essai G3) | V1 (03, 05, 07), 08 | Fond de carte ; analyse spatiale (isochrones) | fond au C0b (v1, 7.3) ; isochrones au C2 (v1) |
+| HC03 | Référentiel national des bâtiments (RNB) | IGN et partenaires ; existence confirmée, Licence Ouverte 2.0 (`recherches/verifications-geographiques.md`) | évoquée seulement ; couverture de la Côte-d'Or à mesurer (essai G10) | V1, 08 | Infrastructure (identifiant de bâtiment, relie BD TOPO, DPE, cadastre) | C2 (proposé) |
 | HC04 | BD TOPO, bâtiments (usage, hauteur, date) ; bâtiments en volume | IGN | évoquée seulement (`ATTENTES`, section 5, point 12) | A, I, V1 (4.5, 5.5) | Infrastructure (bâti) · palier des rues ; relief du bâti au plus fort zoom seulement | « plus tard » (v1, 5.5) ; après le C2 (proposé) |
 | HC05 | Plan cadastral | DGFiP, Etalab | évoquée seulement (lot F de la carte tactique) | V1, I, T, A | Territoire (parcelle) · parcours 6.7 | C2 (proposé) |
-| HC06 | Occupation du sol à grande échelle (OCS GE) | IGN | évoquée seulement (p1, aucun palier) | N, I, KD | Zonage, Valeur · `environnement.foncier`, `logement.construction` ; kit artificialisation | C2 (proposé) |
+| HC06 | Occupation du sol à grande échelle (OCS GE) | IGN | évoquée seulement (p1, aucun palier) | N, I, KD | Zonage, Valeur · `environnement/foncier`, `logement/construction` ; kit artificialisation | C2 (proposé) |
 | HC07 | Photographies aériennes (BD ORTHO) | IGN | évoquée seulement (p3) | I | Calque du fond | C2 (proposé) |
 | HC08 | Bassins de vie | INSEE | évoquée seulement | V1 (02, 4.4, 7.8) | Territoire (fonctionnel), calque de périmètre | C1 (v1) |
-| HC09 | Zones d'emploi 2020 | INSEE | évoquée seulement (p1, aucun palier) | V1, N, I | Territoire (fonctionnel) · `economie.navettes` | C1 (v1) |
-| HC10 | Secteurs scolaires, secteurs de recrutement des collèges | conseil départemental | évoquée seulement (p2) | V1 (4.4), N, I | Territoire (secteur), calque · `cohesion.formation` | C1 (proposé) |
-| HC11 | Bureaux de vote et leurs périmètres | INSEE, communes | évoquée seulement (p3) | I | Territoire (bureau) · `institutions.democratie` ; jamais croisé avec la socio-économie (règle de T) | C2 (proposé) |
+| HC09 | Zones d'emploi 2020 | INSEE | évoquée seulement (p1, aucun palier) | V1, N, I | Territoire (fonctionnel) · `economie/navettes` | C1 (v1) |
+| HC10 | Secteurs scolaires, secteurs de recrutement des collèges | conseil départemental | évoquée seulement (p2) | V1 (4.4), N, I | Territoire (secteur), calque · `cohesion/formation` | C1 (proposé) |
+| HC11 | Bureaux de vote et leurs périmètres | INSEE, communes | évoquée seulement (p3) | I | Territoire (bureau) · `institutions/democratie` ; jamais croisé avec la socio-économie (règle de T) | C2 (proposé) |
 | HC12 | OpenStreetMap (commerces, chemins, équipements absents ailleurs) | contributeurs ; ODbL | évoquée seulement ; à arbitrer : l'ODbL impose le partage à l'identique d'une base dérivée | K, V1, I, E1 (« commerces et services ») | Équipement | aucun avant l'arbitrage de T (proposé) |
-| HC13 | Géoportail de l'urbanisme : zones des PLU, servitudes, SCoT | IGN, standard CNIG | évoquée seulement (lot D ; p1, palier 4) | K, V1, N, I, T, KD | Zonage, Document stratégique · `logement.construction`, `environnement.foncier` ; kit PLU ; parcours 6.7 | C2 (proposé) |
-| HC14 | Géorisques, zonages : prévention des risques, zones inondables, installations classées (Seveso), cartographie des aléas | Ministère de la Transition écologique | évoquée seulement (lot D ; p1, palier 4) | K, V1, N, I, T, KD | Zonage, Équipement · `environnement.risques` ; kit risques | C2 (proposé) |
-| HC15 | Retrait-gonflement des argiles, cavités | BRGM, Géorisques | évoquée seulement (p2) | V1, N, I | Zonage · `environnement.risques` | C2 (proposé) |
-| HC16 | Anciens sites industriels, secteurs d'information sur les sols (CASIAS) | Géorisques | évoquée seulement (p2) | I | Zonage · `environnement.risques` | C2 (proposé) |
-| HC17 | Potentiel radon | IRSN | évoquée seulement (p3) | I | Valeur · `environnement.risques` | C1 (proposé) |
-| HC18 | Zones naturelles : ZNIEFF, Natura 2000, réserves, arrêtés de biotope (INPN) | OFB, Muséum | évoquée seulement (p1, aucun palier) | V1 (02), N, I, T | Zonage · `environnement.patrimoine` | C2 (proposé) |
-| HC19 | Abords des monuments, sites patrimoniaux remarquables, sites classés et inscrits (Atlas des patrimoines) | Culture, DREAL | évoquée seulement (p1, aucun palier) | N, I, T | Zonage · `environnement.patrimoine` ; avis de l'architecte des Bâtiments de France | C2 (proposé) |
-| HC20 | Trame verte et bleue | région (SRADDET) | évoquée seulement (p2) | I | Zonage · `environnement.patrimoine` | C2 (proposé) |
-| HC21 | Climats du vignoble de Bourgogne (patrimoine mondial) | UNESCO, Culture | évoquée seulement (p2) | I | Zonage · `environnement.patrimoine` | C2 (proposé) |
+| HC13 | Géoportail de l'urbanisme : zones des PLU, servitudes, SCoT | IGN, standard CNIG | évoquée seulement (lot D ; p1, palier 4) | K, V1, N, I, T, KD | Zonage, Document stratégique · `logement/construction`, `environnement/foncier` ; kit PLU ; parcours 6.7 | C2 (proposé) |
+| HC14 | Géorisques, zonages : prévention des risques, zones inondables, installations classées (Seveso), cartographie des aléas | Ministère de la Transition écologique | évoquée seulement (lot D ; p1, palier 4) | K, V1, N, I, T, KD | Zonage, Équipement · `environnement/risques` ; kit risques | C2 (proposé) |
+| HC15 | Retrait-gonflement des argiles, cavités | BRGM, Géorisques | évoquée seulement (p2) | V1, N, I | Zonage · `environnement/risques` | C2 (proposé) |
+| HC16 | Anciens sites industriels, secteurs d'information sur les sols (CASIAS) | Géorisques | évoquée seulement (p2) | I | Zonage · `environnement/risques` | C2 (proposé) |
+| HC17 | Potentiel radon | IRSN | évoquée seulement (p3) | I | Valeur · `environnement/risques` | C1 (proposé) |
+| HC18 | Zones naturelles : ZNIEFF, Natura 2000, réserves, arrêtés de biotope (INPN) | OFB, Muséum | évoquée seulement (p1, aucun palier) | V1 (02), N, I, T | Zonage · `environnement/patrimoine` | C2 (proposé) |
+| HC19 | Abords des monuments, sites patrimoniaux remarquables, sites classés et inscrits (Atlas des patrimoines) | Culture, DREAL | évoquée seulement (p1, aucun palier) | N, I, T | Zonage · `environnement/patrimoine` ; avis de l'architecte des Bâtiments de France | C2 (proposé) |
+| HC20 | Trame verte et bleue | région (SRADDET) | évoquée seulement (p2) | I | Zonage · `environnement/patrimoine` | C2 (proposé) |
+| HC21 | Climats du vignoble de Bourgogne (patrimoine mondial) | UNESCO, Culture | évoquée seulement (p2) | I | Zonage · `environnement/patrimoine` | C2 (proposé) |
 | HC22 | Haies | IGN | évoquée seulement (p3) | I | Infrastructure (linéaire) | C2 (proposé) |
-| HC23 | Forêts publiques et leurs aménagements | ONF | évoquée seulement (p3) | I | Zonage · `economie.agriculture` | C2 (proposé) |
+| HC23 | Forêts publiques et leurs aménagements | ONF | évoquée seulement (p3) | I | Zonage · `economie/agriculture` | C2 (proposé) |
 
 #### Équipements, services, santé, social
 
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
-| HC24 | FINESS : établissements sanitaires, sociaux et médico-sociaux, avec capacités | Ministère de la Santé (DREES) | évoquée seulement (p1, palier 4) | V1, N, I | Équipement · `population.ages`, `services.soins` ; parcours 6.1 et 6.3 | C2 (v1) |
-| HC25 | Base permanente des équipements géolocalisée | INSEE | évoquée seulement (p1, palier 4) ; coordonnées à vérifier (essai E7) | K, V1, N, I, A | Équipement (point) · `services.proximite` ; distances | C2 (v1) |
+| HC24 | FINESS : établissements sanitaires, sociaux et médico-sociaux, avec capacités | Ministère de la Santé (DREES) | évoquée seulement (p1, palier 4) | V1, N, I | Équipement · `population/ages`, `services/soins` ; parcours 6.1 et 6.3 | C2 (v1) |
+| HC25 | Base permanente des équipements géolocalisée | INSEE | évoquée seulement (p1, palier 4) ; fichier au point confirmé (`recherches/verifications-geographiques.md`) ; qualité des positions à mesurer (essai G12) | K, V1, N, I, A | Équipement (point) · `services/proximite` ; distances | C2 (v1) |
 | HC26 | Base permanente des équipements, édition précédente | INSEE | évoquée seulement (piste « ce qui a fermé ») | N | Équipement · « ce qui a changé » | C3 (proposé) |
-| HC27 | Équipements sportifs (recensement) | Ministère des Sports | évoquée seulement (p2) | N, I, E1 | Équipement · `services.proximite` | C2 (proposé) |
-| HC28 | Lieux culturels (base Basilic) | Ministère de la Culture | évoquée seulement (p2) | N, I, E1 | Équipement · `services.proximite` | C2 (proposé) |
-| HC29 | Couverture mobile | Arcep | évoquée seulement (p2) | N, I | Valeur · `services.proximite` | C1 (proposé) |
-| HC30 | Raccordement à la fibre, à l'immeuble | Arcep | évoquée seulement (p3) | I | Valeur · `services.proximite` | C2 (proposé) |
-| HC31 | Centres de secours | SDIS | évoquée seulement (p2) | N, I | Équipement · `environnement.risques` | C2 (proposé) |
-| HC32 | Temps d'accès aux urgences et aux maternités | DREES | évoquée seulement (p2) | I | Valeur · `services.soins` | C1 (proposé) |
-| HC33 | Zonage des agences régionales de santé (zones d'intervention prioritaire) | ARS | évoquée seulement (p1, aucun palier) | N, I | Zonage, Dispositif · `services.soins` | C1 (proposé) |
-| HC34 | Espaces conseil France Rénov', communes en opération programmée, parc privé à occupation modeste (trois jeux de l'Anah) | Anah | évoquée seulement ; repérés dans la fiche S365, non téléchargés, colonnes non vérifiées | I, P | Service, Dispositif · `logement.energie`, `logement.parc` | C1 (proposé) |
-| HC35 | Organismes de formation (Qualiopi), centres de formation d'apprentis | Ministère du Travail | évoquée seulement (p2) | N, I | Équipement · `cohesion.formation` | C2 (proposé) |
-| HC36 | Effectifs des collèges et lycées, par formation | Éducation nationale | évoquée seulement (p2) | I | Valeur, Équipement · `cohesion.formation` | C1 (proposé) |
-| HC37 | Conseils citoyens, maisons de quartier | collectivités | évoquée seulement (p3 ; « souvent absentes ») | I | Équipement · `cohesion.droit` | C4 (proposé, avec les pièces locales) |
-| HC38 | Population par nationalité et immigration | INSEE | évoquée seulement (p3) | I | Valeur (comptes agrégés) · `population.evolution` | C1 (proposé) |
-| HC39 | Taux de couverture en accueil du jeune enfant | Cnaf (ONAPE) | évoquée seulement (p1, aucun palier) ; manque du kit CTG | N, I, KD, A (décision 58) | Valeur · `population.ages` ; kit CTG | C1 (proposé) |
-| HC40 | Prix et capacités des EHPAD | CNSA | évoquée seulement (p2) | N, I | Équipement · `population.ages` | C2 (proposé) |
-| HC41 | Allocation personnalisée d'autonomie, prestation de compensation du handicap | DREES (département) | évoquée seulement (p2) | N, I | Valeur · `population.ages` | C1 (proposé) |
+| HC27 | Équipements sportifs (recensement) | Ministère des Sports | évoquée seulement (p2) | N, I, E1 | Équipement · `services/proximite` | C2 (proposé) |
+| HC28 | Lieux culturels (base Basilic) | Ministère de la Culture | évoquée seulement (p2) | N, I, E1 | Équipement · `services/proximite` | C2 (proposé) |
+| HC29 | Couverture mobile | Arcep | évoquée seulement (p2) | N, I | Valeur · `services/proximite` | C1 (proposé) |
+| HC30 | Raccordement à la fibre, à l'immeuble | Arcep | évoquée seulement (p3) | I | Valeur · `services/proximite` | C2 (proposé) |
+| HC31 | Centres de secours | SDIS | évoquée seulement (p2) | N, I | Équipement · `environnement/risques` | C2 (proposé) |
+| HC32 | Temps d'accès aux urgences et aux maternités | DREES | évoquée seulement (p2) | I | Valeur · `services/soins` | C1 (proposé) |
+| HC33 | Zonage des agences régionales de santé (zones d'intervention prioritaire) | ARS | évoquée seulement (p1, aucun palier) | N, I | Zonage, Dispositif · `services/soins` | C1 (proposé) |
+| HC34 | Espaces conseil France Rénov', communes en opération programmée, parc privé à occupation modeste (trois jeux de l'Anah) | Anah | évoquée seulement ; repérés dans la fiche S365, non téléchargés, colonnes non vérifiées | I, P | Service, Dispositif · `logement/energie`, `logement/parc` | C1 (proposé) |
+| HC35 | Organismes de formation (Qualiopi), centres de formation d'apprentis | Ministère du Travail | évoquée seulement (p2) | N, I | Équipement · `cohesion/formation` | C2 (proposé) |
+| HC36 | Effectifs des collèges et lycées, par formation | Éducation nationale | évoquée seulement (p2) | I | Valeur, Équipement · `cohesion/formation` | C1 (proposé) |
+| HC37 | Conseils citoyens, maisons de quartier | collectivités | évoquée seulement (p3 ; « souvent absentes ») | I | Équipement · `cohesion/droit` | C4 (proposé, avec les pièces locales) |
+| HC38 | Population par nationalité et immigration | INSEE | évoquée seulement (p3) | I | Valeur (comptes agrégés) · `population/evolution` | C1 (proposé) |
+| HC39 | Taux de couverture en accueil du jeune enfant | Cnaf (ONAPE) | évoquée seulement (p1, aucun palier) ; manque du kit CTG | N, I, KD, A (décision 58) | Valeur · `population/ages` ; kit CTG | C1 (proposé) |
+| HC40 | Prix et capacités des EHPAD | CNSA | évoquée seulement (p2) | N, I | Équipement · `population/ages` | C2 (proposé) |
+| HC41 | Allocation personnalisée d'autonomie, prestation de compensation du handicap | DREES (département) | évoquée seulement (p2) | N, I | Valeur · `population/ages` | C1 (proposé) |
 | HC42 | Données sur les personnes handicapées (pour l'ABS) | non précisé | évoquée seulement (manque du kit ABS) | KD | Valeur · kit ABS | C1 (proposé) |
-| HC43 | Allocataires par configuration familiale | Cnaf | évoquée seulement (p2) | N, I | Valeur · `population.menages` | C1 (proposé) |
-| HC44 | Quartiers prioritaires (contours 2024) et leurs données | ANCT, INSEE | évoquée seulement (p1, palier 4) | V1, N, I, T | Territoire (quartier), Valeur · `cohesion.revenus` | C1 (proposé, zoom sémantique) |
-| HC45 | Contrats de ville et leurs signataires | ANCT, préfectures | évoquée seulement (p2) | N, I | Dispositif, relation · `cohesion.revenus` | C1 (proposé) |
-| HC46 | Indices de position sociale des écoles et des collèges | DEPP | évoquée seulement (p1, aucun palier) ; jamais en classement | N, I, A | Valeur (établissement) · `cohesion.formation` | C1 (proposé) |
-| HC47 | Jeunes ni en emploi, ni en études, ni en formation | INSEE | évoquée seulement (p2) | N, I | Valeur · `cohesion.formation` | C1 (proposé) |
-| HC48 | Associations reconnues d'utilité publique, agréments jeunesse et sport | Intérieur, Sports | évoquée seulement (p3) | I | Institution · `cohesion.droit` | C1 (proposé) |
+| HC43 | Allocataires par configuration familiale | Cnaf | évoquée seulement (p2) | N, I | Valeur · `population/menages` | C1 (proposé) |
+| HC44 | Quartiers prioritaires (contours 2024) et leurs données | ANCT, INSEE | évoquée seulement (p1, palier 4) | V1, N, I, T | Territoire (quartier), Valeur · `cohesion/revenus` | C1 (proposé, zoom sémantique) |
+| HC45 | Contrats de ville et leurs signataires | ANCT, préfectures | évoquée seulement (p2) | N, I | Dispositif, relation · `cohesion/revenus` | C1 (proposé) |
+| HC46 | Indices de position sociale des écoles et des collèges | DEPP | évoquée seulement (p1, aucun palier) ; jamais en classement | N, I, A | Valeur (établissement) · `cohesion/formation` | C1 (proposé) |
+| HC47 | Jeunes ni en emploi, ni en études, ni en formation | INSEE | évoquée seulement (p2) | N, I | Valeur · `cohesion/formation` | C1 (proposé) |
+| HC48 | Associations reconnues d'utilité publique, agréments jeunesse et sport | Intérieur, Sports | évoquée seulement (p3) | I | Institution · `cohesion/droit` | C1 (proposé) |
 | HC49 | Professionnels de santé : comptage communal de 2013, démographie de la DREES, jeu « âges moyens » | divers | évoquée seulement ; écartées ou non profilées par la fiche S366 (périmé ; mailles non vérifiées ; non profilé) | P | à revoir si S366 reste bloquée | aucun (proposé) |
 | HC50 | Annuaire santé | Assurance maladie (Ameli) | **bloquée (personnel)** : fichier nominatif, non téléchargé ; un champ sensible ne doit jamais être lu | P | aucune donnée nominative ; des comptes seulement si T le décide | aucun |
 
@@ -299,60 +299,60 @@ et S360, tous chargés ; seul FINESS (HC24) ne l'est pas.
 
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
-| HC51 | Salaires (base Tous salariés) | INSEE | évoquée seulement (p2) | N, I | Valeur · `economie.emploi` | C1 (proposé) |
-| HC52 | Emploi public par versant (SIASP) | INSEE | évoquée seulement (p2 dans N, p3 dans I) | N, I | Valeur · `economie.emploi` | C1 (proposé) |
-| HC53 | Masse salariale du secteur privé | Urssaf | évoquée seulement ; S358 ne charge que les effectifs et les établissements | I, S | Valeur · `economie.emploi` | C1 (proposé) |
-| HC54 | Mode de transport des navettes, par flux | INSEE | évoquée seulement (p2) | N, I | Valeur (flux) · `economie.navettes` | C2 (proposé ; v1 « flux ») |
-| HC55 | Offres d'emploi déposées | France Travail (API) | **bloquée (accès)** : clé d'API requise, donc un compte, que seul T peut accepter (p3) | I | Valeur · `economie.emploi` | C1 (proposé) |
+| HC51 | Salaires (base Tous salariés) | INSEE | évoquée seulement (p2) | N, I | Valeur · `economie/emploi` | C1 (proposé) |
+| HC52 | Emploi public par versant (SIASP) | INSEE | évoquée seulement (p2 dans N, p3 dans I) | N, I | Valeur · `economie/emploi` | C1 (proposé) |
+| HC53 | Masse salariale du secteur privé | Urssaf | évoquée seulement ; S358 ne charge que les effectifs et les établissements | I, S | Valeur · `economie/emploi` | C1 (proposé) |
+| HC54 | Mode de transport des navettes, par flux | INSEE | évoquée seulement (p2) | N, I | Valeur (flux) · `economie/navettes` | C2 (proposé ; v1 « flux ») |
+| HC55 | Offres d'emploi déposées | France Travail (API) | **bloquée (accès)** : clé d'API requise, donc un compte, que seul T peut accepter (p3) | I | Valeur · `economie/emploi` | C1 (proposé) |
 | HC56 | Série de la Dares par zone d'emploi | Dares | évoquée seulement ; lue comme contrôle de S359 (décision 52), non chargée | A | contrôle de qualité de S359 | C0b (proposé, contrôle) |
-| HC57 | Inventaire des zones d'activité économique | intercommunalités, Cerema | évoquée seulement (p1, palier 4) | N, I | Zonage · `economie.entreprises` | C2 (proposé) |
-| HC58 | Territoires d'industrie, lauréats de France 2030 | ANCT, Bpifrance, État | évoquée seulement (p2 ; « à vérifier ») | I, S | Dispositif, Projet · `economie.entreprises` | C1 (proposé) |
-| HC59 | Entreprises agréées ESUS (économie sociale et solidaire) | Ministère de l'Économie | évoquée seulement (p3) | I | Institution · `economie.entreprises` | C1 (proposé) |
-| HC60 | Ventes et cessions (BODACC) | DILA | évoquée seulement (lot 12) ; S372 ne charge que les procédures collectives | S | Événement · `economie.entreprises` | C3 (proposé) |
-| HC61 | Défaillances d'entreprises, au département | Banque de France | évoquée seulement ; maille et licence « à vérifier » (demande de T, lot 12) | A (section 5, point 8 ; décision 61), S | Valeur (série départementale) · `economie.entreprises` | acquisition en parallèle (B3) ; C1 (proposé) |
-| HC62 | Part des micro-entreprises | aucun fichier ouvert | **bloquée (accès)** : aucun fichier ouvert ne les distingue à la commune (décision 61) | A, S | `economie.entreprises` | aucun tant qu'aucune source n'est trouvée |
+| HC57 | Inventaire des zones d'activité économique | intercommunalités, Cerema | évoquée seulement (p1, palier 4) | N, I | Zonage · `economie/entreprises` | C2 (proposé) |
+| HC58 | Territoires d'industrie, lauréats de France 2030 | ANCT, Bpifrance, État | évoquée seulement (p2 ; « à vérifier ») | I, S | Dispositif, Projet · `economie/entreprises` | C1 (proposé) |
+| HC59 | Entreprises agréées ESUS (économie sociale et solidaire) | Ministère de l'Économie | évoquée seulement (p3) | I | Institution · `economie/entreprises` | C1 (proposé) |
+| HC60 | Ventes et cessions (BODACC) | DILA | évoquée seulement (lot 12) ; S372 ne charge que les procédures collectives | S | Événement · `economie/entreprises` | C3 (proposé) |
+| HC61 | Défaillances d'entreprises, au département | Banque de France | évoquée seulement ; maille et licence « à vérifier » (demande de T, lot 12) | A (section 5, point 8 ; décision 61), S | Valeur (série départementale) · `economie/entreprises` | acquisition en parallèle (B3) ; C1 (proposé) |
+| HC62 | Part des micro-entreprises | aucun fichier ouvert | **bloquée (accès)** : aucun fichier ouvert ne les distingue à la commune (décision 61) | A, S | `economie/entreprises` | aucun tant qu'aucune source n'est trouvée |
 | HC63 | Fichier historique SIRENE (périodes des établissements) | INSEE | évoquée seulement : contrôle proposé de la décision 60 (fichier lourd, non chargé) | A | contrôle de qualité de S347 | C0b (proposé, contrôle) |
-| HC64 | Registre parcellaire graphique (cultures déclarées) | IGN, ASP | évoquée seulement (p1, aucun palier) | N, I | Zonage (îlot) · `economie.agriculture` | C2 (proposé) |
-| HC65 | Aires d'appellation (AOC, AOP, IGP) | INAO | évoquée seulement (p1, aucun palier) | N, I | Zonage · `economie.agriculture` | C2 (proposé) |
-| HC66 | Recensement agricole 2020, tableaux communaux complets | Agreste | évoquée seulement (p2 ; secret fréquent) | I | Valeur · `economie.agriculture` | C1 (proposé) |
-| HC67 | Agriculture biologique : opérateurs et surfaces | Agence Bio | évoquée seulement (p2) | N, I | Valeur · `economie.agriculture` | C1 (proposé) |
+| HC64 | Registre parcellaire graphique (cultures déclarées) | IGN, ASP | évoquée seulement (p1, aucun palier) | N, I | Zonage (îlot) · `economie/agriculture` | C2 (proposé) |
+| HC65 | Aires d'appellation (AOC, AOP, IGP) | INAO | évoquée seulement (p1, aucun palier) | N, I | Zonage · `economie/agriculture` | C2 (proposé) |
+| HC66 | Recensement agricole 2020, tableaux communaux complets | Agreste | évoquée seulement (p2 ; secret fréquent) | I | Valeur · `economie/agriculture` | C1 (proposé) |
+| HC67 | Agriculture biologique : opérateurs et surfaces | Agence Bio | évoquée seulement (p2) | N, I | Valeur · `economie/agriculture` | C1 (proposé) |
 
 #### Logement, urbanisme, mobilité
 
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
-| HC68 | Registre des copropriétés | Anah | évoquée seulement (p1, aucun palier) ; manque du kit PLH | N, I, KD | Équipement (copropriété) · `logement.parc` | C2 (proposé) |
-| HC69 | Opérations programmées d'amélioration de l'habitat, opérations de revitalisation du territoire | Anah, ANCT | évoquée seulement (p2) | N, I, T | Dispositif, Zonage · `logement.parc` | C1 (proposé) |
-| HC70 | Base de données nationale des bâtiments (BDNB) | CSTB | évoquée seulement (p2) | N, I | Infrastructure (bâtiment) · `logement.energie` | C2 (proposé) |
-| HC71 | Zonage A/B/C et zones tendues | Ministère du Logement | évoquée seulement (p2) | I | Dispositif · `logement.acces` | C1 (proposé) |
-| HC72 | Liste des permis de construire et d'aménager (Sitadel) | SDES | évoquée seulement (p1, aucun palier) | N, I | Événement, lieu · `logement.construction` | C2 (proposé) |
-| HC73 | Enveloppes foncières du SRADDET et des SCoT | région, syndicats de SCoT | évoquée seulement (p1, aucun palier) | N, I | Dispositif · `environnement.foncier` | C1 (proposé) |
-| HC74 | DVF géolocalisé (mutations à la parcelle) | Etalab, Cerema | évoquée seulement ; agrégats seulement (données personnelles indirectes, v1) | K, V1, I | Valeur · `logement.acces` | C2 (proposé, agrégats) |
-| HC75 | Aménagements cyclables | Vélo et Territoires, transport.data.gouv.fr | évoquée seulement (p1, aucun palier) | N, I | Infrastructure · `services.deplacements` | C2 (proposé) |
-| HC76 | Aires de covoiturage, parkings relais | transport.data.gouv.fr | évoquée seulement (p2) | V1, N, I | Équipement · `services.deplacements` | C2 (proposé) |
-| HC77 | Bornes de recharge des véhicules électriques | transport.data.gouv.fr | évoquée seulement (p2) | V1, I | Équipement · `services.deplacements` | C2 (proposé) |
-| HC78 | Zones à faibles émissions | transport.data.gouv.fr | évoquée seulement (p3) | V1, I | Zonage · `services.deplacements` | C2 (proposé) |
-| HC79 | Accidents corporels de la circulation | ONISR | évoquée seulement (p2) | N, I | Événement (lieu) · `services.deplacements` | C2 (proposé) |
-| HC80 | Autocars à longue distance (FlixBus, BlaBlaCar Bus) | opérateurs, via transport.data.gouv.fr | évoquée seulement ; non chargés, à trancher par T (décision 40) | A | Infrastructure · `services.deplacements` | C0b si T les veut (proposé) |
-| HC81 | Comptages routiers | département, DIR Centre-Est | évoquée seulement (p3) | I | Valeur (point) · `services.deplacements` | C2 (proposé) |
+| HC68 | Registre des copropriétés | Anah | évoquée seulement (p1, aucun palier) ; manque du kit PLH | N, I, KD | Équipement (copropriété) · `logement/parc` | C2 (proposé) |
+| HC69 | Opérations programmées d'amélioration de l'habitat, opérations de revitalisation du territoire | Anah, ANCT | évoquée seulement (p2) | N, I, T | Dispositif, Zonage · `logement/parc` | C1 (proposé) |
+| HC70 | Base de données nationale des bâtiments (BDNB) | CSTB | évoquée seulement (p2) | N, I | Infrastructure (bâtiment) · `logement/energie` | C2 (proposé) |
+| HC71 | Zonage A/B/C et zones tendues | Ministère du Logement | évoquée seulement (p2) | I | Dispositif · `logement/acces` | C1 (proposé) |
+| HC72 | Liste des permis de construire et d'aménager (Sitadel) | SDES | évoquée seulement (p1, aucun palier) | N, I | Événement, lieu · `logement/construction` | C2 (proposé) |
+| HC73 | Enveloppes foncières du SRADDET et des SCoT | région, syndicats de SCoT | évoquée seulement (p1, aucun palier) | N, I | Dispositif · `environnement/foncier` | C1 (proposé) |
+| HC74 | DVF géolocalisé (mutations à la parcelle) | Etalab, Cerema | évoquée seulement ; agrégats seulement (données personnelles indirectes, v1) | K, V1, I | Valeur · `logement/acces` | C2 (proposé, agrégats) |
+| HC75 | Aménagements cyclables | Vélo et Territoires, transport.data.gouv.fr | évoquée seulement (p1, aucun palier) | N, I | Infrastructure · `services/deplacements` | C2 (proposé) |
+| HC76 | Aires de covoiturage, parkings relais | transport.data.gouv.fr | évoquée seulement (p2) | V1, N, I | Équipement · `services/deplacements` | C2 (proposé) |
+| HC77 | Bornes de recharge des véhicules électriques | transport.data.gouv.fr | évoquée seulement (p2) | V1, I | Équipement · `services/deplacements` | C2 (proposé) |
+| HC78 | Zones à faibles émissions | transport.data.gouv.fr | évoquée seulement (p3) | V1, I | Zonage · `services/deplacements` | C2 (proposé) |
+| HC79 | Accidents corporels de la circulation | ONISR | évoquée seulement (p2) | N, I | Événement (lieu) · `services/deplacements` | C2 (proposé) |
+| HC80 | Autocars à longue distance (FlixBus, BlaBlaCar Bus) | opérateurs, via transport.data.gouv.fr | évoquée seulement ; non chargés, à trancher par T (décision 40) | A | Infrastructure · `services/deplacements` | C0b si T les veut (proposé) |
+| HC81 | Comptages routiers | département, DIR Centre-Est | évoquée seulement (p3) | I | Valeur (point) · `services/deplacements` | C2 (proposé) |
 
 #### Eau, déchets, énergie, climat
 
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
-| HC82 | Services d'eau et d'assainissement (SISPEA) : gestionnaire, mode de gestion, prix, pertes | OFB | évoquée seulement (p1, palier 1) | V1, N, I, A | Institution, relation « contrat » · `environnement.eau` ; tranche les syndicats emboîtés de la fenêtre Acteurs | C1 (proposé) |
-| HC83 | Qualité de l'eau du robinet (Hub'Eau) | ARS | évoquée seulement (p1, palier 4) | V1, N, I | Valeur · `environnement.eau` | C1 (proposé) |
-| HC84 | Prélèvements d'eau (BNPE, Hub'Eau) | agences de l'eau | évoquée seulement (p1, aucun palier) | N, I | Équipement (ouvrage) · `environnement.eau` | C2 (proposé) |
-| HC85 | Niveaux des nappes, débits des rivières | BRGM, Hub'Eau | évoquée seulement (p2) | I | Valeur (station) · `environnement.eau` | C2 (proposé) |
-| HC86 | Captages et périmètres de protection | ARS | évoquée seulement (p2) | I | Zonage · `environnement.eau` | C2 (proposé) |
-| HC87 | Stations de traitement des eaux usées (conformité) | Ministère de la Transition écologique | évoquée seulement (p2) | N, I | Équipement · `environnement.eau` | C2 (proposé) |
-| HC88 | Collecte et traitement des déchets (SINOE), déchèteries | ADEME | évoquée seulement (p1, aucun palier) | N, I | Valeur, Équipement · `environnement.eau` (déchets) | C1 (proposé) |
-| HC89 | Arrêtés de restriction d'eau en période de sécheresse | préfectures (producteur du jeu non précisé) | évoquée seulement (p1, aucun palier) | N | Événement · `environnement.risques` | C3 (proposé) |
-| HC90 | Émissions de gaz à effet de serre et de polluants | observatoire régional (OREC), Atmo | évoquée seulement (p1, aucun palier) ; manque du kit PCAET | N, I, KD, A (décision 58) | Valeur · `environnement.energie` ; kit PCAET | C1 (proposé) |
-| HC91 | État d'avancement des PCAET | ADEME | évoquée seulement (p1, aucun palier) | N, I | Document stratégique · `environnement.energie` | C1 (proposé) |
-| HC92 | Qualité de l'air | Atmo Bourgogne-Franche-Comté | évoquée seulement (p2) | I | Valeur · `environnement.energie` | C1 (proposé) |
-| HC93 | Zones d'accélération des énergies renouvelables | communes, préfecture | évoquée seulement (p2) | N, I | Zonage · `environnement.energie` | C2 (proposé) |
-| HC94 | Réseaux de chaleur | SDES, FEDENE | évoquée seulement (p3) | I | Infrastructure · `environnement.energie` | C2 (proposé) |
+| HC82 | Services d'eau et d'assainissement (SISPEA) : gestionnaire, mode de gestion, prix, pertes | OFB | évoquée seulement (p1, palier 1) | V1, N, I, A | Institution, relation « contrat » · `environnement/eau` ; tranche les syndicats emboîtés de la fenêtre Acteurs | C1 (proposé) |
+| HC83 | Qualité de l'eau du robinet (Hub'Eau) | ARS | évoquée seulement (p1, palier 4) | V1, N, I | Valeur · `environnement/eau` | C1 (proposé) |
+| HC84 | Prélèvements d'eau (BNPE, Hub'Eau) | agences de l'eau | évoquée seulement (p1, aucun palier) | N, I | Équipement (ouvrage) · `environnement/eau` | C2 (proposé) |
+| HC85 | Niveaux des nappes, débits des rivières | BRGM, Hub'Eau | évoquée seulement (p2) | I | Valeur (station) · `environnement/eau` | C2 (proposé) |
+| HC86 | Captages et périmètres de protection | ARS | évoquée seulement (p2) | I | Zonage · `environnement/eau` | C2 (proposé) |
+| HC87 | Stations de traitement des eaux usées (conformité) | Ministère de la Transition écologique | évoquée seulement (p2) | N, I | Équipement · `environnement/eau` | C2 (proposé) |
+| HC88 | Collecte et traitement des déchets (SINOE), déchèteries | ADEME | évoquée seulement (p1, aucun palier) | N, I | Valeur, Équipement · `environnement/eau` (déchets) | C1 (proposé) |
+| HC89 | Arrêtés de restriction d'eau en période de sécheresse | préfectures (producteur du jeu non précisé) | évoquée seulement (p1, aucun palier) | N | Événement · `environnement/risques` | C3 (proposé) |
+| HC90 | Émissions de gaz à effet de serre et de polluants | observatoire régional (OREC), Atmo | évoquée seulement (p1, aucun palier) ; manque du kit PCAET | N, I, KD, A (décision 58) | Valeur · `environnement/energie` ; kit PCAET | C1 (proposé) |
+| HC91 | État d'avancement des PCAET | ADEME | évoquée seulement (p1, aucun palier) | N, I | Document stratégique · `environnement/energie` | C1 (proposé) |
+| HC92 | Qualité de l'air | Atmo Bourgogne-Franche-Comté | évoquée seulement (p2) | I | Valeur · `environnement/energie` | C1 (proposé) |
+| HC93 | Zones d'accélération des énergies renouvelables | communes, préfecture | évoquée seulement (p2) | N, I | Zonage · `environnement/energie` | C2 (proposé) |
+| HC94 | Réseaux de chaleur | SDES, FEDENE | évoquée seulement (p3) | I | Infrastructure · `environnement/energie` | C2 (proposé) |
 | HC95 | Projections climatiques (DRIAS, TRACC) | Météo-France | **bloquée (décision de T : hors périmètre)** (`ATTENTES`, section 3 et fin de la section 5) ; un renvoi vers Climadiag Commune est construit | A, S, I | lien depuis `environnement` (renvoi existant) | aucun tant que T ne lève pas la règle |
 
 #### Institutions, finances, droit, actes, presse
@@ -360,27 +360,27 @@ et S360, tous chargés ; seul FINESS (HC24) ne l'est pas.
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
 | HC96 | Légifrance : articles en vigueur et versions (API PISTE) | DILA | **bloquée (accès)** : compte PISTE requis, accord de T (décision 58) ; articles saisis à la main dans `contenus/politiques.yaml` et `reseau.yaml` | K, V1, N, I, A | Réglementation (LEGIARTI, ELI) · compétences, circuits, obligations | C3 (v1) |
-| HC97 | Délibérations et actes au format SCDL | collectivités | évoquée seulement (p1, palier 1 ; publications à recenser) | V1, N, I, A | Décision · `institutions.democratie` ; circuit réel à côté du circuit légal | C1 (proposé) |
-| HC98 | Subventions versées aux associations (SCDL, « Le Compte Asso ») | collectivités, État | évoquée seulement (p2) | N, I | Financement · `cohesion.droit` | C1 (proposé) |
-| HC99 | Budgets primitifs et comptes administratifs en données ouvertes | collectivités | évoquée seulement (p3) | I | Financement · `institutions.finances` | C1 (proposé) |
+| HC97 | Délibérations et actes au format SCDL | collectivités | évoquée seulement (p1, palier 1 ; publications à recenser) | V1, N, I, A | Décision · `institutions/democratie` ; circuit réel à côté du circuit légal | C1 (proposé) |
+| HC98 | Subventions versées aux associations (SCDL, « Le Compte Asso ») | collectivités, État | évoquée seulement (p2) | N, I | Financement · `cohesion/droit` | C1 (proposé) |
+| HC99 | Budgets primitifs et comptes administratifs en données ouvertes | collectivités | évoquée seulement (p3) | I | Financement · `institutions/finances` | C1 (proposé) |
 | HC100 | Portails open data locaux (Opendatasoft, data.gouv.fr) | collectivités | évoquée seulement ; un connecteur par portail | K, V1 | Financement, Décision, Équipement | C4 (proposé, avec les pièces locales) |
 | HC101 | Contrats de concession (données essentielles) | acheteurs publics | évoquée seulement (p1, palier 1) | V1, N, A | relation « contrat » (délégataire, échéance) · eau, déchets, transports | C1 (proposé) |
-| HC102 | Avis de marchés et de concessions à venir (BOAMP) | DILA | évoquée seulement (p2) ; demande de T (lot 11, décision 58) | A, N, I, S, T | Événement (échéance), Projet · `institutions.etat` ; calendrier des échéances | acquisition en parallèle (B3) ; C3 (proposé) |
-| HC103 | Fonds vert : projets financés | Ministère de la Transition écologique | évoquée seulement (p2) ; demande de T (lot 11) | A, N, I, S, V1 (02) | Projet, Financement · `institutions.etat` | acquisition en parallèle (B3) ; C1 (proposé) |
+| HC102 | Avis de marchés et de concessions à venir (BOAMP) | DILA | évoquée seulement (p2) ; demande de T (lot 11, décision 58) | A, N, I, S, T | Événement (échéance), Projet · `institutions/etat` ; calendrier des échéances | acquisition en parallèle (B3) ; C3 (proposé) |
+| HC103 | Fonds vert : projets financés | Ministère de la Transition écologique | évoquée seulement (p2) ; demande de T (lot 11) | A, N, I, S, V1 (02) | Projet, Financement · `institutions/etat` | acquisition en parallèle (B3) ; C1 (proposé) |
 | HC104 | Fonds européens : opérations de la région | région | évoquée seulement ; « à vérifier » (lot 11) | A, S, V1 (02) | Projet, Financement | acquisition en parallèle (B3) ; C1 (proposé) |
 | HC105 | Budgets annexes et comptes consolidés | OFGL | évoquée seulement ; non chargés, à décider par T (décision 59) | A | Financement · eau, assainissement, déchets | C1 (proposé) |
 | HC106 | Budgets annexes des balances | DGFiP | évoquée seulement ; non lus, à décider par T (décision 37) | A | Financement (dépenses par fonction) | C1 (proposé) |
-| HC107 | Strate officielle de la DGFiP | DGFiP | évoquée seulement (manque du kit ROB) | KD | comparer · `institutions.finances` | C1 (proposé) |
-| HC108 | Plafonds légaux des taux (moyennes départementales) | DGFiP | **bloquée (accès)** : introuvables en données ouvertes (décision 57) | A, N | Valeur · `institutions.fiscalite` (marge de fiscalité) | C1 si une source est trouvée (proposé) |
-| HC109 | Recueils des actes administratifs (préfecture, collectivités) | préfecture de la Côte-d'Or, collectivités | évoquée seulement (p3 ; PDF, lecture coûteuse) | N, I | Décision · `institutions.etat` | C4 (proposé) |
+| HC107 | Strate officielle de la DGFiP | DGFiP | évoquée seulement (manque du kit ROB) | KD | comparer · `institutions/finances` | C1 (proposé) |
+| HC108 | Plafonds légaux des taux (moyennes départementales) | DGFiP | **bloquée (accès)** : introuvables en données ouvertes (décision 57) | A, N | Valeur · `institutions/fiscalite` (marge de fiscalité) | C1 si une source est trouvée (proposé) |
+| HC109 | Recueils des actes administratifs (préfecture, collectivités) | préfecture de la Côte-d'Or, collectivités | évoquée seulement (p3 ; PDF, lecture coûteuse) | N, I | Décision · `institutions/etat` | C4 (proposé) |
 | HC110 | Journal officiel, nominations | DILA | évoquée seulement (p3) | N | Personne, Mandat (préfets, sous-préfets, directeurs) | C1 (proposé) |
 | HC111 | Contrats signés avec l'État (CRTE, contrats Petites villes de demain) | ANCT, préfectures | évoquée seulement (CRTE p1, aucun palier ; contrats p2) | N, I | Dispositif, relation | C1 (proposé) |
-| HC112 | Zonages de l'ANCT (France Ruralités Revitalisation, villages d'avenir…) | ANCT | évoquée seulement (p1, aucun palier ; lot D) | N, I, T | Dispositif, Zonage · `institutions.etat` | C1 (proposé) |
+| HC112 | Zonages de l'ANCT (France Ruralités Revitalisation, villages d'avenir…) | ANCT | évoquée seulement (p1, aucun palier ; lot D) | N, I, T | Dispositif, Zonage · `institutions/etat` | C1 (proposé) |
 | HC113 | Catalogue des aides aux collectivités (Aides-territoires) | Aides-territoires | évoquée seulement (p1, aucun palier) | N, I | Dispositif · capacités d'action (v1, 5.3) | C4 (proposé) |
-| HC114 | Élections antérieures (européennes 2024, présidentielle 2022, départementales et régionales 2021) | Ministère de l'Intérieur | évoquée seulement (p2) | N, I | Valeur · `institutions.democratie` | C1 (proposé) |
+| HC114 | Élections antérieures (européennes 2024, présidentielle 2022, départementales et régionales 2021) | Ministère de l'Intérieur | évoquée seulement (p2) | N, I | Valeur · `institutions/democratie` | C1 (proposé) |
 | HC115 | Résultats des départementales 2021 | Ministère de l'Intérieur | **bloquée (licence)** : licence non précisée (décision 14) | A | Personne, nuance | C1 si la licence est établie (proposé) |
 | HC116 | Longueur de voirie de la DGF (« VOIRIE DGF ») | DGCL | évoquée seulement ; citée dans la fiche S364 pour expliquer une rupture ; hors export proposé | P | Valeur (critère de dotation) | C3 avec S364 (v1) |
-| HC117 | Vote des électeurs : législatives 2024 par commune (couche) | Ministère de l'Intérieur | évoquée seulement ; attend T (décision 11) | A | Valeur · `institutions.democratie` ; jamais croisée ni utilisée pour comparer (règle de T) | C1 si T l'accepte (proposé) |
+| HC117 | Vote des électeurs : législatives 2024 par commune (couche) | Ministère de l'Intérieur | évoquée seulement ; attend T (décision 11) | A | Valeur · `institutions/democratie` ; jamais croisée ni utilisée pour comparer (règle de T) | C1 si T l'accepte (proposé) |
 | HC118 | Photos des parlementaires | Assemblée nationale, Sénat | **bloquée (licence)** : accord préalable exigé (décision 13) | A | Personne (portrait) | C1 si l'accord est obtenu (proposé) |
 | HC119 | Comptes officiels des élus sur les réseaux sociaux | divers | évoquée seulement ; à décider par T (décision 13) | A | Personne (lien) | C1 (proposé) |
 | HC120 | Âge, sexe et profession des élus | Ministère de l'Intérieur (colonnes de S301 à S305) | évoquée seulement ; publiées par le répertoire, non chargées (décision 29) ; agrégats seulement (v1, 2.6) | A, V1 | Valeur agrégée, si T le décide | aucun tant que la décision du 11 novembre tient |
@@ -389,7 +389,7 @@ et S360, tous chargés ; seul FINESS (HC24) ne l'est pas.
 | HC123 | Pièces locales : arrêtés de délégation, délibérations, organigrammes, statuts, procès-verbaux, conventions, budgets, rapports d'activité, marchés | collectivités | évoquée seulement ; mécanisme de versement prêt, **aucune pièce versée** (`contenus/documents_locaux.yaml`) | A (section 5, point 13), N, V1 | Décision, Mandat, Document · atelier | C4 (v1) |
 | HC124 | Données internes des collectivités : projets, budgets votés, objectifs, plan pluriannuel, engagements pluriannuels (kit ROB) | collectivités | évoquée seulement ; territoire volontaire et hébergement qualifié à trouver (arbitrage A5, D8) | E1 (« Piloter »), V1, 08, KD | Projet, Financement, Scénario · atelier, dossiers | C4 et C5 (v1) |
 | HC125 | Presse locale : flux publics du quotidien régional, des rédactions locales de France 3 et d'ici, des sites d'information de l'agglomération dijonnaise, de la presse hebdomadaire ; communiqués des collectivités | médias locaux, collectivités | évoquée seulement ; **attend T** (décision 21 ; arbitrage B4 non coché) ; conditions de réutilisation de chaque flux à vérifier ; titres et liens seulement (droits voisins) | A (section 5, point 7), S (lot 10), `atouts-tactiques.md` (I) | Événement (article : titre, média, date, lien) · rubrique « Ce qui se dit » par territoire et par thème | collecte en parallèle dès la décision 21 (B3) ; rubrique au C1 (proposé) |
-| HC126 | Indicateurs « Mon Diagnostic Artificialisation » (renvoi) | Cerema | évoquée seulement ; renvoi proposé par le kit 4 | KD | lien · `environnement.foncier` ; kit artificialisation | C2 avec le kit (proposé) |
+| HC126 | Indicateurs « Mon Diagnostic Artificialisation » (renvoi) | Cerema | évoquée seulement ; renvoi proposé par le kit 4 | KD | lien · `environnement/foncier` ; kit artificialisation | C2 avec le kit (proposé) |
 
 ### 2.3 Les familles de couches d'`ELEMENTS_1` et d'`ELEMENTS_2`
 
@@ -414,17 +414,17 @@ forme C est prête mais attend la même décision). Toutes attendent T ou un pro
 
 | Id | Source | Producteur | État | Où évoquée | Place proposée dans Atlas | Cycle |
 |---|---|---|---|---|---|---|
-| S361 | Carte des loyers (loyers d'annonce) | ANIL, d'après SeLoger et leboncoin ; Licence Ouverte, mention demandée | **bloquée (décision)** : fiche prête et chargeable ; 676 communes sur 698 portent la valeur d'un groupe de communes ; montrer ou non (décision 55) | A, N, P, I | Valeur · `logement.acces` (piste « loyer et revenus ») | C1 dès la décision (proposé) |
-| S362 | Demandes et attributions de logement social | DHUP, GIP SNE | **bloquée (accès et licence)** : aucun fichier par code de commune, seulement un formulaire à session ; licence non établie ; à demander au ministère (décision 55) | A, N, P, I, KD | Valeur · `logement.acces` ; kit PLH | C1 après réponse du ministère (proposé) |
-| S363-B | Bases, taux et produits de la fiscalité locale (base simplifiée) | OFGL | **bloquée (licence)** : aucune licence affichée (décisions 55 et 57) | A, N, P, I | Financement · `institutions.fiscalite` (produit d'un point de taux) | C1 dès la licence (proposé) |
-| S363-C | Recensement des éléments d'imposition (REI), 1982 à 2025 | DGFiP ; Licence Ouverte | **fiche préparée** : licence claire, fichier national lourd (111 Mo décompressé) ; « code pour le REI » à décider (décision 57) | A, P, I | Financement · `institutions.fiscalite` | C1 (proposé) |
-| S363-CFE | Cotisation foncière des entreprises (jeu jumeau « professionnels » des taux votés) | DGFiP ; Licence Ouverte | **contrat proposé** (bloc jumeau de la fiche S363), non chargé ; à décider par T (décision 57) | A, P | Financement · `institutions.fiscalite` | C1 (proposé) |
-| S364 | Dotations de l'État et leurs critères (DGF, population DGF), communes et intercommunalités | DGCL, via l'OFGL | **bloquée (licence)** : aucune licence affichée ; site de la DGCL injoignable les 21 et 25 novembre (décision 55) | A, N, P, I, V1 | Financement, Valeur · `institutions.finances`, `population.evolution` ; simulation de seuils | C3 (v1 : « dotations ») |
-| S365 | Dossiers MaPrimeRénov' | Anah | **bloquée (accès)** : aucun fichier communal ; repli départemental (cumul mensuel, sans montant) ; à demander (décision 55) | A, N, P, I | Valeur · `logement.energie` (piste « rénover, combien le font ») | C1 si un fichier communal existe (proposé) |
-| S366 | Professionnels de santé libéraux (effectifs, âge, sexe) | Assurance maladie ; ODbL | **bloquée (décision et licence)** : département seulement ; ODbL à lire avec un juriste ; utilité à décider (décision 55) | A, N, P, I | Valeur · `services.soins` (piste « les départs à venir ») | C1 (proposé) |
-| S368-B | Migrations résidentielles, base des flux 2023 | INSEE ; Licence Ouverte | **contrat proposé** (second contrat de la fiche, identifiant à attribuer), non chargé (décision 56, « suite possible ») | A, P, I | Valeur (flux d'arrivée et de départ) · `population.arrivees` | C2 (proposé ; v1 « flux ») |
+| S361 | Carte des loyers (loyers d'annonce) | ANIL, d'après SeLoger et leboncoin ; Licence Ouverte, mention demandée | **bloquée (décision)** : fiche prête et chargeable ; 676 communes sur 698 portent la valeur d'un groupe de communes ; montrer ou non (décision 55) | A, N, P, I | Valeur · `logement/acces` (piste « loyer et revenus ») | C1 dès la décision (proposé) |
+| S362 | Demandes et attributions de logement social | DHUP, GIP SNE | **bloquée (accès et licence)** : aucun fichier par code de commune, seulement un formulaire à session ; licence non établie ; à demander au ministère (décision 55) | A, N, P, I, KD | Valeur · `logement/acces` ; kit PLH | C1 après réponse du ministère (proposé) |
+| S363-B | Bases, taux et produits de la fiscalité locale (base simplifiée) | OFGL | **bloquée (licence)** : aucune licence affichée (décisions 55 et 57) | A, N, P, I | Financement · `institutions/fiscalite` (produit d'un point de taux) | C1 dès la licence (proposé) |
+| S363-C | Recensement des éléments d'imposition (REI), 1982 à 2025 | DGFiP ; Licence Ouverte | **fiche préparée** : licence claire, fichier national lourd (111 Mo décompressé) ; « code pour le REI » à décider (décision 57) | A, P, I | Financement · `institutions/fiscalite` | C1 (proposé) |
+| S363-CFE | Cotisation foncière des entreprises (jeu jumeau « professionnels » des taux votés) | DGFiP ; Licence Ouverte | **contrat proposé** (bloc jumeau de la fiche S363), non chargé ; à décider par T (décision 57) | A, P | Financement · `institutions/fiscalite` | C1 (proposé) |
+| S364 | Dotations de l'État et leurs critères (DGF, population DGF), communes et intercommunalités | DGCL, via l'OFGL | **bloquée (licence)** : aucune licence affichée ; site de la DGCL injoignable les 21 et 25 novembre (décision 55) | A, N, P, I, V1 | Financement, Valeur · `institutions/finances`, `population/evolution` ; simulation de seuils | C3 (v1 : « dotations ») |
+| S365 | Dossiers MaPrimeRénov' | Anah | **bloquée (accès)** : aucun fichier communal ; repli départemental (cumul mensuel, sans montant) ; à demander (décision 55) | A, N, P, I | Valeur · `logement/energie` (piste « rénover, combien le font ») | C1 si un fichier communal existe (proposé) |
+| S366 | Professionnels de santé libéraux (effectifs, âge, sexe) | Assurance maladie ; ODbL | **bloquée (décision et licence)** : département seulement ; ODbL à lire avec un juriste ; utilité à décider (décision 55) | A, N, P, I | Valeur · `services/soins` (piste « les départs à venir ») | C1 (proposé) |
+| S368-B | Migrations résidentielles, base des flux 2023 | INSEE ; Licence Ouverte | **contrat proposé** (second contrat de la fiche, identifiant à attribuer), non chargé (décision 56, « suite possible ») | A, P, I | Valeur (flux d'arrivée et de départ) · `population/arrivees` | C2 (proposé ; v1 « flux ») |
 | S368-C | Migrations résidentielles, fichier détail MIGCOM 2023 | INSEE | **fiche préparée** : décrit, non retenu (fichier détail pondéré, 178 Mo) | P | aucune tant que T ne la demande pas | aucun (proposé) |
-| S368-D | Jeu détaillé de l'INSEE pour un âge plus fin des arrivants (157 Mo) | INSEE | évoquée seulement (décision 56, « suite possible ») | A | Valeur · `population.arrivees` | C2 (proposé) |
+| S368-D | Jeu détaillé de l'INSEE pour un âge plus fin des arrivants (157 Mo) | INSEE | évoquée seulement (décision 56, « suite possible ») | A | Valeur · `population/arrivees` | C2 (proposé) |
 
 Les identifiants S363-B, S363-C, S363-CFE, S368-B, S368-C et S368-D sont posés par cet inventaire pour nommer les
 parties des fiches ; ils ne sont dans aucun contrat. Les fiches S367, S368 (partie A) et S363 (forme A) sont intégrées
@@ -454,8 +454,9 @@ s'appuie sur la version 1 (`00` à `07`) et sur les arbitrages pré-remplis de `
 Quand la version 1 ne dit rien, le sort est marqué « **(proposé)** » : il est **à valider par T**.
 
 `ATTENTES.md` dit de nombreux travaux du 18 au 26 novembre « pas encore committés ». Le dépôt les contient : cinq
-commits du 26 novembre à 23 h (`8c7c422` à `a7c1fea`), 85 commits en tout, aucun dépôt distant. Seul le dossier
-`propositions/atlas-conception/v2/` n'est pas suivi.
+commits du 26 novembre à 23 h (`8c7c422` à `a7c1fea`), 85 commits sur `main` au 27 novembre, aucun dépôt distant.
+Le dossier `propositions/atlas-conception/v2/` n'était pas suivi ce jour-là ; il est committé depuis le 28 novembre
+sur la branche `conception-v2` (`b7ab254`), non fusionnée.
 
 ### 3.1 Ce qui est construit
 
@@ -580,7 +581,7 @@ Les points 1, 2 et 8 sont faits, sauf ce qui est dit ci-dessous.
 | EA14 | Point 4 : registre des échéances légales | en attente | transformé : registre des obligations | C3 (v1) |
 | EA15 | Point 4 : autres planches ; lectures pour les autres couches ; graphiques compacts pour les autres questions | en attente | déplacé vers le nouveau socle : aucune interface sur l'ancienne carte (B3) | C1 (proposé) |
 | EA16 | Point 4 : types de l'annuaire non rattachés ; équipements publics (écoles, santé) ; lieux des autres sources (friches, risques, projets aidés) | en attente | gardé ; avec la BPE géolocalisée et FINESS (HC24, HC25) | C2 (v1) |
-| EA17 | Point 4 : la BPE pour « Les services du quotidien sont-ils proches ? » (`services.proximite`) | en attente | gardé ; populations concernées, distances, isochrones | C2 (v1) |
+| EA17 | Point 4 : la BPE pour « Les services du quotidien sont-ils proches ? » (`services/proximite`) | en attente | gardé ; populations concernées, distances, isochrones | C2 (v1) |
 | EA18 | Point 4 : bâtiments et cadastre au palier des rues | en attente (HC04, HC05) | gardé | C2 (proposé) |
 | EA19 | Point 4 : séances avec des agents | en attente | gardé : méthode, à chaque cycle | en continu (proposé) |
 | EA20 | Point 4 : les groupements et le contrôle du département dans sa fiche | en attente | transformé : fiche d'objet unique | C1 (v1) |
@@ -774,13 +775,13 @@ Les 62 décisions attendent toutes T, sauf la 43 (tranchée le 18 novembre au so
 ## 5. Incohérences et lacunes
 
 1. **Le travail est committé, mais les documents disent le contraire.** `ATTENTES.md` (section 2) dit de nombreux
-   travaux « pas encore committés » ; la décision 62 (D12) compte « 80 commits » ; `08` (E1) dit « rien n'est
-   committé depuis le 18 novembre à 10 h 44 ». Le dépôt compte 85 commits, dont cinq le 26 novembre à 23 h ; seul
-   `propositions/atlas-conception/v2/` n'est pas suivi. E1 et D12 sont dépassés dans les faits ; E1 bis (dépôt distant)
-   reste ouvert.
+   travaux « pas encore committés » ; la décision 62 (sa décision D12 de la version 1) compte « 80 commits » ; `08` (E1) dit « rien n'est
+   committé depuis le 18 novembre à 10 h 44 ». Le dépôt comptait 85 commits sur `main` le 27 novembre, dont cinq le 26 novembre à
+   23 h ; la version 2 est committée depuis le 28 novembre sur la branche `conception-v2` (`b7ab254`). L'arbitrage E1
+   et la décision D12 de la version 1 sont dépassés dans les faits ; E1 bis (dépôt distant) reste ouvert.
 2. **25 ou 27 questions.** La décision 45 et `ATTENTES.md` (section 2, demande du 20 novembre) parlent de 25
-   questions ; `contenus/sous-themes.yaml` en compte 27. Les deux ajouts sont probablement `population.arrivees`
-   (décision 56) et `institutions.fiscalite` (décision 57).
+   questions ; `contenus/sous-themes.yaml` en compte 27. Les deux ajouts sont probablement `population/arrivees`
+   (décision 56) et `institutions/fiscalite` (décision 57).
 3. **Le tableau de bord.** `ATTENTES.md` (section 5, point 5) demande un tableau de bord complet, avec des cadrans par
    famille ; la version 1 (`05`) écarte le « tableau de bord en tuiles KPI ». À trancher par T.
 4. **Les points signalés en public.** La décision 3 pose leur affichage public ; l'arbitrage B1 garde les enjeux
@@ -803,14 +804,15 @@ Les 62 décisions attendent toutes T, sauf la 43 (tranchée le 18 novembre au so
     corrige ces choix avant la migration, ou que la parité porte sur une liste.
 11. **Des cycles presque tous proposés.** La version 1 ne place que neuf familles de données. Les 126 sources hors
     contrat ont, sauf exception, un cycle « proposé ».
-12. **La presse sans cycle.** L'arbitrage B4 n'est pas coché et la décision 21 attend : la presse locale (HC125, lot 10)
-    n'a ni forme ni cycle.
+12. **La presse suspendue.** L'arbitrage B4 n'est pas coché et la décision 21 attend. La presse locale (HC125, lot 10) a
+    une forme proposée (titres et liens, rubrique « Ce qui se dit ») et un cycle proposé (C1), suspendus à V2-08 et à
+    la décision 21.
 13. **Des comptes non recomptés.** `ATTENTES.md` (section 5, point 4) dit « 40 sources de priorité 1 », dont « 33
     sources sans fiche ». Cet inventaire ne les a pas recomptées une à une contre la note des sources.
 14. **La décision 16 probablement sans objet.** « Ce qui distingue » apparaissait sous la carte et dans le Profil ;
     l'onglet Profil n'est plus dans `SalleDesCartes`. À clore par T.
-15. **Les noms de familles du cahier.** « data.gouv.fr » y figure comme une source ; c'est une plateforme (41 contrats
-    en mode `datagouv`).
+15. **Les noms de familles du cahier.** « data.gouv.fr » y figure comme une source ; c'est une plateforme (35 contrats
+    en mode `datagouv`, 37 avec les deux contrats `url` qui pointent vers data.gouv.fr).
 
 ## 6. Ce qui n'a pas pu être vérifié
 

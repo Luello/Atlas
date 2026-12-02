@@ -46,7 +46,7 @@ Les données viennent de la chaîne, sans aucune valeur ajoutée à la main.
 
 ## Ce qui est simulé ou restreint
 
-- **Un seul département.** L'entrepôt n'a que les contours de la Côte-d'Or. La France entière demande la décision D9 (tuiles nationales).
+- **Un seul département.** L'entrepôt n'a que les contours de la Côte-d'Or. La France entière demande la décision D9 de la version 1 (tuiles nationales).
 - **Aucun fond de plan.** Il n'y a pas de routes, de rivières ni de toponymes sous les communes. Le plan BD TOPO est prévu au cycle 1.
 - **Recherche.** L'index est statique et embarqué : 698 communes, 19 intercommunalités et 27 questions. Les accents sont ignorés et « st » vaut « saint ». Sur le site, ce serait un index publié par la chaîne.
 - **Fiches d'institution.** Seule celle de la CC du Montbardois est embarquée. Pour une autre intercommunalité, le panneau le dit et propose d'y entrer ; il ne montre jamais la fiche d'une autre institution.
@@ -54,13 +54,13 @@ Les données viennent de la chaîne, sans aucune valeur ajoutée à la main.
 - **Garder et Préparer.** Ces deux fonctions demandent un compte (arbitrage A1, atelier au cycle 2). La maquette explique la permission, sans rien enregistrer.
 - **Export Word et lentilles Finances et Risques.** Ils sont visibles mais désactivés, avec leur cycle de construction.
 - **Frise.** Elle règle la période des séries. Une couche à un seul millésime ne change pas quand on déplace la frise, et la note de la frise le dit.
-- **Historique des compétences.** Seul le registre en vigueur est montré. Le modèle bitemporel (dates de validité de chaque relation) est proposé pour le cycle 1.
+- **Historique des compétences.** Seul le registre en vigueur est montré. Le modèle bitemporel (dates de validité de chaque relation) est proposé pour le cycle 0 bis (T0b-13).
 
 ## Choix de la maquette, à valider par T
 
-- **Libellés des thèmes.** Le registre publié n'en donne pas. Les libellés « Population », « Cohésion sociale », « Économie et emploi », « Logement », « Services », « Environnement » et « Institutions » sont proposés par la maquette.
-- **Couleurs des familles de lieux.** Elles viennent de la palette catégorielle d'Atlas (cinq teintes).
-- **Couleurs des porteurs de compétence.** Ce sont les quatre teintes validées le 20 novembre, attribuées par coloriage des voisins. Elles distinguent des structures voisines et ne disent rien d'autre. La légende le rappelle.
+- **Libellés des thèmes.** Le registre les donne (`contenus/dimensions.yaml`, par exemple « Économie, emploi et agriculture »). La maquette en affiche des formes courtes (« Économie et emploi »…) ; le choix est à T (V2-10).
+- **Couleurs des familles de lieux.** Elles viennent de la palette catégorielle d'Atlas : cinq teintes pour onze familles. Justice et sécurité partagent une teinte, comme emploi et professions ; le pictogramme les distingue. Les trois familles d'employeurs n'ont pas de teinte propre (encre neutre).
+- **Couleurs des porteurs de compétence.** Ce sont les quatre teintes choisies par Claude le 20 novembre et contrôlées pour la vision des couleurs, à valider par T (décision 47), attribuées par coloriage des voisins. Elles distinguent des structures voisines et ne disent rien d'autre. La légende le rappelle.
 - **Mode « Architecture ».** Il est réservé à la maquette. Il montre, sur chaque zone de l'écran, le module et les données qui la servent (description commune : `architecture.js`).
 
 ## Fichiers
@@ -72,12 +72,14 @@ Les données viennent de la chaîne, sans aucune valeur ajoutée à la main.
 | `architecture.js` | description des modules, des étages et des zones (`window.ARCHI`), lue par les deux pages |
 | `salle.html`, `salle.css`, `salle.js` | la salle : moteur de contexte unique, carte MapLibre, panneau à trois niveaux, frise, exports |
 | `architecture.html` | schéma navigable ; une ancre par module (`architecture.html#CH-GRAPHE`) |
+| `outils/` | scripts de vérification (puppeteer-core 23.11.1, Chrome installé) : `capturer.mjs <dossier> [filtre]` (captures et `bilan.json`), `cas.mjs` (contrôles du DOM sur des cas choisis), `debord1000.mjs` et `mesure_ligne.mjs` (débordements à 1 000 px). `npm install` dans ce dossier, puis la maquette servie sur le port 4175 |
 
 ## Vérifications faites
 
 Les captures sont faites avec Chrome sans fenêtre (puppeteer-core, rendu WebGL logiciel), après le chargement de la
 carte. Elles sont dans `captures/`, avec leur bilan (`captures/bilan.json` : durée, défilement, erreurs de script).
-Dernière série : 28 novembre, après les corrections ci-dessous.
+Dernière série : 28 novembre, après les corrections ci-dessous (14 vues, 2,6 à 11,7 s chacune, 78 s en tout ; la
+série committée plus tôt le même jour donnait 2,3 à 4,4 s par vue et 39 s). Le script est `outils/capturer.mjs`.
 
 | Vue | 1 440 px | 1 000 px | 375 px |
 |---|---|---|---|
@@ -117,4 +119,5 @@ attendue. Les plus importants pour la construction sont :
 - EM7 : le focus se perd à chaque action ;
 - EM8 : l'adresse ne garde pas tout le contexte.
 
-La maquette sert à juger la conception, et ces trois points sont des exigences du cycle 0 bis (T0b-15, T0b-29).
+La maquette sert à juger la conception. Ces trois points sont repris dans les tests du cycle 0 bis : EM8 dans T0b-15,
+EM6 et EM7 dans T0b-29.

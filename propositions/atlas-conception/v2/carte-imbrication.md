@@ -200,7 +200,7 @@ Le cycle est celui où l'objet **apparaît dans l'interface** (convention de l'i
 
 | Objet | Contrat | Capacités et lentilles qui le servent | Espace, dispositions | Cycle | État aujourd'hui (source, fichier publié) | Modules |
 |---|---|---|---|---|---|---|
-| **Territoire** | objets (contour) ; clé de la table | CA-CTX (lieu, sélection), CA-RECH, CA-CMP (semblables, voisines), CA-TAB, CA-EXPO, CA-SPAT ; toutes les lentilles | ES-SALLE, toutes ; ES-SM (référentiel) | C0b (référentiel, tuiles à parité) ; IRIS et carreaux au C1 (07, 7.8) | existe : S001 (34 969 communes, 1 255 groupements, 36 961 anciens codes) ; contours de la Côte-d'Or seulement (S002, S330, S351) ; `communes/` (698), `intercommunalites/` (19), `departements/` (1) | CH-REF, CH-PUB, PU-CARTE, PU-CTX |
+| **Territoire** | objets (contour) ; clé de la table | CA-CTX (lieu, sélection), CA-RECH, CA-CMP (semblables, voisines), CA-TAB, CA-EXPO, CA-SPAT ; toutes les lentilles | ES-SALLE, toutes ; ES-SM (référentiel) | C0b (référentiel, tuiles à parité) ; IRIS et carreaux au C1 (07, 7.8) | existe : S001 (34 969 communes, 1 255 groupements, une table de passage de 36 961 codes, dont 1 992 anciens codes) ; contours de la Côte-d'Or seulement (S002, S330, S351) ; `communes/` (698), `intercommunalites/` (19), `departements/` (1) | CH-REF, CH-PUB, PU-CARTE, PU-CTX |
 | **Équipement** | objets | CA-RECH (« plus tard », référentiel), CA-SPAT (distance, isochrone), CA-TAB, CA-EXPO | ES-SALLE : DI-EXP (lieux de la question), DI-DIAG | C0b (lieux posés, parité) ; BPE géolocalisée et FINESS au C2 (07, 7.8) | partiel : monuments S331, musées S332, écoles S105 ; BPE en nombres par commune (S085) ; natures BD TOPO (S356, `cartes/plan.json`) ; BPE géolocalisée (HC25), FINESS (HC24) évoquées seulement | CH-PUB, PU-CARTE ; **aucun module** pour le contrat « objets » |
 | **Infrastructure** | objets | CA-SPAT (réseau des isochrones), CA-TAB | ES-SALLE : DI-EXP | C0b (plan, gares, à parité) ; isochrones au C2 | existe : gares, arrêts et lignes (S355), routes et voies (S356), `cartes/plan/` | CH-PUB, PU-CARTE |
 | **Service** | objets | CA-RECH, CA-SPAT (parcours P2) | ES-SALLE : DI-EXP, DI-ACT (rangée « services ») | C0b (parité) ; distances au C2 | existe : 25 types « guichet » de l'annuaire (S344, 1 033 organismes posés) ; France services (S311) ; `cartes/acteurs.json` | CH-PUB, PU-CARTE, PU-COMP |
@@ -255,7 +255,7 @@ La correspondance ci-dessous rapproche le rôle écrit dans `architecture.js` de
 | CA-TAB | **aucun module** ; bouton « Voir la carte en tableau » (`salle.html`, ligne 84), sans zone `data-zone` | Les mêmes couches | PU-CARTE, PU-CTX | CA-EXPO (CSV) | La carte WebGL n'a plus d'équivalent accessible (RGAA, 04, 4.10 ; 07, 7.3) | C0b ; les composants `Tableau` et `Grille` existent (inventaire TR39) |
 | CA-SPAT | **aucun module** : le module `analyses` de 07 (7.2) n'est pas dans `architecture.js` | Carreaux (S351), BPE géolocalisée (HC25), FINESS (HC24), Géoplateforme (HC02, quotas à vérifier), BD TOPO (S356) | AT-API et AT-TACHES (« analyses à la demande lourdes ») ; contrat « objets » ; CH-REF | PU-CARTE (couche), PU-DIAG (tableau), PU-PANNEAU (phrase), PU-EXPORT, AT-DOSS (« la même spécification nourrit », 05, 5.1) | P1, P2, P7, P8 (06, 6.11) | C2 ; proposé |
 | CA-GARD | AT-DOSS | Contexte (PU-CTX) et version des données | AT-ID, AT-API, AT-BASE ; PU-CTX ; version des données (`manque` de CH-PUB) | ES-DOSS, DI-PREP | 8 parcours sur 10 (06, 6.11) | C2 ; proposé |
-| CA-SIGN | AT-CONTRIB | Déclarations des collectivités, signalements | AT-ID (compte pour déclarer), AT-API | CH-GRAPHE (certitude « déclaré ») | Les relations absentes de BANATIC restent absentes (02, 2.6) | C2 ; proposé |
+| CA-SIGN | AT-CONTRIB | Déclarations des collectivités, signalements | AT-ID (compte pour déclarer), AT-API | CH-GRAPHE (certitude « déclaré dans l'atelier », distincte du « déclaré » du registre : V2-31) | Les relations absentes de BANATIC restent absentes (02, 2.6) | C2 ; proposé |
 
 ### 4.2 Les lentilles
 
@@ -287,13 +287,13 @@ aval » compte tout ce qui dépend du module, de proche en proche (lui-même exc
 | Module | État | Données (architecture.js) | Nourri par (calculé) | Nourrit (déclaré) | Zones | Modules en aval |
 |---|---|---|---|---|---|---|
 | CH-ACQ | existe | 104 sources sous contrat ; 15 Go de fichiers bruts ; 100 tables brut_* | **aucun** | CH-REF, CH-CALC, CH-GRAPHE | — | 14 |
-| CH-REF | partiel | ref_communes (34 969), ref_epci (1 255), ref_passage (36 961) ; contours : Côte-d'Or seulement (698 communes, IRIS) | CH-ACQ | CH-CALC, CH-PUB | — | 12 |
+| CH-REF | partiel | ref_communes (34 969), ref_epci (1 255), ref_passage (36 961 lignes, dont 1 992 anciens codes) ; contours : Côte-d'Or seulement (698 communes, IRIS) | CH-ACQ | CH-CALC, CH-PUB | — | 12 |
 | CH-CALC | existe | Table valeurs : 1,56 million de lignes | CH-ACQ, CH-REF | CH-PUB | — | 11 |
 | CH-GRAPHE | partiel | BANATIC (S342), répertoire des élus, SIRENE, annuaire de l'administration ; articles de loi | CH-ACQ, AT-CONTRIB | CH-PUB | — | 11 |
 | CH-QUEST | existe | 7 thèmes, 27 questions, 70 couches | **aucun** | CH-PUB | questions | 11 |
 | CH-PUB | partiel | donnees/sorties/site : 5 675 fichiers, 383 Mo, 158 couches | CH-REF, CH-CALC, CH-GRAPHE, CH-QUEST | PU-HOTE | — | 10 |
 | CH-CTRL | existe | 516 tests ; manifeste H1 | **aucun** | **aucun** | — | 0 |
-| PU-HOTE | proposé | Décision D5 (hébergement) : à instruire | CH-PUB | PU-CTX | — | 9 |
+| PU-HOTE | proposé | Arbitrage D5 (hébergement, V2-11) : à instruire | CH-PUB | PU-CTX | — | 9 |
 | PU-CTX | partiel | Adresse de la page ; aucun serveur | PU-HOTE, PU-RECH | PU-CARTE, PU-PANNEAU, PU-TEMPS, PU-DIAG, PU-COMP, PU-RECH, AT-DOSS | contexte, ariane, dispositions | 8 |
 | PU-CARTE | proposé | cartes/couches/*.json (valeurs) ; tuiles des contours | PU-CTX | PU-PANNEAU, PU-DIAG | carte, legende, survol | 4 |
 | PU-PANNEAU | partiel | communes/*.json, cartes/questions.json (lectures) | PU-CTX, PU-CARTE, PU-COMP | PU-EXPORT | synthese, explication, feuille | 1 |
@@ -372,7 +372,7 @@ champ pour les intentions vers PU-CTX. Le nom du champ est à choisir par T ; je
 
 | Écart | Où | Conséquence |
 |---|---|---|
-| Une relation publiée porte `certitude`, `de`, `politiques`, `source`, `texte`, `type`, `vers`. La table de 02 (2.4) demande aussi territoire, début, fin, preuve, règle, nature, version | `acteurs/intercommunalites/242101491-cc-du-montbardois.json` ; 02, 2.4 | Pas de « telle qu'elle était » ; AT-CONTRIB ne peut pas clore une relation. T0b-13 (`cycle-0-bis.md`) ajoute `debut`, `fin` et `vu_le`, pas les cinq autres (section 7) |
+| Une relation publiée porte `certitude`, `de`, `politiques`, `source`, `texte`, `type`, `vers`. La table de 02 (2.4) demande aussi territoire, début, fin, preuve, règle, nature, version | `acteurs/intercommunalites/242101491-cc-du-montbardois.json` ; 02, 2.4 | Pas de « telle qu'elle était » ; AT-CONTRIB ne peut pas clore une relation. T0b-13 (`cycle-0-bis.md`) porte les douze champs de 02 (2.4), plus `vu_le` |
 | 8 relations sur 81 sont publiées avec la certitude `incertain`. Pour 02 (2.4), « incertain (?) » est une hypothèse, **non publiée**. Dans le prototype, c'est autre chose : plusieurs structures couvrent la commune et le registre ne dit pas laquelle agit (`competences.json`, `methode`, points 3 et 4) | idem ; 02, 2.4 | Deux sens pour un même mot. À trancher par T : renommer l'un des deux |
 | Deux séries de codes D : `00-synthese.md` (D1 à D12 : D5 symboles proportionnels, D9 échelle nationale) et `08-prompt-version-2.md` (D1 à D6 : D3 identité, D5 hébergement). `architecture.js` cite D9 au sens de `00` et D3, D5 au sens de `08` | `architecture.js` (CH-REF, PU-HOTE, AT-ID, AT-BASE) ; 04, 4.5 (« décision D5 ») | « D5 » désigne deux décisions. `decisions-ordonnees.md` donne un code V2-xx à chaque décision (D5 y devient V2-11) ; `architecture.js` devrait l'employer |
 | Deux séries de codes H : les hypothèses et dépendances de 07 et 03 (H12 ProConnect, H13 porteur public) et les sources à charger de l'inventaire (H12 OpenStreetMap, H13 Géoportail de l'urbanisme) | 07, 7.8 ; `03-technique-et-cycles.md`, 3.13 ; `inventaire-conservation.md`, section 1 | « H13 » désignait un porteur ou une source. **Résolu le 28 novembre** : l'inventaire note désormais ses sources HC01 à HC126 ; H1 à H14 ne désignent plus que les hypothèses |
@@ -602,16 +602,18 @@ flowchart TB
 | 7. Explication | Quatre écarts aux semblables (D04, D05, D07, S01), groupe « Communes de 3 500 à 9 999 habitants, bourgs ruraux » (693 communes) | `communes/21425-montbard.json`, clés `enjeux`, `groupe`, `groupe_taille` | La maquette trace `series/population.json`, pas la série `naissances` de la question |
 | 8. Décisions | « Petite enfance, social et santé » : aucune structure ne déclare la compétence pour Montbard dans le registre | `competences.json`, `par_commune` vide pour 21425 ; `salle.js`, `troisQuestions` | État « non déclaré » montré tel quel, sans deviner : conforme |
 | 9. Exploration | Méthode de la couche, source, millésime, fiche de l'indicateur | `couches.json`, champ `methode` ; zone `exploration` (PU-SM) | Le lien vers la fiche de source pointe vers le code du site, pas vers une page publiée |
-| 10. Export | PNG avec titre, unité, période, classes, « Source : INSEE. Hachures : non diffusé. Contours : IGN. » ; CSV ; lien | `salle.js`, `exporter` (lignes 588 à 606) | Ni calcul, ni identifiant S023, ni version des données ; période et comparaison absentes du lien |
+| 10. Export | PNG avec titre, unité, période, classes, « Source : INSEE. Hachures : non diffusé. Contours : IGN. » ; CSV ; lien | `salle.js`, `exporter` (lignes 588 à 606 le 27 novembre ; 613 et suivantes après correction) | Ni calcul, ni identifiant S023, ni version des données ; période et comparaison absentes du lien |
 
 **Un écart trouvé en suivant la donnée.** La chaîne publie l'indice de classe `k` en partant de 0
 (`proto/cartographie.py`, lignes 313 à 315 : `comptes[k] += 1`), et le site le lit ainsi
-(`SalleDesCartes.svelte`, ligne 576 : `classes.classes[v.k]`). La maquette le lit en partant de 1 (`salle.js`,
-ligne 211 : `[i + 1, teinte]` ; ligne 104 : `classes[v.k - 1]` ; lignes 433 et 616). Dans la maquette, chaque commune
-est donc peinte une classe trop bas, et les communes de la première classe (`k = 0`) prennent la teinte « sans
-donnée ». Montbard (`k = 4`) y apparaît dans la classe « De 115 à moins de 153 » au lieu de « 153 ou plus ». La
+(`SalleDesCartes.svelte`, ligne 576 : `classes.classes[v.k]`). La maquette du 27 novembre le lisait en partant de 1
+(`salle.js`, ligne 211 : `[i + 1, teinte]` ; ligne 104 : `classes[v.k - 1]` ; lignes 433 et 616). Chaque commune
+y était donc peinte une classe trop bas, et les communes de la première classe (`k = 0`) prenaient la teinte « sans
+donnée ». Montbard (`k = 4`) y apparaissait dans la classe « De 115 à moins de 153 » au lieu de « 153 ou plus ».
+*Corrigé le 28 novembre (EM1) : la maquette lit `c.classes?.[v.k]` (`salle.js`, ligne 119) ; vérifié dans le
+navigateur (`maquettes/LISEZMOI.md`).* La
 phrase de synthèse n'est pas touchée ici, parce que la couche a un modèle de phrase ; elle l'est pour les 58
-couches qui n'en ont pas. Ce document ne corrige rien : la maquette est à reprendre.
+couches qui n'en ont pas. Ce document ne corrigeait rien ; la correction est faite dans la maquette.
 
 
 ## 6. Les chemins de dépendance
@@ -641,7 +643,7 @@ modules et sur les tâches de `cycle-0-bis.md`.
 | Étape | Sessions (03, 3.13) | Modules d'`architecture.js` | Tâches du C0b | Écart |
 |---|---|---|---|---|
 | 1. Identifiants et contrats d'objets | 3,5 | **aucun module** (CH-REF pour les seuls territoires) | T0b-09, T0b-10, T0b-11, T0b-12 | L'étape qui « débloque tout le reste » n'a pas de module |
-| 2. Table des relations et contexte partagé | 5 | CH-GRAPHE, PU-CTX | T0b-13, T0b-14, T0b-15, T0b-16 | T0b-13 donne huit champs à la relation ; 02 (2.4) en demande douze |
+| 2. Table des relations et contexte partagé | 5 | CH-GRAPHE, PU-CTX | T0b-13, T0b-14, T0b-15, T0b-16 | T0b-13 donnait huit champs à la relation, et 02 (2.4) en demande douze. *Corrigé le 28 novembre : T0b-13 et 03 (3.3) reprennent les douze champs, plus `vu_le`.* |
 | 3. Carte MapLibre et PMTiles à parité | 12 | CH-PUB (PMTiles dans `manque`), PU-HOTE, PU-CARTE | T0b-18 à T0b-23 | PU-HOTE et PU-CARTE sont « proposé » |
 | 4. Fiche d'objet et recherche | 8 | PU-RECH ; la fiche d'objet unique : **aucun module** (PU-PANNEAU le plus proche, à vérifier) | — (C1, `cycle-0-bis.md`, section 4) | — |
 | 5. API et base de l'atelier | 10 | AT-API, AT-BASE | — (C2) | AT-API « lit les versions publiées » mais ne reçoit rien de CH-PUB |
@@ -735,7 +737,7 @@ sections 3 et 6.
 | AT-ID et AT-API | — | API avant identité (chemin critique) | API avant identité (étapes 5 et 6) | — | — | **Oui** avec `architecture.js` (AT-ID nourrit AT-API) |
 | LE-FIN | 3 | — (la disposition « Finances » de 04, 4.9) | 3 | — | données chargées (S151, S369, S370) | **Oui** : U6 est au cycle 1 (référentiel), P6 commence par « Finances » (06, 6.6) |
 | LE-RISQ | 3 | — | 3 | — | HC14 à HC16 : C2 (proposé) | **Oui** : 07 ne charge les zonages à aucun cycle |
-| Table des relations | — | 0 bis | 0 bis | T0b-13 : huit champs, dont `vu_le` | — | **Oui** avec 02 (2.4) : douze champs ; T0b-13 n'a ni territoire, ni preuve, ni règle, ni nature, ni version |
+| Table des relations | — | 0 bis | 0 bis | T0b-13 : les douze champs de 02 (2.4), plus `vu_le` | — | Non. *Corrigé le 28 novembre : T0b-13 n'avait que huit champs.* |
 
 
 ## 8. Rapport court
@@ -758,13 +760,14 @@ sections 3 et 6.
 
 1. Les codes H avaient deux sens : H12 et H13 sont ProConnect et le porteur dans 07 et 03, OpenStreetMap et le
    Géoportail de l'urbanisme dans l'inventaire. *Résolu le 28 novembre : l'inventaire les note HC12 et HC13.*
-2. La table des relations a douze champs dans 02 (2.4), huit dans T0b-13.
+2. La table des relations avait douze champs dans 02 (2.4), huit dans T0b-13. *Corrigé le 28 novembre : T0b-13 et 03
+   (3.3) en ont maintenant douze, plus `vu_le`.*
 3. « Incertain » n'est pas publié selon 02 (2.4) ; 8 relations sur 81 le sont dans le prototype.
 4. La frise est au C1 dans le référentiel et au C2 dans 07 et dans l'inventaire.
 5. LE-FIN est au C3, alors qu'U6 est au C1 et que P6 commence par « Finances ».
 6. LE-RISQ attend des zonages qu'aucune ligne « Données à charger » de 07 ne prévoit.
-7. La maquette lit l'indice de classe `k` à partir de 1 ; la chaîne et le site, à partir de 0. Chaque commune y est
-   peinte une classe trop bas (section 5.2).
+7. La maquette lisait l'indice de classe `k` à partir de 1 ; la chaîne et le site, à partir de 0. Chaque commune y
+   était peinte une classe trop bas (section 5.2). *Corrigé le 28 novembre (EM1, `maquettes/LISEZMOI.md`).*
 8. L'adresse de la maquette n'a ni période ni comparaison ; `recherche.json` n'a ni questions ni institutions.
 
 **Le chemin critique.** Les objets et leurs identifiants, puis le couloir CH-PUB → PU-HOTE → PU-CTX, par lequel passent
@@ -778,6 +781,7 @@ L'atelier dépend de ProConnect et de V2-11.
 - Code : `CarteTactique.svelte`, `SchemaLiens.svelte`, la sortie `tactique/` et S306 (V2-20) ; `obligations.py`.
 - Contenu : 88 couches sur 158 et 6 séries sur 24 sans question ; 58 couches sur 70 sans phrase.
 
-**À trancher par T** : le module du contrat des objets ; l'entrée des 88 couches avant la bascule ; la place des
-établissements SIRENE (institution ou équipement) ; le sens d'« incertain » ; la frise au C1 ou au C2 ; l'entrée de
-P6 avant le C3 ; un champ distinct pour les intentions ; une lentille qui colore ou un raccourci vers Acteurs.
+**À trancher par T**, chacun avec son numéro dans `decisions-ordonnees.md` : le module du contrat des objets et la
+place des établissements SIRENE (V2-33) ; l'entrée des 88 couches avant la bascule (V2-32) ; le sens d'« incertain »
+(V2-27) et celui de « déclaré » (V2-31) ; la frise au C1 ou au C2 (V2-34) ; l'entrée de P6 avant le C3 (V2-35) ; un
+champ distinct pour les intentions (V2-36) ; une lentille qui colore ou un raccourci vers Acteurs (V2-37).
