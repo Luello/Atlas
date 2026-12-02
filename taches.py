@@ -163,6 +163,53 @@ def inp() -> None:
            dossier=SITE)
 
 
+# Publication sur GitHub Pages : le site est construit sur ce poste, à partir de ses données, puis envoyé sur la
+# branche gh-pages du distant « github ». La chaîne n'y tourne pas : elle télécharge environ 15 Go, plus que le disque
+# d'une machine d'intégration de GitHub (14 Go).
+PAGES = SITE / "build-pages"
+LIMITE_PAGES = 1024**3  # GitHub : « Published GitHub Pages sites may be no larger than 1 GB ».
+
+
+def _taille(dossier: Path) -> int:
+    return sum(f.stat().st_size for f in dossier.rglob("*") if f.is_file() and ".git" not in f.parts)
+
+
+def _git(*args: str, dossier: Path = RACINE) -> str:
+    sortie = subprocess.run([outil("git", "Installer Git."), *args], cwd=dossier, capture_output=True, text=True,
+                            encoding="utf-8")
+    return sortie.stdout.strip()
+
+
+def pages() -> None:
+    """site pour GitHub Pages dans site/build-pages : adresses sous /Atlas, styles dans des fichiers communs"""
+    env = ENV | {"SITE_BASE": os.environ.get("SITE_BASE", "/Atlas"), "SITE_STYLES_EXTERNES": "oui",
+                 "SITE_SORTIE": "build-pages"}
+    lancer(outil("npm", NODE), "run", "build", dossier=SITE, env=env)
+    (PAGES / ".nojekyll").touch()  # sans ce fichier, GitHub Pages passe le site à Jekyll, qui ignore le dossier _app
+    print(f"site/build-pages : {_taille(PAGES) / 1024**2:.0f} Mo (GitHub Pages : 1 024 Mo au plus)")
+
+
+def publier() -> None:
+    """envoie site/build-pages sur la branche gh-pages du distant « github » (GitHub Pages)"""
+    if not (PAGES / "index.html").exists():
+        raise Echec("site/build-pages est vide : lancer d'abord `python taches.py pages`.")
+    taille = _taille(PAGES)
+    if taille > LIMITE_PAGES and os.environ.get("PAGES_AU_DELA_DE_1_GO") != "oui":
+        raise Echec(f"le site fait {taille / 1024**2:.0f} Mo, au-delà de la limite de GitHub Pages (1 024 Mo). "
+                    "Pour essayer quand même : PAGES_AU_DELA_DE_1_GO=oui.")
+    url = _git("remote", "get-url", "github")
+    if not url:
+        raise Echec("pas de distant « github » : git remote add github https://github.com/<compte>/<dépôt>.git")
+    git = outil("git", "Installer Git.")
+    # Un dépôt jetable dans le dossier construit : l'historique du code ne grossit pas des 38 000 fichiers du site.
+    shutil.rmtree(PAGES / ".git", ignore_errors=True)
+    lancer(git, "init", "-q", "-b", "gh-pages", dossier=PAGES)
+    lancer(git, "add", "-A", dossier=PAGES)
+    lancer(git, "-c", f"user.name={_git('config', 'user.name')}", "-c", f"user.email={_git('config', 'user.email')}",
+           "commit", "-q", "-m", f"Site construit depuis {_git('rev-parse', '--short', 'HEAD')}", dossier=PAGES)
+    lancer(git, "push", "--force", url, "gh-pages", dossier=PAGES)
+
+
 def dagster() -> None:
     """interface Dagster facultative (installer d'abord : pip install -e ".[orchestration]")"""
     lancer(PY, "-m", "dagster", "dev", "-f", "orchestration/definitions.py")
@@ -172,12 +219,13 @@ def propre() -> None:
     """supprime l'entrepôt, les sorties et le site construit (garde les fichiers téléchargés)"""
     for chemin in ("donnees/entrepot.duckdb", "donnees/entrepot.duckdb.wal"):
         (RACINE / chemin).unlink(missing_ok=True)
-    for dossier in ("donnees/sorties", "site/build", "site/.svelte-kit"):
+    for dossier in ("donnees/sorties", "site/build", "site/build-pages", "site/.svelte-kit"):
         shutil.rmtree(RACINE / dossier, ignore_errors=True)
 
 
 TACHES = {f.__name__.replace("_", "-"): f for f in (installer, tout, hors_ligne, verifier, tests, tests_rapides, h1,
-                                                      relecture, site, mesurer, inp, dagster, propre)}
+                                                      relecture, site, mesurer, inp, pages, publier, dagster,
+                                                      propre)}
 
 
 def main(argv: list[str]) -> int:

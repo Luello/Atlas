@@ -13,3 +13,4 @@ site/build/
 site/mesure.json
 # Dagster local
 .dagster/
+site/build-*/
