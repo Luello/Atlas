@@ -1,0 +1,39 @@
+# Vérifie à chaque envoi que le dépôt s'installe et que ses tests passent sur une machine neuve (Linux),
+# sans aucune donnée téléchargée : registres, lint et tests sur sources synthétiques.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Installer les dépendances (Python et site)
+        run: python taches.py installer
+
+      - name: Tests (registres, lint, tests sur sources synthétiques)
+        run: python taches.py tests

@@ -18,7 +18,8 @@ Ce n'est pas le service : pas de compte, pas d'espace agent, une seule région.
 - Un accès Internet à `api.insee.fr`, `www.insee.fr`, `www.data.gouv.fr`, `static.data.gouv.fr`,
   `data.ofgl.fr` et `registry.npmjs.org`. L'API Melodi de l'INSEE est gratuite, sans compte ni clé
   (30 requêtes par minute).
-- Environ 2 Go d'espace disque pour les fichiers bruts.
+- Environ 20 Go d'espace disque : 14,8 Go de fichiers bruts et 2,2 Go d'entrepôt mesurés le 2 décembre 2026,
+  plus le site construit (2 à 3 Go).
 
 ## Démarrage
 
@@ -43,6 +44,42 @@ conversion des fins de ligne.
 Ouvrir les fiches : `cd site` puis `npm run preview`, ou servir `site/build` avec n'importe quel serveur statique
 (les pages sont des dossiers avec `index.html`).
 La commande `python -m proto --help` liste les étapes.
+
+## Dépôt GitHub et site en ligne
+
+Le code est publié sur <https://github.com/Luello/Atlas> : branche `main` (le prototype) et branche `conception-v2`
+(la proposition de conception, dans `propositions/atlas-conception/v2/`). Depuis un poste neuf :
+
+```bash
+git clone https://github.com/Luello/Atlas.git
+cd Atlas
+python taches.py installer tests   # dépendances, puis registres, lint et tests sur sources synthétiques
+python taches.py tout site         # télécharge les sources, calcule, construit site/build
+```
+
+À chaque envoi, GitHub refait `installer` et `tests` sur une machine Linux neuve
+(`.github/workflows/tests.yml`, onglet « Actions » du dépôt). Les données n'y sont pas téléchargées.
+
+**Le site en ligne** est servi par GitHub Pages à l'adresse <https://luello.github.io/Atlas/>. Il est construit sur
+le poste, pas sur GitHub : la chaîne complète demande environ 17 Go de données (fichiers bruts et entrepôt), plus
+que le disque d'une machine GitHub (14 Go).
+
+```bash
+python taches.py pages     # site/build-pages : adresses sous /Atlas, styles dans des fichiers communs
+python taches.py publier   # envoie site/build-pages sur la branche gh-pages du distant « github »
+```
+
+Une seule fois, avant la première publication :
+
+1. `git remote add github https://github.com/Luello/Atlas.git` ;
+2. sur GitHub, *Settings* → *Pages* → *Build and deployment* : *Deploy from a branch*, branche `gh-pages`,
+   dossier `/ (root)`.
+
+La branche `gh-pages` ne contient que le site construit ; elle est remplacée à chaque publication, sans historique.
+GitHub Pages limite un site à 1 Go : `publier` refuse au-delà, sauf avec `PAGES_AU_DELA_DE_1_GO=oui`.
+Mesure du 2 décembre 2026 : `site/build-pages` fait 2,0 Go (42 911 fichiers), dont 1,7 Go pour les 698 communes
+(26 pages chacune) et 0,47 Go de fichiers `__data.json` (navigation sans rechargement). Le site complet dépasse donc
+la limite ; le choix entre publier quand même, publier un site réduit ou changer d'hébergeur revient à T.
 
 ## Première exécution : vérifier les contrats
 
@@ -77,7 +114,8 @@ tests/                       tests sur sources SYNTHÉTIQUES (forme réelle, val
 orchestration/               actifs Dagster, facultatif (ADR-03)
 site/                        SvelteKit 3 et adapter-static : une page HTML par page du site (ADR-06)
 scripts/                     cohérence des registres
-taches.py                    tâches (installer, tout, verifier, tests, h1, site, mesurer, relecture…), tous systèmes
+taches.py                    tâches (installer, tout, verifier, tests, h1, site, mesurer, relecture, pages, publier…)
+.github/workflows/           tests refaits par GitHub à chaque envoi
 CLAUDE.md                    consignes pour Claude Code : contexte, règles à respecter, première exécution
 donnees/                     fichiers bruts, entrepôt DuckDB, sorties (non versionné)
 ```

@@ -14,3 +14,4 @@ site/mesure.json
 # Dagster local
 .dagster/
 propositions/**/node_modules/
+site/build-*/
