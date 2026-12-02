@@ -22,6 +22,9 @@ Les décisions sont rangées en quatre groupes :
 
 Dans chaque groupe, la plus coûteuse à retarder vient en premier.
 
+Les décisions V2-40 à V2-49 viennent du périmètre fonctionnel du 2 décembre (`perimetre-fonctionnel.md`, section
+12). Elles sont placées à la fin de leur groupe.
+
 ## 1. Bloquantes maintenant
 
 ### V2-01. Le dépôt distant de sauvegarde (E1 bis)
@@ -274,6 +277,39 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
   pas).
 - **Sans réponse.** Le schéma garde `nourrit` seul, avec une note sur la boucle PU-CTX → PU-RECH → PU-CTX.
 
+### V2-41. Quatre types de relations manquants (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** La table des relations (T0b-13) : sa liste de types est fermée.
+- **Le fait.** Atlas montre ou prévoit des relations qu'aucun type permis ne dit (`reponses-aux-lacunes.md`, 3.1) :
+  - le titulaire d'un marché public (les marchés notifiés sont chargés, avec leurs titulaires) ;
+  - le délégataire d'un service public : « exploite un réseau pour » ne couvre que les transports ;
+  - un service de l'État qui relève d'un autre (une sous-préfecture et sa préfecture) : la famille « hiérarchie »
+    n'a que « peut déléguer à » ;
+  - un zonage qui s'applique à un territoire : « s'applique à » n'est proposé que pour un document.
+- **Proposition.** Ajouter « est titulaire d'un marché de » et « est délégataire d'un service public pour » (famille
+  Contrat), « relève de » (famille Hiérarchie, entre services de l'État) et étendre « s'applique à » aux zonages.
+  Chacun avec sa source (données des marchés, annuaire de l'administration, Géoportail de l'urbanisme) et son degré
+  de certitude.
+- **Écartée.** Un type générique « est lié à » : refusé par la règle des relations, qui veut qu'une relation dise ce
+  qu'elle affirme.
+- **Sans réponse.** La table garde ses types ; les marchés restent des événements, pas des relations ; les zonages
+  n'ont pas de lien au territoire avant le C2.
+- **Source.** `perimetre-fonctionnel.md`, 3.4.
+
+### V2-42. La place des jauges de situation (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** La parité du cycle 0 bis : la bascule vers une seule carte (T0b-30) ferait disparaître le
+  bandeau.
+- **Le fait.** Le bandeau des sept jauges existe dans le site (décision 46). V2-06 place les jauges au niveau ① du
+  panneau. La spécification des 21 zones (`specification-elements.md`) ne les prévoit dans aucune zone, et la
+  maquette ne les montre pas.
+- **Proposition.** Les jauges entrent dans la zone `synthese`, sous les trois chiffres : une par thème, chacune
+  située parmi les communes semblables, sans rang ; un clic ouvre le thème ; l'infobulle imbriquée est gardée.
+- **Écartée.** Un bandeau au-dessus de la carte : il prend de la hauteur à une carte qui doit tenir sans défilement
+  (décision 46). Les retirer : on perd une lecture construite, vérifiée, et que tu as demandée.
+- **Sans réponse.** Je les ajoute à la zone `synthese` dans la spécification, marquées « à valider par T ».
+- **Source.** `perimetre-fonctionnel.md`, 4.2 et 4.9.
+
 ## 2. Bloquantes avant l'ouverture publique (cycle 1)
 
 ### V2-07. Le porteur envisagé (H13), et ce qu'il impose au design
@@ -395,6 +431,98 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
 - **Écartée.** Un simple raccourci vers Acteurs : une lentille qui ne serait pas une lentille.
 - **Sans réponse.** La maquette garde son comportement ; le cycle 1 construit la lentille qui colore.
 
+### V2-40. « Produire » sans compte (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** Le contenu du cycle 1 et le critère d'acceptation de P5 ; le sort d'une fonction construite
+  et vérifiée.
+- **Le fait.** L'inventaire (TR47) range la note avant une réunion, le dossier de subvention et les kits dans « Mes
+  dossiers » et « Préparer », avec compte, au cycle 2. Aujourd'hui, ils marchent sans compte. Le critère du cycle 1
+  (« P5 sans quitter la salle ») s'appuie justement sur la note avant une réunion. Un kit ne garde rien : il n'a pas
+  besoin d'un compte.
+- **Proposition.** Les kits et les notes restent sans compte, ouverts depuis la salle (zone `exporter`), avec les
+  indicateurs regardés déjà cochés. Seul le fait de garder le document produit dans un dossier demande un compte.
+- **Écartée.** Tout dans « Mes dossiers » au cycle 2 : une fonction qui marche disparaîtrait pendant au moins un
+  cycle, et P5 manquerait son critère.
+- **Sans réponse.** Les pages « Produire » restent telles quelles jusqu'au cycle 2 ; rien n'est retiré.
+- **Source.** `perimetre-fonctionnel.md`, 4.8 et 7.2.
+
+### V2-44. Le calendrier de l'échelle nationale (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** Le périmètre des cycles 1 et 2 : tuiles, tableaux, coût d'hébergement.
+- **Le fait.** Quatre dates se contredisent :
+  - « construire national, publier département par département » (D9 de la version 1) ;
+  - « extension nationale » au cycle 5 (version 1, 07, 7.8) ;
+  - « la région au cycle 2, avec l'échelle nationale » (`reponses-aux-lacunes.md`, 6) ;
+  - « C1 (échelle nationale) » pour la virtualisation des tableaux (même document, 7).
+- **Proposition.** Séparer trois choses :
+  - le référentiel national, qui existe (34 969 communes, 1 255 groupements) ;
+  - les valeurs calculées sur toute la France quand la source est nationale, au cycle 2, après les essais G4 et G14 ;
+  - l'ouverture département par département, décidée par toi, à partir du cycle 2. Le cycle 5 garde « ouverture à
+    tous les départements ».
+- **Écartée.** Tout publier en France entière dès le cycle 1 : la relecture experte (H4) et les séances ne portent
+  que sur la Côte-d'Or.
+- **Sans réponse.** La Côte-d'Or seule jusqu'au cycle 2 ; les tableaux sont quand même prévus pour 35 000 lignes.
+- **Source.** `perimetre-fonctionnel.md`, 3.1.
+
+### V2-49. Les données ouvertes : éditeur, licence, personnes (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** Un critère du cycle 1 (les tables de référence publiées) et l'actif « table de référence »
+  (`defendabilite.md`).
+- **Le fait.** Les compétences résolues, le graphe et les groupes de semblables doivent être publiés en données
+  ouvertes au cycle 1. Rien ne dit :
+  - qui les publie : sans porteur, personne ne peut le faire au nom d'une organisation, et un compte sur
+    data.gouv.fr ne se crée pas sans toi ;
+  - sous quelle licence : une partie des sources est sous ODbL (V2-23), qui impose le partage à l'identique ;
+  - ce que deviennent les personnes : le graphe contient des élus et leurs mandats ;
+  - à quelle cadence.
+- **Proposition.** Publier au cycle 1 les trois tables sans aucune personne, à chaque version des données, en
+  téléchargement depuis « Sources et méthode » ; Licence ouverte, sauf les tables tirées d'une source sous ODbL ;
+  sur data.gouv.fr seulement au nom du porteur.
+- **Écartée.** Publier avec les élus : un fichier de personnes se réutilise hors de tout contexte. Publier sous ton
+  nom : la table de référence d'un service public n'a pas à dépendre d'une personne.
+- **Sans réponse.** Les tables sont produites à chaque version, mais pas publiées.
+- **Source.** `perimetre-fonctionnel.md`, 7.3.
+
+### V2-43. « Ce qui a changé » : trois fonctions, trois cycles (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** Le cycle où P10 aboutit : aucun critère d'acceptation ne le dit.
+- **Le fait.** « Ce qui a changé » recouvre trois choses : comparer deux dates sur une série ; le journal des
+  événements ; « depuis votre dernière visite ». V2-06 et V2-34 mettent le tout au cycle 3. Or P10 entre par « ce qui
+  a changé depuis » la date d'entrée dans le programme (06, 6.10), et la frise est proposée au cycle 1.
+- **Proposition.** La comparaison entre deux dates au cycle 1, avec la frise ; le journal au cycle 3 ; la dernière
+  visite au cycle 3, avec compte. P10 aboutit au cycle 3 ; le cycle 5 y ajoute les objectifs.
+- **Écartée.** Avancer le journal au cycle 1 : il demande des sources d'événements datées qui ne sont pas toutes
+  chargées.
+- **Sans réponse.** Tout reste au cycle 3 (V2-34) ; P10 aboutit au cycle 3.
+- **Source.** `perimetre-fonctionnel.md`, 8.4 et 10.1.
+
+### V2-47. Ce qu'on ne sait pas, au-delà des valeurs (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** La justesse de la lecture dès le cycle 1, et la confiance dans la lentille Compétences.
+- **Le fait.** Une valeur absente est hachurée, avec sa raison (piste 12, sept états). Une absence d'objet ou de
+  relation ne se voit pas : un lieu non posé faute de coordonnées sûres (INV7), un registre couvert en partie (11
+  obligations vérifiées sur 43), une source pas encore chargée pour une question. Sur la carte, « rien » se lit « il
+  n'y a rien ». La version 1 promet une « carte de ce qu'on ne sait pas » (05, 5.5), l'inventaire une capacité
+  transversale au cycle 1 (EA07) ; aucune capacité du référentiel ni aucune zone ne la porte.
+- **Proposition.** Une ligne « Ce qu'Atlas ne sait pas encore ici », écrite par modèle de phrase, au niveau ③ de
+  chaque question et dans la légende de chaque lentille : lieux non posés, couverture d'un registre, sources à
+  charger.
+- **Écartée.** Une carte à part de ce qu'on ne sait pas : une vue de plus, loin de la lecture qu'elle corrige.
+- **Sans réponse.** La ligne s'ajoute au niveau ③, marquée « à valider par T ».
+- **Source.** `perimetre-fonctionnel.md`, 12.1.
+
+### V2-45. Les contacts des institutions (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** La fiche d'institution du cycle 1 et le besoin « savoir qui contacter ».
+- **Le fait.** Le site montre la mairie, son adresse, son téléphone et ses horaires (annuaire de l'administration).
+  L'inventaire les garde dans la fiche d'objet (TR33), mais la zone `institution` de la spécification ne les prévoit
+  pas. L'annuaire donne aussi des noms de responsables, ce que RG31 interdit sur une page publique.
+- **Proposition.** Un bloc « Contacter » dans la zone `institution` : adresse, téléphone, site, horaires, avec la
+  source et sa date ; aucun nom d'agent ; aucun formulaire ni prise de rendez-vous (INV2).
+- **Écartée.** Les noms des responsables de service : ce sont des personnes, pas des rôles électifs.
+- **Sans réponse.** Le bloc est ajouté sans aucun nom de personne ; les élus suivent V2-28.
+- **Source.** `perimetre-fonctionnel.md`, 4.2.
+
 ## 3. Bloquantes avant l'atelier (cycle 2)
 
 ### V2-11. L'hébergement (D5) et le refus des données sensibles (D5 bis)
@@ -420,6 +548,18 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
 - **Écartée.** Un compte local d'Atlas : un mot de passe de plus à gérer, et une sécurité à porter seul.
 - **Sans réponse.** Les élus n'entrent pas dans l'atelier au cycle 2. Ils gardent tout l'étage public.
 
+### V2-46. Une liste de suivi sans compte (ajoutée le 2 décembre)
+
+- **Ce qu'elle bloque.** Le suivi avant le cycle 2, et la règle de ce que le navigateur garde.
+- **Le fait.** La piste 5 du 19 novembre garde la liste de suivi dans le navigateur de l'agent, sans rien envoyer.
+  La version 2 dit « rien n'est mémorisé sans compte » (V2-30) et met « mon suivi » dans Mes dossiers, avec compte
+  (V2-06).
+- **Proposition.** Permettre une liste locale, créée par un geste explicite, jamais envoyée, effaçable d'un clic, et
+  présentée comme telle. Que ce cas se passe de bandeau de consentement est à vérifier auprès de la doctrine de la
+  CNIL.
+- **Écartée.** Une liste locale sans le dire : l'agent croirait la retrouver sur un autre poste.
+- **Sans réponse.** Pas de suivi avant le compte (cycle 2) ; la règle reste entière.
+- **Source.** `perimetre-fonctionnel.md`, 8.6.
 
 ## 4. Différées (à trancher plus tard, sans bloquer)
 
@@ -436,6 +576,7 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
 | V2-38 | Deux champs nouveaux dans le registre des indicateurs : `representations` et `calcul` (`reponses-aux-lacunes.md`, 7) | Avant le moteur d'analyse (C2) ; T0b-10 peut les prévoir dans les schémas | Les ajouter, au vocabulaire fermé, contrôlés par les schémas | Les déduire du type de l'indicateur à chaque usage : la règle serait éparpillée dans le code | Le registre ne change pas ; les schémas n'ont pas ces champs |
 | V2-39 | Deux réglages des méthodes d'analyse : le seuil de corrélation des « facteurs associés », et le nom des communes dans la concentration (`reponses-aux-lacunes.md`, 2) | Avant le moteur d'analyse (C2) | Seuil fixé par toi (seuil statistique) ; communes non nommées sur l'étage public, nommées dans l'atelier | Nommer les communes partout : la phrase deviendrait un classement (RG20) | Les facteurs associés ne s'affichent pas ; la concentration s'affiche sans noms |
 | V2-26 | La licence du code (D6) | Accepté (EUPL 1.2) | La recherche confirme que l'EUPL 1.2 et la MIT sont toutes deux autorisées pour un code public ; l'EUPL reste proposée | La MIT : plus courte, mais sans réciprocité | L'EUPL 1.2 s'applique |
+| V2-48 | Les leviers : place et cycle (ajoutée le 2 décembre ; piste 10, inventaire EA05, registre `propositions/leviers-brouillon.yaml`) | Avant le cycle 3 | Un levier est un fait de droit : au cycle 3, relu par le juriste avec les obligations (H10), dans la fiche d'institution ; Préparer le reprend au cycle 4. Pour chacun : fondement, décision nécessaire, conditions ; jamais « vous devriez » | Les leviers dans Préparer seulement, au cycle 4 (EA05) : un fait de droit resterait caché derrière un compte | Rien n'est publié ; Atlas dit qui peut agir, pas comment |
 
 ## Ce que tu peux me donner, et qui accélère tout
 

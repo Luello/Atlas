@@ -170,6 +170,7 @@ ligne change avec le commit qui la livre. Une décision de T passe de la section
 | 26 nov (suite 9) | Dix questions de contrôle sur la proposition : prise en compte de la synthèse, plan de développement optimisé, ambition, aucune paresse dans le design ou le fonctionnel, travail committé, recherche approfondie sur l'orchestration de Claude, application décisive et difficile à reproduire, architecture maquettée, chaque détail pensé avec au moins dix intérêts directs | fait (réponse en séance) : réponses franches, la plupart négatives à ce stade. Erreur corrigée dans la proposition (le dépôt git existe ; rien n'est committé depuis le 18 novembre à 10 h 44). Prompt de la version 2 complété : arbitrages A5 à A7 et E1 bis, exigences de qualité (section 4 bis : couverture, relecture adverse, matrice des intérêts, défendabilité, plan mesuré, recherche sourcée sur Claude, architecture maquettée) | `propositions/atlas-conception/00`, `01`, `07`, `08` |
 | 27 nov | « Agis sur tous ces points » : committer le travail en cours, puis produire la conception version 2 selon le prompt (arbitrages par défaut acceptés ; B4, D5 et E1 bis restent ouverts) ; puis « Réessayez » et « reprends » après quatre arrêts par la limite d'usage (27 nov au 2 déc) | fait les 28 nov et 2 déc, à valider par T : livrables L1 à L5 (synthèse, référentiel commun, fond, design, technique et cycles, carte d'imbrication, inventaire de conservation, décisions V2-01 à V2-39, matrice de couverture (831 exigences, aucune sans réponse), matrice des intérêts (219 éléments), réponses aux 56 lacunes, spécification des éléments, défendabilité, stratégie avec Claude, maquettes et leurs outils de capture, plan d'essais (57 essais), cycle 0 bis en 33 tâches) ; relecture adverse faite (52 trouvailles, chacune corrigée ou tranchée par une décision). Pas fait : l'essai d'orchestration réel (deux sessions parallèles), refusé tant que T n'a pas fait confiance au dépôt (V2-02) | `propositions/atlas-conception/v2/00-synthese.md`, branche `conception-v2` |
 | 2 déc | « créé en local ce repot » : créer en local le dépôt de sauvegarde (E1 bis, V2-01) | fait : dépôt nu `C:\Users\To\Documents\sauvegardes-git\territoires-prototype.git`, hors du dossier du projet, branché comme distant `sauvegarde` ; `main` et `conception-v2` envoyées et vérifiées (mêmes empreintes de commit, `git fsck` sans erreur). Limite : ce poste n'a qu'un disque ; la copie protège d'une suppression du dossier du projet ou d'une fausse manœuvre git, pas d'une panne du disque ni d'un vol. V2-01 reste ouverte pour une copie hors du poste | `Documents/sauvegardes-git/` |
+| 2 déc (suite) | « Rédige un .md exhaustif de ce que l'application doit produire fonctionnellement et vise à proposer. Je veux être sûr que tout est bien pensé, articulé et conçu » | fait, à valider par T : un seul document rassemble la version 1, la version 2, ce fichier et le prototype en treize sections (promesse et refus, règles, territoires et 27 questions, objets et relations, politiques, données, interface et 21 zones, sort des pages actuelles et des douze pistes, capacités et lentilles, analyses, exports et kits, données ouvertes, anticipation, atelier, onze parcours, périmètre par cycle, renvois). Contrôlé contre les dix pratiques, les dix fonctions clés, les 27 questions et les demandes de ce fichier. Il dit aussi ce qui n'est pas encore bien pensé : dix décisions nouvelles (V2-40 à V2-49, rangées dans `v2/decisions-ordonnees.md`), les décisions déjà ouvertes, le travail de conception qui me revient, ce qui n'a jamais été éprouvé. Rien n'est construit ni modifié dans l'application | `propositions/atlas-conception/v2/perimetre-fonctionnel.md`, `v2/decisions-ordonnees.md`, `v2/00-synthese.md`, `v2/referentiel-commun.md` |
 
 ### Méthode
 
@@ -942,20 +943,25 @@ Ces décisions sont regroupées ici ; le détail est à l'endroit indiqué. Rien
 
 63. Version 2 de la conception (`propositions/atlas-conception/v2/00-synthese.md`), en réponse au prompt du 26 novembre,
     revue le 2 décembre après la relecture adverse. Rien n'est branché sur le site ; ni registre, ni seuil, ni règle
-    n'a changé. Les 39 décisions qui attendent T sont rangées dans `v2/decisions-ordonnees.md` :
+    n'a changé. Les 49 décisions qui attendent T sont rangées dans `v2/decisions-ordonnees.md` (V2-40 à V2-49
+    ajoutées le 2 décembre par le périmètre fonctionnel, `v2/perimetre-fonctionnel.md`, section 12) :
     - **bloquantes maintenant** (elles arrêtent une tâche du cycle 0 bis) : V2-01 (dépôt distant ; sauvegarde locale faite le 2 décembre, copie hors du poste à choisir), V2-02 (confiance au
       dépôt dans Claude Desktop), V2-03 (garde-fous), V2-04 (seuil de taille des fichiers), V2-05 (points signalés :
       public ou atelier), V2-06 (tableau de bord en cadrans), V2-21 (légende fausse des carreaux Filosofi), V2-24
       (version de MapLibre), V2-19 (découpe d'`ATTENTES.md`, lignes périmées de `CLAUDE.md`), V2-13 (séances avec de
       vrais utilisateurs), V2-27 (sens de « incertain »), V2-23 (données sous ODbL), V2-32 (entrée des 88 couches sans
       question), V2-33 (contrat commun des objets, établissements), V2-31 (sens de « déclaré »), V2-29 (choix
-      d'interface de la spécification), V2-30 (raccourcis d'un caractère), V2-36 (champ des intentions) ;
+      d'interface de la spécification), V2-30 (raccourcis d'un caractère), V2-36 (champ des intentions), V2-41
+      (quatre types de relations manquants), V2-42 (place des jauges de situation) ;
     - **avant l'ouverture publique** : V2-07 (porteur), V2-08 (presse locale, B4), V2-09 (nuances politiques), V2-10
       (libellés des thèmes : ceux du registre ou plus courts), V2-28 (nom d'un élu sur la fiche d'institution), V2-34
-      (frise au cycle 1), V2-35 (entrée des finances), V2-37 (lentille « Compétences ») ;
-    - **avant l'atelier** : V2-11 (hébergement, D5), V2-12 (entrée des élus) ;
+      (frise au cycle 1), V2-35 (entrée des finances), V2-37 (lentille « Compétences »), V2-40 (« Produire » sans
+      compte), V2-44 (calendrier de l'échelle nationale), V2-49 (données ouvertes : éditeur, licence, personnes),
+      V2-43 (« ce qui a changé » : trois fonctions, trois cycles), V2-47 (ce qu'on ne sait pas, au-delà des
+      valeurs), V2-45 (contacts des institutions) ;
+    - **avant l'atelier** : V2-11 (hébergement, D5), V2-12 (entrée des élus), V2-46 (liste de suivi sans compte) ;
     - **différées** : V2-14 à V2-18, V2-20, V2-22, V2-25, V2-26, V2-38 (deux champs du registre des indicateurs),
-      V2-39 (réglages des méthodes d'analyse).
+      V2-39 (réglages des méthodes d'analyse), V2-48 (leviers : place et cycle).
 
     Tes règles que la version 2 appliquait sans les écrire sont reprises comme invariants, avec leur contrôle
     (`v2/reponses-aux-lacunes.md`, INV1 à INV7 : aucune IA, pas de fonction étrangère, pas de reporting, niveau

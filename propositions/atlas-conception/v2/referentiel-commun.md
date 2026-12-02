@@ -123,7 +123,7 @@ Plusieurs documents ont leurs propres séries. Pour éviter les homonymes, chaqu
 | A1 à E7 | Arbitrages du prompt v2, dont D1 à D6 | `../08-prompt-version-2.md`, section 4. Cités « arbitrage D5 » |
 | D3 bis, D5 bis | Sous-questions posées par la version 2 (entrée des élus ; refus des données sensibles) | `decisions-ordonnees.md`, V2-12 et V2-11 |
 | [D1] à [D21], [A1]…, [T1]… | Sources documentaires de la recherche sur Claude Code, toujours entre crochets | `recherches/orchestration-claude-code.md`, section 6 |
-| V2-01 à V2-39 | Décisions soumises par la version 2 | `decisions-ordonnees.md` |
+| V2-01 à V2-49 | Décisions soumises par la version 2 (V2-40 à V2-49 : périmètre fonctionnel du 2 décembre) | `decisions-ordonnees.md` |
 | INV1 à INV7 | Tes règles reprises comme invariants (aucune IA, pas de fonction étrangère, pas de reporting, niveau affiché, climat, voisines, coordonnées) | `reponses-aux-lacunes.md`, section 1 |
 | AN1 à AN6 | Méthodes d'analyse du moteur (disparités, concentration, densité, croisement, sensibilité, facteurs associés) | `reponses-aux-lacunes.md`, section 2 |
 | T0b-01 à T0b-33 | Tâches du cycle 0 bis | `cycle-0-bis.md` |

@@ -104,13 +104,14 @@ Ces faits ont été vérifiés dans le code ou les données. Ils appellent une d
 | Fichier | Livrable | Ce qu'il contient |
 |---|---|---|
 | `00-synthese.md` | L1 | Ce fichier |
+| `perimetre-fonctionnel.md` | Ajouté le 2 décembre | Tout ce qu'Atlas doit produire et proposer, en un seul document : promesse, règles, contenu, interface, capacités, analyses, exports, anticipation, atelier, parcours, périmètre par cycle ; puis ce qui n'est pas encore bien pensé (V2-40 à V2-49) |
 | `referentiel-commun.md` | L1 | Les codes communs : étages, espaces, dispositions, lentilles, capacités, utilisateurs U1 à U10, parcours P1 à P11, modules, zones, cycles, familles de codes |
 | `01-fond.md` | L1 | Chantiers placés dans les cycles, positionnement, utilisateurs de l'État et porteur, plan de validation et protocole de séance, petites communes, modèle de contribution, calendrier des échéances, coût de la maintenance |
 | `02-design.md` | L1 | Jetons d'`atlas.css`, trois niveaux de lecture, palettes, grammaire d'objets, décisions 43 à 61 sur la nouvelle carte, grammaire d'interaction vérifiée contre le site, quatre dispositions, première utilisation, étage public, exports, accessibilité, frontière du compte |
 | `03-technique-et-cycles.md` | L1 | Mesures, migration de la carte, refonte de la chaîne, recherche, tâches asynchrones, observabilité, déploiement, cache, licence, sécurité, règles contre la dette, chiffrage, feuille de route en deux pistes |
 | `carte-imbrication.md` | L1 | Matrices objets × questions et objets × capacités × espaces × cycles ; chaque fonction avec ses données, ses dépendances et ce qu'elle nourrit ; schémas ; chemin critique et orphelins |
 | `inventaire-conservation.md` | L1 | Les 104 sources sous contrat, les 126 sources hors contrat (HC01 à HC126), les travaux construits ou en attente, les décisions 1 à 62 : place et état de chacun |
-| `decisions-ordonnees.md` | L1 | Les 39 décisions V2-01 à V2-39, rangées en bloquantes maintenant, avant le cycle 1, avant le cycle 2, et différées ; chacune avec l'option écartée et ce que je fais sans ta réponse |
+| `decisions-ordonnees.md` | L1 | Les 49 décisions V2-01 à V2-49, rangées en bloquantes maintenant, avant le cycle 1, avant le cycle 2, et différées ; chacune avec l'option écartée et ce que je fais sans ta réponse |
 | `matrice-couverture.md` | L1 (4 bis.1) | Chaque exigence d'`ELEMENTS_1`, d'`ELEMENTS_2`, du cahier, d'`ATTENTES.md` et de la version 1 (831), avec où et comment elle est traitée |
 | `reponses-aux-lacunes.md` | L1 (4 bis.1) | La réponse aux 56 exigences que la version 2 laissait sans réponse : tes règles reprises comme invariants (INV1 à INV7), les méthodes d'analyse (AN1 à AN6), les relations permises entre objets, les projets, le décompte des gestes, la technique |
 | `relecture-adverse.md` | L1 (relecture adverse) | Les 52 trouvailles de la relecture (RA-01 à RA-52), et la suite donnée à chacune |
@@ -135,10 +136,12 @@ Ces faits ont été vérifiés dans le code ou les données. Ils appellent une d
 
 | Groupe | Décisions | La plus urgente |
 |---|---|---|
-| Bloquantes maintenant (elles arrêtent une tâche du cycle 0 bis) | V2-01 dépôt distant ; V2-02 confiance au dépôt dans Claude Desktop ; V2-03 garde-fous ; V2-04 seuil de taille des fichiers ; V2-05 points signalés ; V2-06 tableau de bord ; V2-21 Filosofi ; V2-24 version de MapLibre ; V2-19 découpe d'`ATTENTES.md` et `CLAUDE.md` ; V2-13 séances avec de vrais utilisateurs ; V2-27 sens de « incertain » ; V2-23 données sous ODbL ; V2-32 entrée des 88 couches sans question ; V2-33 contrat commun des objets et établissements ; V2-31 sens de « déclaré » ; V2-29 choix d'interface de la spécification ; V2-30 raccourcis d'un caractère ; V2-36 champ des intentions | V2-01 : tout le travail repose sur un seul disque (sauvegarde locale faite le 2 décembre, sur le même disque) |
-| Avant l'ouverture publique (cycle 1) | V2-07 porteur ; V2-08 presse locale (B4) ; V2-09 nuances politiques ; V2-10 libellés des thèmes ; V2-28 nom d'un élu sur la fiche d'institution ; V2-34 frise au cycle 1 ; V2-35 entrée des finances (P6) ; V2-37 lentille « Compétences » | V2-07 : le porteur décide du DSFR |
-| Avant l'atelier (cycle 2) | V2-11 hébergement (D5, D5 bis) ; V2-12 entrée des élus | V2-11 : sans hébergeur, pas d'atelier |
-| Différées | V2-14 à V2-18, V2-20, V2-22, V2-25, V2-26, V2-38, V2-39 | — |
+| Bloquantes maintenant (elles arrêtent une tâche du cycle 0 bis) | V2-01 dépôt distant ; V2-02 confiance au dépôt dans Claude Desktop ; V2-03 garde-fous ; V2-04 seuil de taille des fichiers ; V2-05 points signalés ; V2-06 tableau de bord ; V2-21 Filosofi ; V2-24 version de MapLibre ; V2-19 découpe d'`ATTENTES.md` et `CLAUDE.md` ; V2-13 séances avec de vrais utilisateurs ; V2-27 sens de « incertain » ; V2-23 données sous ODbL ; V2-32 entrée des 88 couches sans question ; V2-33 contrat commun des objets et établissements ; V2-31 sens de « déclaré » ; V2-29 choix d'interface de la spécification ; V2-30 raccourcis d'un caractère ; V2-36 champ des intentions ; V2-41 quatre types de relations manquants ; V2-42 place des jauges | V2-01 : tout le travail repose sur un seul disque (sauvegarde locale faite le 2 décembre, sur le même disque) |
+| Avant l'ouverture publique (cycle 1) | V2-07 porteur ; V2-08 presse locale (B4) ; V2-09 nuances politiques ; V2-10 libellés des thèmes ; V2-28 nom d'un élu sur la fiche d'institution ; V2-34 frise au cycle 1 ; V2-35 entrée des finances (P6) ; V2-37 lentille « Compétences » ; V2-40 « Produire » sans compte ; V2-44 calendrier de l'échelle nationale ; V2-49 données ouvertes ; V2-43 « ce qui a changé » ; V2-47 ce qu'on ne sait pas ; V2-45 contacts des institutions | V2-07 : le porteur décide du DSFR |
+| Avant l'atelier (cycle 2) | V2-11 hébergement (D5, D5 bis) ; V2-12 entrée des élus ; V2-46 liste de suivi sans compte | V2-11 : sans hébergeur, pas d'atelier |
+| Différées | V2-14 à V2-18, V2-20, V2-22, V2-25, V2-26, V2-38, V2-39, V2-48 | — |
+
+V2-40 à V2-49 viennent du périmètre fonctionnel du 2 décembre (`perimetre-fonctionnel.md`, section 12).
 
 Pour chaque décision, `decisions-ordonnees.md` donne ce qu'elle bloque, ma proposition, les options écartées et ce que
 je fais si tu ne réponds pas.
