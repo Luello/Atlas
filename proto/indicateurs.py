@@ -206,6 +206,7 @@ def calc_effectif(con, d) -> dict[str, Brut]:
 def calc_moyenne_periodes(con, d) -> dict[str, Brut]:
     """Moyenne des dernières années du fichier ; une année manquante rend la moyenne indisponible."""
     cal = d["calcul"]
+    verif(con, cal["source"], cal["mesure"])  # source absente ou non vérifiée : indicateur « pas encore disponible »
     c = contrat(cal["source"])
     table = table_brute(cal["source"])
     cols = colonnes(con, table)
@@ -386,6 +387,7 @@ def calc_soldes(con, d) -> dict[str, Brut]:
     à l'intercommunalité (sommes des soldes et des populations)."""
     cal = d["calcul"]
     sid = cal["source"]
+    verif(con, sid, cal["population"])  # source absente ou non vérifiée : indicateur « pas encore disponible »
     table = table_brute(sid)
     cols = colonnes(con, table)
     tp = q(_colonne(cols, "TIME_PERIOD"))
@@ -571,7 +573,12 @@ def charger_grille(con) -> bool:
 
 def lire_donnees(con, d: dict) -> tuple[dict[str, Brut], str | None]:
     """Valeurs de l'indicateur, ou la raison de leur absence. Sans aucune valeur, l'indicateur n'est pas
-    disponible : il ne doit pas passer pour hors du champ dans toutes les communes."""
+    disponible : il ne doit pas passer pour hors du champ dans toutes les communes.
+
+    Une source non acquise n'arrête pas la chaîne : ses indicateurs restent « pas encore disponibles »."""
+    for cle, sid in d["calcul"].items():
+        if cle.startswith("source") and isinstance(sid, str) and not existe(con, table_brute(sid)):
+            return {}, f"source {sid} : fichier non acquis ou non chargé"
     try:
         donnees = CALCULS[d["calcul"]["type"]](con, d)
     except Indisponible as e:

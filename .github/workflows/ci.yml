@@ -30,9 +30,11 @@ jobs:
         run: ruff check proto tests scripts orchestration
       - name: Tests (sources synthétiques, référentiel réel figé par son intégrité)
         run: pytest -q
-      - name: Fiches à partir du seul référentiel
+      # Référentiel et contours des communes (8 Mo) : le site a besoin du fond de carte. Les autres sources restent
+      # « pas encore disponibles », avec leur raison, sans arrêter la chaîne.
+      - name: Fiches à partir du référentiel et des contours
         run: |
-          python -m proto acquerir --sources S001 --verrouille
+          python -m proto acquerir --sources S001 S002 --verrouille
           python -m proto tout --sans-acquisition
       - uses: actions/upload-artifact@v7
         with:
@@ -53,9 +55,9 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Registres, lint et tests
         run: python taches.py tests
-      - name: Fiches à partir du seul référentiel
+      - name: Fiches à partir du référentiel et des contours
         run: |
-          python -m proto acquerir --sources S001 --verrouille
+          python -m proto acquerir --sources S001 S002 --verrouille
           python -m proto tout --sans-acquisition
 
   site:
@@ -78,5 +80,8 @@ jobs:
       - run: npm ci
       - name: Construction (échoue sur tout lien ou ancre cassé)
         run: npm run build
+        env:
+          # Sans les fichiers des autres sources, certaines routes ne sont jamais atteintes (voir vite.config.js).
+          SITE_DONNEES_PARTIELLES: "oui"
       - name: Poids du site (H2)
         run: npm run mesurer

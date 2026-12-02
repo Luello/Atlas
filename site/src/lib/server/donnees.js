@@ -76,11 +76,14 @@ export const existeCompetences = () => existsSync(resolve(DOSSIER, 'cartes/compe
 export const lireCompetences = () => (existeCompetences() ? lireUneFois('cartes/competences.json') : null);
 export const lireSerieCarte = (id) => (existsSync(resolve(DOSSIER, `series/${id}.json`)) ? lireUneFois(`series/${id}.json`) : null);
 export const lireApercu = (nom) => readFileSync(resolve(DOSSIER, `cartes/apercus/${nom}.svg`), 'utf-8');
+// Sans contours des communes (S002 non acquise, par exemple en intégration continue), aucun aperçu n'est produit.
 export const listerApercus = () =>
-	readdirSync(resolve(DOSSIER, 'cartes/apercus'))
-		.filter((f) => f.endsWith('.svg'))
-		.map((f) => f.slice(0, -4))
-		.sort();
+	existsSync(resolve(DOSSIER, 'cartes/apercus'))
+		? readdirSync(resolve(DOSSIER, 'cartes/apercus'))
+				.filter((f) => f.endsWith('.svg'))
+				.map((f) => f.slice(0, -4))
+				.sort()
+		: [];
 
 export function listerSlugs(type) {
 	const dossier = resolve(DOSSIER, type);

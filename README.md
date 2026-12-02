@@ -58,8 +58,9 @@ python taches.py tout site         # télécharge les sources, calcule, construi
 ```
 
 À chaque envoi, GitHub vérifie le dépôt sur des machines neuves (`.github/workflows/ci.yml`, onglet « Actions ») :
-registres, lint et tests sous Linux et sous Windows, puis construction du site à partir du seul référentiel (S001).
-Les autres sources n'y sont pas téléchargées.
+registres, lint et tests sous Linux et sous Windows, puis construction du site à partir du référentiel et des
+contours des communes (S001 et S002). Les autres sources n'y sont pas téléchargées : leurs indicateurs restent
+« pas encore disponibles ».
 
 **Le site en ligne** est servi par GitHub Pages à l'adresse <https://luello.github.io/Atlas/>. Il est construit sur
 le poste, pas sur GitHub : la chaîne complète demande environ 17 Go de données (fichiers bruts et entrepôt), plus
