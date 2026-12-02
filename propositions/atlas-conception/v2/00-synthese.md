@@ -135,7 +135,7 @@ Ces faits ont été vérifiés dans le code ou les données. Ils appellent une d
 
 | Groupe | Décisions | La plus urgente |
 |---|---|---|
-| Bloquantes maintenant (elles arrêtent une tâche du cycle 0 bis) | V2-01 dépôt distant ; V2-02 confiance au dépôt dans Claude Desktop ; V2-03 garde-fous ; V2-04 seuil de taille des fichiers ; V2-05 points signalés ; V2-06 tableau de bord ; V2-21 Filosofi ; V2-24 version de MapLibre ; V2-19 découpe d'`ATTENTES.md` et `CLAUDE.md` ; V2-13 séances avec de vrais utilisateurs ; V2-27 sens de « incertain » ; V2-23 données sous ODbL ; V2-32 entrée des 88 couches sans question ; V2-33 contrat commun des objets et établissements ; V2-31 sens de « déclaré » ; V2-29 choix d'interface de la spécification ; V2-30 raccourcis d'un caractère ; V2-36 champ des intentions | V2-01 : tout le travail repose sur un seul disque |
+| Bloquantes maintenant (elles arrêtent une tâche du cycle 0 bis) | V2-01 dépôt distant ; V2-02 confiance au dépôt dans Claude Desktop ; V2-03 garde-fous ; V2-04 seuil de taille des fichiers ; V2-05 points signalés ; V2-06 tableau de bord ; V2-21 Filosofi ; V2-24 version de MapLibre ; V2-19 découpe d'`ATTENTES.md` et `CLAUDE.md` ; V2-13 séances avec de vrais utilisateurs ; V2-27 sens de « incertain » ; V2-23 données sous ODbL ; V2-32 entrée des 88 couches sans question ; V2-33 contrat commun des objets et établissements ; V2-31 sens de « déclaré » ; V2-29 choix d'interface de la spécification ; V2-30 raccourcis d'un caractère ; V2-36 champ des intentions | V2-01 : tout le travail repose sur un seul disque (sauvegarde locale faite le 2 décembre, sur le même disque) |
 | Avant l'ouverture publique (cycle 1) | V2-07 porteur ; V2-08 presse locale (B4) ; V2-09 nuances politiques ; V2-10 libellés des thèmes ; V2-28 nom d'un élu sur la fiche d'institution ; V2-34 frise au cycle 1 ; V2-35 entrée des finances (P6) ; V2-37 lentille « Compétences » | V2-07 : le porteur décide du DSFR |
 | Avant l'atelier (cycle 2) | V2-11 hébergement (D5, D5 bis) ; V2-12 entrée des élus | V2-11 : sans hébergeur, pas d'atelier |
 | Différées | V2-14 à V2-18, V2-20, V2-22, V2-25, V2-26, V2-38, V2-39 | — |
@@ -160,7 +160,7 @@ je fais si tu ne réponds pas.
 ## Ce que tu peux me donner
 
 - Le bouton « Trust repository » de Claude Desktop pour ce dépôt (V2-02), pour lancer l'essai O15.
-- L'adresse du dépôt distant (E1 bis, V2-01).
+- L'adresse d'un dépôt hors de ce poste (E1 bis, V2-01) : la sauvegarde locale du 2 décembre est sur le même disque.
 - Ta réponse sur la presse locale (B4, V2-08) et sur l'hébergement (D5, V2-11).
 - La suite de ton cahier après la section 23, et celle d'`ELEMENTS_1` après la section 5.2, s'il y en a une.
 - Le porteur envisagé, le calendrier, l'équipe et le budget, même approximatifs. Sans eux, le chiffrage reste en

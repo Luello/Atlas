@@ -35,6 +35,11 @@ Dans chaque groupe, la plus coûteuse à retarder vient en premier.
   - Une copie de fichiers sur un disque externe : pas d'historique, et elle dépend d'un geste manuel.
 - **Sans réponse.** Je ne pousse rien (règle E2) et je te le redemande à chaque séance.
 - **Source.** `git log` (85 commits), prompt v2 E1 bis.
+- **État au 2 décembre.** À ta demande, une sauvegarde locale existe : dépôt nu
+  `C:\Users\To\Documents\sauvegardes-git\territoires-prototype.git`, distant `sauvegarde`, avec `main` et
+  `conception-v2` (vérifiées). J'y envoie `main` et les branches de chantier à la fin de chaque séance. Ce poste n'a
+  qu'un disque : cette copie ne protège ni d'une panne ni d'un vol. Reste à choisir une copie hors du poste (dépôt
+  privé en ligne ou disque externe) ; je ne pousse nulle part ailleurs sans ton accord.
 
 ### V2-02. Faire confiance au dépôt dans Claude Desktop (geste technique)
 
